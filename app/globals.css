@@ -1,26 +1,602 @@
 @import "tailwindcss";
 
+/* ============================================================
+   BioArtLab Design System — globals.css
+   Eye-care first • Warm biology palette • Premium editorial
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. RAW DESIGN TOKENS (CSS Custom Properties)
+   ------------------------------------------------------------ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Backgrounds — warm parchment, not cold white */
+  --bg-base:       #F5F2EC;   /* Page background — warm paper */
+  --bg-surface:    #FFFFFF;   /* Card / note surface */
+  --bg-panel:      #F0EDE6;   /* Sidebar / secondary panels */
+  --bg-sunken:     #EBE7DF;   /* Inputs, recessed areas */
+  --bg-overlay:    rgba(28, 26, 23, 0.4); /* Modal backdrops */
+
+  /* Borders */
+  --border-subtle: #E4DFD6;   /* Card borders, dividers */
+  --border-muted:  #D4CEC5;   /* Stronger dividers */
+  --border-focus:  #52B788;   /* Focus rings */
+
+  /* Brand Green (Biology / Life / Science) */
+  --green-900:     #1B4332;   /* Darkest — text on light */
+  --green-800:     #2D6A4F;   /* Primary brand green */
+  --green-600:     #40916C;   /* Mid-tone */
+  --green-400:     #52B788;   /* Hover / interactive */
+  --green-200:     #95D5B2;   /* Active state / badge bg */
+  --green-100:     #D8F3DC;   /* Subtle tint bg */
+  --green-50:      #F0FFF4;   /* Almost-white green surface */
+
+  /* Accent — Botanical Rose (Phase 2 premium) */
+  --rose-600:      #B5838D;
+  --rose-200:      #EDCED2;
+  --rose-50:       #FDF6F7;
+
+  /* Amber — Warning / Admin highlights */
+  --amber-500:     #E9C46A;
+  --amber-100:     #FEF3C7;
+
+  /* Error / Danger — soft clay, not harsh */
+  --red-600:       #C9685F;
+  --red-100:       #FDE8E6;
+
+  /* Typography — warm, never cold grey */
+  --text-primary:   #1C1A17;   /* Body text — warm near-black */
+  --text-secondary: #5C564E;   /* Muted prose, subtitles */
+  --text-muted:     #9C9289;   /* Placeholders, captions */
+  --text-inverse:   #FAF7F2;   /* Text on dark/green backgrounds */
+  --text-link:      #2D6A4F;   /* Links */
+  --text-link-hover:#40916C;
+
+  /* Shadows */
+  --shadow-xs:  0 1px 2px rgba(28,26,23,0.05);
+  --shadow-sm:  0 2px 6px rgba(28,26,23,0.07), 0 1px 3px rgba(28,26,23,0.04);
+  --shadow-md:  0 6px 20px rgba(28,26,23,0.09), 0 2px 6px rgba(28,26,23,0.05);
+  --shadow-lg:  0 16px 40px rgba(28,26,23,0.11), 0 4px 12px rgba(28,26,23,0.06);
+  --shadow-xl:  0 24px 64px rgba(28,26,23,0.13), 0 8px 20px rgba(28,26,23,0.07);
+
+  /* Radii */
+  --radius-sm:  6px;
+  --radius-md:  12px;
+  --radius-lg:  18px;
+  --radius-xl:  24px;
+  --radius-2xl: 32px;
+  --radius-full: 9999px;
+
+  /* Spacing scale (extra tokens for consistency) */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* Transitions */
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast:   150ms;
+  --duration-normal: 250ms;
+  --duration-slow:   400ms;
+
+  /* Z-Index layers */
+  --z-base:    0;
+  --z-raised:  10;
+  --z-dropdown:200;
+  --z-sticky:  300;
+  --z-overlay: 400;
+  --z-modal:   500;
+  --z-canvas:  9000;  /* Global floating canvas lives above everything */
+  --z-toast:   9999;
 }
 
+/* ------------------------------------------------------------
+   2. TAILWIND v4 @theme MAPPING
+   These bridge our CSS vars into Tailwind utility classes
+   ------------------------------------------------------------ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Colors */
+  --color-bg-base:       var(--bg-base);
+  --color-bg-surface:    var(--bg-surface);
+  --color-bg-panel:      var(--bg-panel);
+  --color-bg-sunken:     var(--bg-sunken);
+
+  --color-border-subtle: var(--border-subtle);
+  --color-border-muted:  var(--border-muted);
+  --color-border-focus:  var(--border-focus);
+
+  --color-green-900:     var(--green-900);
+  --color-green-800:     var(--green-800);
+  --color-green-600:     var(--green-600);
+  --color-green-400:     var(--green-400);
+  --color-green-200:     var(--green-200);
+  --color-green-100:     var(--green-100);
+  --color-green-50:      var(--green-50);
+
+  --color-rose-600:      var(--rose-600);
+  --color-rose-200:      var(--rose-200);
+  --color-rose-50:       var(--rose-50);
+
+  --color-amber-500:     var(--amber-500);
+  --color-amber-100:     var(--amber-100);
+
+  --color-red-600:       var(--red-600);
+  --color-red-100:       var(--red-100);
+
+  --color-text-primary:   var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted:     var(--text-muted);
+  --color-text-inverse:   var(--text-inverse);
+  --color-text-link:      var(--text-link);
+
+  /* Fonts — mapped from layout.tsx CSS variables */
+  --font-sans:    var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif:   var(--font-biorhyme), ui-serif, Georgia, serif;
+
+  /* Border radius */
+  --radius-sm:   var(--radius-sm);
+  --radius-md:   var(--radius-md);
+  --radius-lg:   var(--radius-lg);
+  --radius-xl:   var(--radius-xl);
+  --radius-2xl:  var(--radius-2xl);
+  --radius-full: var(--radius-full);
+
+  /* Shadows */
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ------------------------------------------------------------
+   3. BASE RESET & GLOBAL STYLES
+   ------------------------------------------------------------ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+
+  /* Premium font rendering — Apple-quality crispness */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+
+  margin: 0;
+  min-height: 100dvh;
+}
+
+/* Focus visible — accessible but minimal */
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Remove default focus for mouse users */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Link defaults */
+a {
+  color: var(--text-link);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-smooth);
+}
+a:hover {
+  color: var(--text-link-hover);
+}
+
+/* Image defaults */
+img, video {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Remove list styling when inside nav/buttons */
+ul, ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Smooth selection */
+::selection {
+  background-color: var(--green-200);
+  color: var(--green-900);
+}
+
+/* ------------------------------------------------------------
+   4. TYPOGRAPHY UTILITIES
+   ------------------------------------------------------------ */
+
+/* Headings use BioRhyme serif */
+.font-heading {
+  font-family: var(--font-serif);
+}
+
+/* Hero display text */
+.text-hero {
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+/* Section headings */
+.text-section {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+/* Card / component headings */
+.text-card-title {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+/* Body copy optimized for reading */
+.text-body {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+/* Note / prose reading — wider line height for longer sessions */
+.text-prose {
+  font-size: 0.9375rem;
+  line-height: 1.85;
+  color: var(--text-secondary);
+  max-width: 68ch;
+}
+
+/* Labels, badges, tags */
+.text-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Muted / caption */
+.text-muted {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------
+   5. COMPONENT BASE STYLES
+   ------------------------------------------------------------ */
+
+/* --- Buttons --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  border-radius: var(--radius-md);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  padding: 0.625rem 1.25rem;
+  transition:
+    background-color var(--duration-fast) var(--ease-smooth),
+    border-color var(--duration-fast) var(--ease-smooth),
+    color var(--duration-fast) var(--ease-smooth),
+    box-shadow var(--duration-fast) var(--ease-smooth),
+    transform var(--duration-fast) var(--ease-smooth);
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Primary — solid green */
+.btn-primary {
+  background-color: var(--green-800);
+  color: var(--text-inverse);
+  border-color: var(--green-800);
+}
+.btn-primary:hover {
+  background-color: var(--green-600);
+  border-color: var(--green-600);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-inverse);
+}
+
+/* Secondary — outlined */
+.btn-secondary {
+  background-color: transparent;
+  color: var(--green-800);
+  border-color: var(--border-muted);
+}
+.btn-secondary:hover {
+  background-color: var(--green-50);
+  border-color: var(--green-400);
+  color: var(--green-800);
+}
+
+/* Ghost — minimal */
+.btn-ghost {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border-color: transparent;
+}
+.btn-ghost:hover {
+  background-color: var(--bg-panel);
+  color: var(--text-primary);
+}
+
+/* Sizes */
+.btn-sm {
+  font-size: 0.8125rem;
+  padding: 0.4375rem 0.875rem;
+  border-radius: var(--radius-sm);
+}
+.btn-lg {
+  font-size: 1rem;
+  padding: 0.8125rem 1.75rem;
+  border-radius: var(--radius-lg);
+  gap: var(--space-3);
+}
+
+/* --- Badges --- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  line-height: 1.4;
+}
+.badge-green {
+  background-color: var(--green-100);
+  color: var(--green-900);
+}
+.badge-rose {
+  background-color: var(--rose-200);
+  color: var(--rose-600);
+}
+.badge-amber {
+  background-color: var(--amber-100);
+  color: #92400E;
+}
+.badge-neutral {
+  background-color: var(--bg-panel);
+  color: var(--text-secondary);
+}
+.badge-outline {
+  background-color: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+/* --- Cards --- */
+.card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+  transition:
+    box-shadow var(--duration-normal) var(--ease-smooth),
+    border-color var(--duration-normal) var(--ease-smooth),
+    transform var(--duration-normal) var(--ease-smooth);
+}
+.card-hover:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-muted);
+  transform: translateY(-2px);
+}
+.card-interactive:hover {
+  box-shadow: var(--shadow-lg);
+  border-color: var(--green-400);
+  transform: translateY(-3px);
+  cursor: pointer;
+}
+
+/* --- Inputs --- */
+.input {
+  width: 100%;
+  background-color: var(--bg-sunken);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  padding: 0.625rem 0.875rem;
+  line-height: 1.5;
+  transition:
+    border-color var(--duration-fast) var(--ease-smooth),
+    box-shadow var(--duration-fast) var(--ease-smooth);
+  outline: none;
+}
+.input::placeholder {
+  color: var(--text-muted);
+}
+.input:focus {
+  border-color: var(--green-400);
+  background-color: var(--bg-surface);
+  box-shadow: 0 0 0 3px rgba(82, 183, 136, 0.15);
+}
+.input:hover:not(:focus) {
+  border-color: var(--border-muted);
+}
+
+/* --- Dividers --- */
+.divider {
+  height: 1px;
+  background-color: var(--border-subtle);
+  border: none;
+  margin: 0;
+}
+
+/* ------------------------------------------------------------
+   6. LAYOUT UTILITIES
+   ------------------------------------------------------------ */
+.container-base {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .container-base {
+    padding-inline: 2rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .container-base {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* Section spacing */
+.section {
+  padding-block: var(--space-20);
+}
+
+@media (min-width: 768px) {
+  .section {
+    padding-block: var(--space-24);
+  }
+}
+
+/* ------------------------------------------------------------
+   7. ANIMATION UTILITIES
+   ------------------------------------------------------------ */
+
+/* Fade in on scroll / mount */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulse-ring {
+  0%   { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(82, 183, 136, 0.4); }
+  70%  { transform: scale(1);    box-shadow: 0 0 0 8px rgba(82, 183, 136, 0);  }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(82, 183, 136, 0);   }
+}
+
+.animate-fade-up {
+  animation: fadeUp var(--duration-slow) var(--ease-smooth) both;
+}
+.animate-fade-in {
+  animation: fadeIn var(--duration-slow) var(--ease-smooth) both;
+}
+.animate-slide-right {
+  animation: slideInRight var(--duration-slow) var(--ease-smooth) both;
+}
+.animate-pulse-ring {
+  animation: pulse-ring 2.5s var(--ease-smooth) infinite;
+}
+
+/* Staggered animation delays */
+.delay-100 { animation-delay: 100ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-300 { animation-delay: 300ms; }
+.delay-400 { animation-delay: 400ms; }
+.delay-500 { animation-delay: 500ms; }
+
+/* ------------------------------------------------------------
+   8. SCROLLBAR STYLING — subtle, premium
+   ------------------------------------------------------------ */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--border-muted);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------
+   9. COMPONENT-SPECIFIC HELPERS
+   ------------------------------------------------------------ */
+
+/* Footer nav links — pure CSS hover, works in Server Components */
+.footer-link {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  transition: color var(--duration-fast) var(--ease-smooth);
+}
+.footer-link:hover {
+  color: var(--green-800);
 }

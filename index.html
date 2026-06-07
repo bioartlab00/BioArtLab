@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Complete SaaS Blueprint | BioArtLab</title>
+  <style>
+    :root {
+      --color-bg-base: #f1f5f9;
+      --color-bg-panel: #ffffff;
+      --color-border-light: #e2e8f0;
+      --color-border-focus: #10b981; /* Science Emerald */
+      --color-text-main: #1e293b;
+      --color-text-muted: #475569;
+      --color-text-light: #94a3b8;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+      --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1);
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --font-sans: 'Inter', -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    
+    body {
+      background-color: var(--color-bg-base);
+      color: var(--color-text-main);
+      font-family: var(--font-sans);
+      margin: 0;
+      padding: 1rem;
+      line-height: 1.5;
+    }
+
+    .container { max-width: 1000px; margin: 0 auto; padding-bottom: 4rem; }
+
+    /* Header */
+    .header-card {
+      background: var(--color-bg-panel);
+      padding: 2.5rem 1.5rem;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--color-border-light);
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+    .header-title { font-size: 26px; font-weight: 800; color: var(--color-text-main); margin: 0 0 8px 0; letter-spacing: -0.02em; }
+    .header-subtitle { color: var(--color-text-muted); font-size: 15px; margin: 0; font-weight: 500; }
+
+    /* Tech Stack Block */
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .spec-card {
+      background: #ffffff;
+      padding: 1.5rem;
+      border-radius: var(--radius-md);
+      border-left: 4px solid var(--color-border-focus);
+      box-shadow: var(--shadow-sm);
+    }
+    .spec-label { font-size: 11px; font-weight: 800; color: var(--color-border-focus); text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.05em; }
+    .spec-val { font-size: 14px; color: var(--color-text-muted); margin: 0; }
+
+    /* Interactive Grid */
+    .section-label { font-size: 18px; font-weight: 700; margin: 2rem 0 1rem 0; display: flex; align-items: center; gap: 10px; }
+    .section-label span { font-size: 12px; font-weight: 400; color: var(--color-text-light); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 2rem;
+    }
+    
+    .card {
+      background: var(--color-bg-panel);
+      border: 1px solid var(--color-border-light);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+    .card:hover { border-color: var(--color-border-focus); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+    .card.active { border: 2px solid var(--color-border-focus); background: #f0fdf4; }
+    
+    .card-num { font-size: 10px; font-weight: 800; color: var(--color-border-focus); margin-bottom: 4px; }
+    .card-title { font-size: 15px; font-weight: 600; color: var(--color-text-main); margin-bottom: 8px; }
+    
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .badge-p1 { background: #dcfce7; color: #15803d; }
+    .badge-p2 { background: #e0e7ff; color: #4338ca; }
+    .badge-sys { background: #f1f5f9; color: #475569; }
+
+    /* Detail Panel */
+    .detail-panel {
+      background: var(--color-bg-panel);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      border: 1px solid var(--color-border-light);
+      box-shadow: var(--shadow-lg);
+      min-height: 250px;
+    }
+    .detail-head { font-size: 20px; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--color-border-light); padding-bottom: 1rem; color: var(--color-text-main); }
+    
+    .feature-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 650px) { .feature-list { grid-template-columns: 1fr 1fr; } }
+    
+    .feat-item {
+      font-size: 13.5px;
+      color: var(--color-text-muted);
+      padding: 12px;
+      background: #f8fafc;
+      border-radius: 8px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      border: 1px solid #f1f5f9;
+    }
+    .feat-item::before { content: "•"; color: var(--color-border-focus); font-weight: 900; }
+
+    .logic-note {
+      background: #fdf2f2;
+      border-left: 4px solid #ef4444;
+      padding: 1rem;
+      margin-top: 1.5rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #991b1b;
+    }
+    .logic-note.success { background: #f0fdf4; border-left-color: var(--color-border-focus); color: #166534; }
+
+    /* Timeline */
+    .timeline {
+      background: white;
+      padding: 2rem;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--color-border-light);
+    }
+    .step { position: relative; padding-left: 30px; border-left: 2px solid var(--color-border-light); padding-bottom: 2rem; }
+    .step:last-child { border-left: 0; padding-bottom: 0; }
+    .dot { width: 14px; height: 14px; background: var(--color-border-focus); border-radius: 50%; position: absolute; left: -8px; top: 4px; box-shadow: 0 0 0 4px white; }
+    .s-date { font-size: 11px; font-weight: 800; color: var(--color-text-light); text-transform: uppercase; margin-bottom: 4px; }
+    .s-title { font-size: 16px; font-weight: 700; color: var(--color-text-main); margin-bottom: 4px; }
+    .s-desc { font-size: 13px; color: var(--color-text-muted); margin: 0; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  
+  <div class="header-card">
+    <h1 class="header-title">BioArtLab: Complete SaaS Blueprint</h1>
+    <p class="header-subtitle">Phase 1 (MVP) + Phase 2 (Scaling) Infrastructure & Content Map</p>
+  </div>
+
+  <div class="specs-grid">
+    <div class="spec-card">
+      <div class="spec-label">Operating Systems</div>
+      <p class="spec-val">Native performance on macOS/Windows. Fully touch-optimized for iOS (Safari) and Android (Chrome) with no install required.</p>
+    </div>
+    <div class="spec-card">
+      <div class="spec-label">Tech Stack</div>
+      <p class="spec-val">Next.js, TypeScript, Tailwind CSS, Supabase (PostgreSQL), and Global Zustand State Management.</p>
+    </div>
+  </div>
+
+  <div class="section-label">System Architecture Modules <span>Select a module to view sections</span></div>
+  <div class="grid" id="mainGrid"></div>
+
+  <div class="detail-panel" id="detail">
+    <div class="detail-head" id="detTitle">Select a module to review the full build spec</div>
+    <ul class="feature-list" id="detList"></ul>
+    <div class="logic-note success" id="detLogic" style="display:none"></div>
+  </div>
+
+  <div class="section-label">25-Day Rapid Development Sprint <span>Phase 1 Delivery</span></div>
+  <div class="timeline">
+    <div class="step">
+      <div class="dot"></div>
+      <div class="s-date">Days 01 - 06</div>
+      <div class="s-title">Foundation & Identity</div>
+      <p class="s-desc">Deploying the Sci-Fi Home interface, Job Feed, and the Supabase Auth system (Login/Join).</p>
+    </div>
+    <div class="step">
+      <div class="dot"></div>
+      <div class="s-date">Days 07 - 13</div>
+      <div class="s-title">The Scientific Knowledge Base</div>
+      <p class="s-desc">Building the directory for 11 biology domains and the 'Add to Canvas' content clipping engine.</p>
+    </div>
+    <div class="step">
+      <div class="dot" style="background:#f59e0b"></div>
+      <div class="s-date">Days 14 - 25</div>
+      <div class="s-title">The Global Canvas & QA Sprint</div>
+      <p class="s-desc">12-day intensive build for persistent floating canvas, diagram templates, PPT/DOC export engines, and rigorous cross-OS testing.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const blueprint = [
+  {
+    num: "01", title: "Homepage Hub", phase: "p1", pLabel: "Phase 1 MVP",
+    sections: ["Futuristic Hero Slider (Learn vs Create)", "Real-time Scientific Job Feed Preview", "Global Floating Canvas Trigger Button", "Top 11 Biological Category Quick-Access Grid", "Science-fiction themed UI graphics & layouts"],
+    logic: "Built with Next.js Server Components for instant initial loading. SEO optimized for 'Life Science Figure Maker' keywords."
+  },
+  {
+    num: "02", title: "Biology Note Directory", phase: "p1", pLabel: "Phase 1 MVP",
+    sections: ["11 Specialized Category Pages (Botany to Bioinformatics)", "Content Listing Grid with Search & Filters", "Markdown-powered Note Reading Interface", "Interactive Image Nodes with 'Add to Canvas' hooks", "PDF/PowerPoint asset download links"],
+    logic: "Uses Dynamic Routing to serve hundreds of notes from a single optimized template. 'Add to Canvas' uses event-listeners to avoid page reloads."
+  },
+  {
+    num: "03", title: "Global Floating Canvas", phase: "p1", pLabel: "Phase 1 MVP",
+    sections: ["Persistent Floating Window (Draggable/Dockable)", "Minimized vs Expanded state UI layouts", "Clipboard API Integration (Direct Image Paste)", "Cross-page State Memory (Doesn't reset on navigation)", "Local Storage cache for unsaved data recovery"],
+    logic: "Implemented at the App Root Layout level. This ensures the drawing session remains active even as the user navigates between notes."
+  },
+  {
+    num: "04", title: "Figure Builder Studio", phase: "p1", pLabel: "Phase 1 MVP",
+    sections: ["Biology-Specific Icon Library (Left Panel)", "Arrow, Shape, and Scientific Labeling Tools", "Object Layering (Z-Index) & Opacity controls", "Advanced Export Engine (PNG, SVG, PPTX, DOCX)", "Auto-save to Cloud functionality"],
+    logic: "Built on a custom vector engine wrapper. Uses client-side JavaScript (like pptxgenjs) to compile canvas elements directly into PowerPoint/Word files."
+  },
+  {
+    num: "05", title: "Auth & Basic SaaS", phase: "p1", pLabel: "Phase 1 MVP",
+    sections: ["Secure Login & Registration Pages", "Forgot Password & Email Verification flow", "Initial User Dashboard (Saved Project List)", "Account Profile Settings (Basic metadata)"],
+    logic: "Secured via Supabase Auth with Row-Level Security. Every user project is private and encrypted in the PostgreSQL database."
+  },
+  {
+    num: "06", title: "Admin Content Hub", phase: "p1", pLabel: "Phase 1 MVP",
+    sections: ["Admin Dashboard for Note Uploads", "Scientific Job Posting editor", "Image Library Management panel", "Basic User Analytics (Reg counts, storage usage)"],
+    logic: "Restricted via Middleware to specific Admin email domains only. Allows your team to manage content without touching code."
+  },
+  {
+    num: "07", title: "User Workspace Pro", phase: "p1", pLabel: "Phase 2 Scaling",
+    sections: ["Folder-based project organization", "Saved Notes / Bookmarks collection view", "Collaborative Project Sharing (View-only links)", "Advanced Project History (Revision tracking)"],
+    logic: "Enhances the basic dashboard into a full scientific management workstation."
+  },
+  {
+    num: "08", title: "Premium Monetization", phase: "p2", pLabel: "Phase 2 Scaling",
+    sections: ["Free vs Pro subscription gate logic", "Stripe/Payment integration views", "Asset limit management (Unlimited projects)", "Premium Icon & Template library access"],
+    logic: "Hooks into the existing Auth system to toggle feature access based on subscription metadata."
+  },
+  {
+    num: "09", title: "Advanced Studio Tools", phase: "p2", pLabel: "Phase 2 Scaling",
+    sections: ["AI Figure Creation Assist integration", "Smart Figure Templates (Pre-made pathways)", "Collaborative Real-time Editing (Shared Canvas)", "Advanced Reference Manager Integration"],
+    logic: "Adds WebSockets for real-time multiplayer collaboration and connects AI API endpoints for automated diagram generation."
+  },
+  {
+    num: "10", title: "Legal & Compliance", phase: "sys", pLabel: "System Essential",
+    sections: ["Privacy Policy (GDPR/Data handling)", "Terms of Service (User rights & Licensing)", "Cookie Consent Management", "Citation/Copyright usage policy"],
+    logic: "Standardized legal pages to ensure the platform is compliant for US and international users."
+  }
+];
+
+const grid = document.getElementById('mainGrid');
+const detTitle = document.getElementById('detTitle');
+const detList = document.getElementById('detList');
+const detLogic = document.getElementById('detLogic');
+let active = null;
+
+blueprint.forEach((item) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="card-num">MODULE ${item.num}</div>
+    <div class="card-title">${item.title}</div>
+    <span class="badge badge-${item.phase}">${item.pLabel}</span>
+  `;
+  
+  card.addEventListener('click', () => {
+    if (active) active.classList.remove('active');
+    card.classList.add('active');
+    active = card;
+    
+    detTitle.textContent = item.title + " Architecture";
+    detList.innerHTML = item.sections.map(s => `<li class="feat-item">${s}</li>`).join('');
+    detLogic.style.display = 'block';
+    detLogic.innerHTML = `<strong>Technical Build Logic:</strong> ${item.logic}`;
+  });
+  
+  grid.appendChild(card);
+});
+</script>
+
+</body>
+</html>
