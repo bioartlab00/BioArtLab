@@ -98,6 +98,34 @@
   --z-toast:   9999;
 }
 
+.dark {
+  /* Dark mode backgrounds — deep green/black */
+  --bg-base:       #0A0D0B;
+  --bg-surface:    #111512;
+  --bg-panel:      #181D1A;
+  --bg-sunken:     #050605;
+  --bg-overlay:    rgba(0, 0, 0, 0.7);
+
+  /* Dark mode borders */
+  --border-subtle: #1A221E;
+  --border-muted:  #2D3A33;
+  --border-focus:  #52B788;
+
+  /* Dark mode typography */
+  --text-primary:   #FAF7F2;
+  --text-secondary: #8A9E94;
+  --text-muted:     #52695D;
+  --text-inverse:   #0A0D0B;
+  --text-link:      #52B788;
+  --text-link-hover:#95D5B2;
+}
+
+/* Theme visibility helpers */
+.show-on-dark { display: none !important; }
+.show-on-light { display: block !important; }
+.dark .show-on-dark { display: block !important; }
+.dark .show-on-light { display: none !important; }
+
 /* ------------------------------------------------------------
    2. TAILWIND v4 @theme MAPPING
    These bridge our CSS vars into Tailwind utility classes
@@ -573,19 +601,13 @@ ul, ol {
    8. SCROLLBAR STYLING — subtle, premium
    ------------------------------------------------------------ */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 0px;
+ 
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-::-webkit-scrollbar-thumb {
-  background-color: var(--border-muted);
-  border-radius: var(--radius-full);
-}
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--text-muted);
-}
+
 
 /* ------------------------------------------------------------
    9. COMPONENT-SPECIFIC HELPERS

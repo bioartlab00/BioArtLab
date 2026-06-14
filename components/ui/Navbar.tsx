@@ -3,192 +3,163 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
-import {
-  Menu,
-  X,
-  FlaskConical,
-  BookOpen,
-  PenTool,
-  Briefcase,
-  LogIn,
-} from "lucide-react";
+import { Menu, X } from "lucide-react";
 import Image from "next/image";
-
-const NAV_LINKS = [
-  { href: "/notes", label: "Notes", icon: BookOpen },
-  { href: "/studio", label: "Studio", icon: PenTool },
-  { href: "/jobs", label: "Jobs", icon: Briefcase },
-];
+import { ThemeNavTabs } from "@/components/ui/ThemeNavTabs";
 
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  // Close mobile menu on route change
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
+  useEffect(() => { setMobileOpen(false); }, [pathname]);
 
-  // Add shadow on scroll
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 8);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 48);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // ------ derived styles ------
+  // In bright/dark mode global setup, we rely on CSS variables.
+  const navBg = scrolled ? "var(--bg-surface)" : "transparent";
+  const navBorder = scrolled ? "var(--border-subtle)" : "transparent";
+  const navShadow = scrolled ? "var(--shadow-sm)" : "none";
 
   return (
     <header
-      className="sticky top-0 z-[var(--z-sticky)] transition-all duration-250"
+      className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
       style={{
-        background: scrolled
-          ? "rgba(245, 242, 236, 0.92)"
-          : "rgba(245, 242, 236, 0.8)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
-        borderBottom: `1px solid ${scrolled ? "var(--border-subtle)" : "transparent"}`,
-        boxShadow: scrolled ? "var(--shadow-sm)" : "none",
+        background: navBg,
+        backdropFilter: scrolled ? "blur(14px)" : "none",
+        WebkitBackdropFilter: scrolled ? "blur(14px)" : "none",
+        borderBottom: `1px solid ${navBorder}`,
+        boxShadow: navShadow,
       }}
     >
+      <style dangerouslySetInnerHTML={{__html: `
+        .show-on-dark { display: none !important; }
+        .show-on-light { display: block !important; }
+        .dark .show-on-dark { display: block !important; }
+        .dark .show-on-light { display: none !important; }
+      `}} />
       <nav
         className="container-base flex items-center justify-between"
-        style={{ paddingBlock: "0.875rem" }}
+        style={{ paddingBlock: "0.8rem" }}
         aria-label="Main navigation"
       >
         {/* Logo */}
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 group"
-          aria-label="BioArtLab Home"
-        >
-          {/* Logo image */}
-          <div className="flex items-center">
-            <Image 
-              src="/Logo/logo-nav.png" 
-              alt="BioArtLab Logo" 
-              width={160} 
-              height={40} 
-              className="h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105" 
-              priority
-            />
-          </div>
+        <Link href="/" className="flex items-center group" aria-label="BioArtLab Home">
+          <Image
+            src="/Logo/logo-lit.png"
+            alt="BioArtLab Logo"
+            width={160}
+            height={40}
+            className="h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-light"
+            priority
+          />
+          <Image
+            src="/Logo/logo-drk.png"
+            alt="BioArtLab Logo"
+            width={160}
+            height={40}
+            className="h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-dark"
+            priority
+          />
         </Link>
 
-        {/* Desktop Nav Links */}
-        <ul className="hidden md:flex items-center gap-1" role="list">
-          {NAV_LINKS.map(({ href, label, icon: Icon }) => {
-            const isActive =
-              pathname === href || pathname.startsWith(href + "/");
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150"
-                  style={{
-                    color: isActive
-                      ? "var(--green-800)"
-                      : "var(--text-secondary)",
-                    background: isActive ? "var(--green-50)" : "transparent",
-                    fontWeight: isActive ? 600 : 500,
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isActive) {
-                      (e.currentTarget as HTMLElement).style.background =
-                        "var(--bg-panel)";
-                      (e.currentTarget as HTMLElement).style.color =
-                        "var(--text-primary)";
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isActive) {
-                      (e.currentTarget as HTMLElement).style.background =
-                        "transparent";
-                      (e.currentTarget as HTMLElement).style.color =
-                        "var(--text-secondary)";
-                    }
-                  }}
-                  aria-current={isActive ? "page" : undefined}
-                >
-                  <Icon size={15} strokeWidth={2} />
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        {/* Desktop links / Tabs */}
+        <div className="hidden md:flex items-center justify-center flex-1">
+          <ThemeNavTabs />
+        </div>
 
-        {/* Desktop CTA */}
+        {/* CTA buttons */}
         <div className="hidden md:flex items-center gap-2">
           <Link
             href="/login"
-            className="btn btn-ghost btn-sm flex items-center gap-1.5"
+            className="px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-150"
+            style={{ color: "var(--text-secondary)" }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = "var(--text-primary)"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = "var(--text-secondary)"; }}
           >
-            <LogIn size={14} strokeWidth={2} />
             Log in
           </Link>
-          <Link href="/register" className="btn btn-primary btn-sm">
-            Get Started
+
+          <Link
+            href="/register"
+            className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-all duration-150 hover:scale-105"
+            style={{
+              background: "#FF5722",
+              boxShadow: "0 2px 12px rgba(255,87,34,0.35)",
+              letterSpacing: "0.02em",
+              color: "#ffffff",
+            }}
+          >
+            GET STARTED
           </Link>
         </div>
 
-        {/* Mobile menu toggle */}
+        {/* Hamburger */}
         <button
-          className="md:hidden btn btn-ghost btn-sm p-2"
+          className="md:hidden p-2 rounded-lg transition-colors"
+          style={{ color: "var(--text-primary)" }}
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen((v) => !v)}
+          onClick={() => setMobileOpen(v => !v)}
         >
           {mobileOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </nav>
 
-      {/* Mobile Menu */}
+      {/* Mobile menu */}
       {mobileOpen && (
         <div
-          className="md:hidden border-t"
+          className="md:hidden absolute top-full left-0 right-0 border-t"
           style={{
+            background: "var(--bg-surface)",
             borderColor: "var(--border-subtle)",
-            background: "var(--bg-base)",
+            boxShadow: "var(--shadow-md)",
           }}
         >
-          <div className="container-base py-4 flex flex-col gap-1">
-            {NAV_LINKS.map(({ href, label, icon: Icon }) => {
-              const isActive =
-                pathname === href || pathname.startsWith(href + "/");
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors"
-                  style={{
-                    color: isActive ? "var(--green-800)" : "var(--text-secondary)",
-                    background: isActive ? "var(--green-50)" : "transparent",
-                    fontWeight: isActive ? 600 : 500,
-                  }}
-                  aria-current={isActive ? "page" : undefined}
-                >
-                  <Icon size={16} strokeWidth={2} />
-                  {label}
-                </Link>
-              );
-            })}
+          <div className="flex flex-col px-4 py-4 gap-2">
+            <Link
+              href="/"
+              className="px-4 py-3 rounded-xl font-medium"
+              style={{ color: "var(--text-primary)", background: "var(--bg-sunken)" }}
+            >
+              Features
+            </Link>
+            <Link
+              href="/studio"
+              className="px-4 py-3 rounded-xl font-medium"
+              style={{ color: "var(--text-primary)", background: "var(--bg-sunken)" }}
+            >
+              Studio
+            </Link>
+            <Link
+              href="/notes"
+              className="px-4 py-3 rounded-xl font-medium"
+              style={{ color: "var(--text-primary)", background: "var(--bg-sunken)" }}
+            >
+              Notes
+            </Link>
 
-            <hr className="divider my-2" />
+            <div className="h-px w-full my-2" style={{ background: "var(--border-subtle)" }} />
 
-            <div className="flex flex-col gap-2 px-1">
-              <Link
-                href="/login"
-                className="btn btn-secondary btn-sm w-full justify-center"
-              >
-                Log in
-              </Link>
-              <Link
-                href="/register"
-                className="btn btn-primary btn-sm w-full justify-center"
-              >
-                Get Started
-              </Link>
-            </div>
+            <Link
+              href="/login"
+              className="px-4 py-3 font-semibold text-center"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Log in
+            </Link>
+            <Link
+              href="/register"
+              className="px-4 py-3 rounded-xl font-bold text-white text-center"
+              style={{ background: "#FF5722" }}
+            >
+              GET STARTED
+            </Link>
           </div>
         </div>
       )}

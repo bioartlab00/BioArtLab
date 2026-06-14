@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { FlaskConical, GitFork, MessageCircle } from "lucide-react";
 import Image from "next/image";
+import { SocialWidget } from "./SocialWidget";
 
 const FOOTER_LINKS = {
   Learn: [
@@ -18,12 +18,13 @@ const FOOTER_LINKS = {
     { href: "/register", label: "Get Started" },
     { href: "/dashboard", label: "Dashboard" },
   ],
-  Company: [
-    { href: "/about", label: "About" },
-    { href: "/privacy", label: "Privacy Policy" },
-    { href: "/terms", label: "Terms of Service" },
-  ],
 };
+
+const LEGAL_LINKS = [
+  { href: "/about", label: "About" },
+  { href: "/privacy", label: "Privacy Policy" },
+  { href: "/terms", label: "Terms of Service" },
+];
 
 export function Footer() {
   return (
@@ -36,7 +37,7 @@ export function Footer() {
     >
       <div className="container-base" style={{ paddingBlock: "var(--space-16)" }}>
         {/* Top row */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-10 md:gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-10 md:gap-8 items-start">
           {/* Brand column */}
           <div className="col-span-2">
             <Link
@@ -45,12 +46,19 @@ export function Footer() {
               aria-label="BioArtLab Home"
             >
               <div className="flex items-center">
-                <Image 
-                  src="/Logo/logo-nav.png" 
-                  alt="BioArtLab Logo" 
-                  width={160} 
-                  height={40} 
-                  className="h-9 w-auto object-contain opacity-90 transition-opacity hover:opacity-100" 
+                <Image
+                  src="/Logo/logo-lit.png"
+                  alt="BioArtLab Logo"
+                  width={160}
+                  height={40}
+                  className="h-8 w-auto object-contain opacity-90 transition-opacity hover:opacity-100 show-on-light"
+                />
+                <Image
+                  src="/Logo/logo-drk.png"
+                  alt="BioArtLab Logo"
+                  width={160}
+                  height={40}
+                  className="h-8 w-auto object-contain opacity-90 transition-opacity hover:opacity-100 show-on-dark"
                 />
               </div>
             </Link>
@@ -61,27 +69,6 @@ export function Footer() {
               Where biology meets art. Premium workspace for life science
               researchers and students.
             </p>
-            {/* Social */}
-            <div className="flex items-center gap-3 mt-5">
-              <a
-                href="https://github.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub"
-                className="btn btn-ghost btn-sm p-2 rounded-lg"
-              >
-                <GitFork size={16} />
-              </a>
-              <a
-                href="https://twitter.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Twitter / X"
-                className="btn btn-ghost btn-sm p-2 rounded-lg"
-              >
-                <MessageCircle size={16} />
-              </a>
-            </div>
           </div>
 
           {/* Link columns */}
@@ -107,17 +94,52 @@ export function Footer() {
               </ul>
             </div>
           ))}
+
+          {/* Connect (SocialWidget) column where Privacy/Terms used to be */}
+          <div className="col-span-1 flex flex-col justify-start ">
+
+            <div className="scale-90 origin-top-left md:origin-top-right">
+              <SocialWidget />
+            </div>
+          </div>
         </div>
 
         {/* Bottom bar */}
         <hr className="divider mt-12 mb-6" />
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-muted" style={{ fontSize: "0.8125rem" }}>
-            © {new Date().getFullYear()} BioArtLab. All rights reserved.
-          </p>
-          <p className="text-muted" style={{ fontSize: "0.8125rem" }}>
-            Built for life science. Designed with care.
-          </p>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <Image
+              src="/Logo/logo-lit.png"
+              alt="BioArtLab Logo"
+              width={100}
+              height={25}
+              className="h-5 w-auto object-contain opacity-50 grayscale hover:grayscale-0 transition-all show-on-light"
+            />
+            <Image
+              src="/Logo/logo-drk.png"
+              alt="BioArtLab Logo"
+              width={100}
+              height={25}
+              className="h-5 w-auto object-contain opacity-50 grayscale hover:grayscale-0 transition-all show-on-dark"
+            />
+            <p className="text-muted" style={{ fontSize: "0.8125rem" }}>
+              © {new Date().getFullYear()} BioArtLab. All rights reserved.
+            </p>
+          </div>
+
+          {/* Horizontal Legal Links */}
+          <div className="flex items-center gap-6">
+            {LEGAL_LINKS.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                className="text-muted hover:text-[var(--green-800)] transition-colors"
+                style={{ fontSize: "0.8125rem", fontWeight: 500 }}
+              >
+                {label}
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </footer>

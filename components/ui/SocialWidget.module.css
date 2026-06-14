@@ -1,0 +1,151 @@
+.mainContainer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14em;
+  height: 14em;
+}
+
+.mainBack {
+  position: absolute;
+  border-radius: 10px;
+  transform: rotate(90deg);
+  width: 11em;
+  height: 11em;
+  background: linear-gradient(270deg, var(--green-600, #40916C), var(--green-800, #2D6A4F), var(--green-200, #95D5B2));
+  z-index: 1;
+  box-shadow: inset 0px 0px 180px 5px rgba(255, 255, 255, 0.2);
+  transition: opacity 0.4s ease-in-out;
+}
+
+.main {
+  display: flex;
+  flex-wrap: wrap;
+  width: 14em;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  position: relative;
+  transition: width 0.4s ease-in-out;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  transition: 
+    0.4s ease-in-out, 
+    0.2s background-color ease-in-out,
+    0.2s background-image ease-in-out;
+}
+
+/* Base border radii for collapsed state */
+.card:nth-child(1) { border-top-left-radius: 10px; }
+.card:nth-child(2) { border-radius: 0px; }
+.card:nth-child(3) { border-top-right-radius: 10px; }
+.card:nth-child(4) { border-radius: 0px; }
+.card:nth-child(5) { border-radius: 0px; }
+.card:nth-child(6) { border-radius: 0px; }
+.card:nth-child(7) { border-bottom-left-radius: 10px; }
+.card:nth-child(8) { border-radius: 0px; }
+.card:nth-child(9) { border-bottom-right-radius: 10px; }
+
+/* SVG Icons - hidden initially, colored by default */
+.card svg {
+  opacity: 0;
+  transition: opacity 0.2s ease-in-out, fill 0.2s ease-in-out;
+}
+
+/* Hover colors and opacity settings */
+.card:nth-child(1) svg { fill: #cc39a4; } /* Instagram */
+.card:nth-child(2) svg { fill: #03a9f4; } /* Twitter */
+.card:nth-child(3) svg { fill: #0077b5; } /* LinkedIn */
+.card:nth-child(4) svg { fill: #ff0000; } /* YouTube */
+.card:nth-child(6) svg { fill: #8c9eff; } /* Discord */
+.card:nth-child(7) svg { fill: #1c1a17; } /* GitHub */
+.card:nth-child(8) svg { fill: #29b6f6; } /* Telegram */
+.card:nth-child(9) svg { fill: #ff4500; } /* Reddit */
+
+/* Center logo custom styling */
+.centerLogo {
+  opacity: 0;
+  filter: brightness(0); /* Black logo by default */
+  transition: opacity 0.2s ease-in-out, filter 0.2s ease-in-out;
+}
+
+/* Main hover state */
+.main:hover {
+  cursor: pointer;
+}
+
+.main:hover .mainBack {
+  opacity: 0;
+}
+
+.main:hover .card {
+  margin: 0.2em;
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.main:hover .card svg,
+.main:hover .centerLogo {
+  opacity: 1;
+}
+
+.main:hover .text {
+  opacity: 0;
+  z-index: -3;
+}
+
+/* Individual Card Hover Effects */
+.card:nth-child(1):hover { background-color: #cc39a4; }
+.card:nth-child(1):hover svg { fill: white; }
+
+.card:nth-child(2):hover { background-color: #03a9f4; }
+.card:nth-child(2):hover svg { fill: white; }
+
+.card:nth-child(3):hover { background-color: #0077b5; }
+.card:nth-child(3):hover svg { fill: white; }
+
+.card:nth-child(4):hover { background-color: #ff0000; }
+.card:nth-child(4):hover svg { fill: white; }
+
+.card:nth-child(5):hover { background-color: var(--green-800, #2D6A4F); }
+.card:nth-child(5):hover .centerLogo { filter: brightness(0) invert(1); }
+
+.card:nth-child(6):hover { background-color: #8c9eff; }
+.card:nth-child(6):hover svg { fill: white; }
+
+.card:nth-child(7):hover { background-color: #1c1a17; }
+.card:nth-child(7):hover svg { fill: white; }
+
+.card:nth-child(8):hover { background-color: #29b6f6; }
+.card:nth-child(8):hover svg { fill: white; }
+
+.card:nth-child(9):hover { background-color: #ff4500; }
+.card:nth-child(9):hover svg { fill: white; }
+
+/* Text indicator */
+.text {
+  position: absolute;
+  font-family: var(--font-sans);
+  font-size: 0.65em;
+  transition: opacity 0.4s ease-in-out;
+  color: var(--text-primary, #1C1A17);
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  z-index: 3;
+  pointer-events: none;
+  line-height: 1.6;
+}

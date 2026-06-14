@@ -1,4 +1,3 @@
-import { Navbar } from "@/components/ui/Navbar";
 import { Footer } from "@/components/ui/Footer";
 
 export default function MarketingLayout({
@@ -8,8 +7,7 @@ export default function MarketingLayout({
 }) {
   return (
     <>
-      <Navbar />
-      <main>{children}</main>
+      {children}
       <Footer />
     </>
   );

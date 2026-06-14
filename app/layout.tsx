@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, BioRhyme, JetBrains_Mono } from "next/font/google";
+import { GlobalCanvas } from "@/components/canvas/GlobalCanvas";
+import { Navbar } from "@/components/ui/Navbar";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -58,7 +60,11 @@ export default function RootLayout({
       lang="en"
       className={`${jakarta.variable} ${biorhyme.variable} ${jetbrains.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <Navbar />
+        {children}
+        <GlobalCanvas />
+      </body>
     </html>
   );
 }

@@ -175,7 +175,60 @@ export const SAMPLE_NOTES: NoteMeta[] = [
     publishedAt: "2026-05-30",
     tags: ["natural selection", "evolution", "fitness", "adaptation"],
   },
+  {
+    slug: "enzyme-kinetics",
+    title: "Enzyme Kinetics: Michaelis-Menten Model",
+    category: "biochemistry",
+    excerpt:
+      "Km, Vmax, enzyme inhibition types, and how to read a Lineweaver-Burk plot — everything you need for enzyme kinetics.",
+    readingTimeMin: 11,
+    publishedAt: "2026-06-01",
+    tags: ["enzyme", "Michaelis-Menten", "kinetics", "inhibition"],
+  },
+  {
+    slug: "nervous-system-overview",
+    title: "Nervous System: Structure & Signal Transmission",
+    category: "physiology",
+    excerpt:
+      "Central vs peripheral nervous system, neurons, action potentials, synaptic transmission, and neurotransmitters explained.",
+    readingTimeMin: 14,
+    publishedAt: "2026-06-03",
+    tags: ["neuron", "action potential", "synapse", "CNS"],
+    featured: true,
+  },
+  {
+    slug: "crispr-cas9-mechanism",
+    title: "CRISPR-Cas9: Mechanism & Applications",
+    category: "genetics",
+    excerpt:
+      "How guide RNA directs Cas9 to cut DNA, repair pathways (HDR vs NHEJ), and real-world gene editing applications.",
+    readingTimeMin: 13,
+    publishedAt: "2026-06-04",
+    tags: ["CRISPR", "Cas9", "gene editing", "HDR", "NHEJ"],
+    featured: true,
+  },
+  {
+    slug: "ecosystem-energy-flow",
+    title: "Ecosystem Energy Flow & Trophic Levels",
+    category: "ecology",
+    excerpt:
+      "Producers, consumers, decomposers, 10% energy rule, and how energy cascades through food webs and trophic pyramids.",
+    readingTimeMin: 8,
+    publishedAt: "2026-06-05",
+    tags: ["ecosystem", "trophic level", "food web", "energy"],
+  },
+  {
+    slug: "sequence-alignment-blast",
+    title: "Sequence Alignment & BLAST Explained",
+    category: "bioinformatics",
+    excerpt:
+      "Global vs local alignment, Needleman-Wunsch, Smith-Waterman, and how BLAST finds homologous sequences in biological databases.",
+    readingTimeMin: 12,
+    publishedAt: "2026-06-06",
+    tags: ["BLAST", "alignment", "bioinformatics", "homology"],
+  },
 ];
+
 
 export function getNotesByCategory(category: string): NoteMeta[] {
   return SAMPLE_NOTES.filter((n) => n.category === category);
