@@ -1,0 +1,82 @@
+.wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  min-height: 400px;
+  perspective: 1200px;
+}
+
+.inner {
+  --w: 130px;
+  --h: 180px;
+  --translateZ: calc((var(--w) + var(--h)) - 30px);
+  --rotateX: -10deg;
+  --perspective: 1200px;
+  position: absolute;
+  width: var(--w);
+  height: var(--h);
+  z-index: 2;
+  transform-style: preserve-3d;
+  transform: perspective(var(--perspective)) rotateX(var(--rotateX));
+  animation: rotating 35s linear infinite;
+}
+
+@media (max-width: 768px) {
+  .wrapper {
+    min-height: 300px;
+  }
+  .inner {
+    --w: 80px;
+    --h: 110px;
+    --translateZ: calc((var(--w) + var(--h)) - 10px);
+    --rotateX: -5deg;
+  }
+}
+
+@keyframes rotating {
+  from {
+    transform: perspective(var(--perspective)) rotateX(var(--rotateX)) rotateY(0);
+  }
+  to {
+    transform: perspective(var(--perspective)) rotateX(var(--rotateX)) rotateY(1turn);
+  }
+}
+
+.card {
+  position: absolute;
+  border: 1px solid rgba(var(--color-card), 0.8);
+  border-radius: 16px;
+  overflow: hidden;
+  inset: 0;
+  transform: rotateY(calc((360deg / var(--quantity)) * var(--index))) translateZ(var(--translateZ));
+  background-color: var(--bg-surface);
+  box-shadow: 0 10px 30px -10px rgba(var(--color-card), 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  transition: transform 0.3s ease;
+}
+
+.imgWrapper {
+  width: 100%;
+  flex: 1;
+  position: relative;
+  border-radius: 12px;
+  background: radial-gradient(
+    circle,
+    rgba(var(--color-card), 0.05) 0%,
+    rgba(var(--color-card), 0.15) 80%,
+    rgba(var(--color-card), 0.25) 100%
+  );
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

@@ -518,7 +518,7 @@ ul, ol {
 
 @media (min-width: 768px) {
   .container-base {
-    padding-inline: 2rem;
+    padding-inline: 1.5rem;
   }
 }
 

@@ -45,6 +45,8 @@ function Avatar({ initials, color }: { initials: string; color: string }) {
   );
 }
 
+import { FeedbackWidget } from "@/components/ui/FeedbackWidget";
+
 export function Testimonials() {
   return (
     <section
@@ -148,6 +150,26 @@ export function Testimonials() {
           ))}
         </motion.div>
 
+        <motion.div
+          className="pt-12 flex flex-col items-center justify-center gap-6"
+          style={{ borderColor: "var(--border-subtle)" }}
+          initial={{ opacity: 0, y: 15 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: 0.5, duration: 0.5 }}
+        >
+          <div className="text-center">
+            <h3 className="font-heading font-bold text-lg mb-1" style={{ color: "var(--text-primary)" }}>
+              How was your experience today?
+            </h3>
+            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+              Let us know! Your feedback helps us improve BioArtLab.
+            </p>
+          </div>
+
+          <FeedbackWidget />
+        </motion.div>
+
         {/* Aggregate rating note */}
         <motion.div
           className="mt-10 text-center"
@@ -160,6 +182,9 @@ export function Testimonials() {
             ⭐ 4.9 / 5 — Based on beta user feedback · No paid reviews.
           </p>
         </motion.div>
+
+        {/* Interactive Feedback Widget */}
+
       </div>
     </section>
   );

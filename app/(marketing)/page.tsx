@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { HeroSlider } from "@/components/home/HeroSlider";
 import { SocialProofStrip } from "@/components/home/SocialProofStrip";
-import { FeaturesBento } from "@/components/home/FeaturesBento";
 import { CategoryGrid } from "@/components/home/CategoryGrid";
-import { Testimonials } from "@/components/home/Testimonials";
 import { JobFeedPreview } from "@/components/home/JobFeedPreview";
 import { FinalCTA } from "@/components/home/FinalCTA";
+import { Testimonials } from "@/components/home/Testimonials";
 
 export const metadata: Metadata = {
   title: "BioArtLab | Life Science Figure Maker & Biology Notes",
@@ -91,13 +90,8 @@ export default function HomePage() {
         {/* 2. Social Proof Strip — animated stats + trusted-by */}
         <SocialProofStrip />
 
-        {/* 3. Features Bento — three product pillars */}
-        <FeaturesBento />
-
         {/* 4. Category Grid — 11 biology disciplines */}
         <CategoryGrid />
-
-        {/* 5. Testimonials — review cards from researchers */}
         <Testimonials />
 
         {/* 6. Science Job Feed — live roles */}

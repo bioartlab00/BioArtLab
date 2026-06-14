@@ -196,3 +196,8 @@
 .rd-3 + label:hover ~ .slidebar {
   transform: translateX(200%) scaleX(1);
 }
+.rd-4:checked ~ .bar,
+.rd-4:checked ~ .slidebar,
+.rd-4 + label:hover ~ .slidebar {
+  transform: translateX(300%) scaleX(1);
+}

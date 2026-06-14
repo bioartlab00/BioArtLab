@@ -10,6 +10,7 @@ import {
   Sparkles,
   Search,
 } from "lucide-react";
+import { Testimonials } from "./Testimonials";
 
 const containerVariants = {
   hidden: {},
@@ -229,7 +230,7 @@ function FeatureCard({
           ))}
         </ul>
       )}
-
+      <Testimonials />
       {/* CTA link */}
       <Link
         href={feature.cta.href}

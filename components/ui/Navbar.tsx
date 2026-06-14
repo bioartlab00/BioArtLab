@@ -22,7 +22,7 @@ export function Navbar() {
 
   // ------ derived styles ------
   // In bright/dark mode global setup, we rely on CSS variables.
-  const navBg = scrolled ? "var(--bg-surface)" : "transparent";
+  const navBg = "transparent";
   const navBorder = scrolled ? "var(--border-subtle)" : "transparent";
   const navShadow = scrolled ? "var(--shadow-sm)" : "none";
 
@@ -37,7 +37,8 @@ export function Navbar() {
         boxShadow: navShadow,
       }}
     >
-      <style dangerouslySetInnerHTML={{__html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         .show-on-dark { display: none !important; }
         .show-on-light { display: block !important; }
         .dark .show-on-dark { display: block !important; }
@@ -55,7 +56,7 @@ export function Navbar() {
             alt="BioArtLab Logo"
             width={160}
             height={40}
-            className="h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-light"
+            className="md:h-8 h-6 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-light"
             priority
           />
           <Image
@@ -74,29 +75,18 @@ export function Navbar() {
         </div>
 
         {/* CTA buttons */}
-        <div className="hidden md:flex items-center gap-2">
-          <Link
-            href="/login"
-            className="px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-150"
-            style={{ color: "var(--text-secondary)" }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = "var(--text-primary)"; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = "var(--text-secondary)"; }}
-          >
-            Log in
-          </Link>
-
-          <Link
-            href="/register"
-            className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-all duration-150 hover:scale-105"
-            style={{
-              background: "#FF5722",
-              boxShadow: "0 2px 12px rgba(255,87,34,0.35)",
-              letterSpacing: "0.02em",
-              color: "#ffffff",
-            }}
-          >
-            GET STARTED
-          </Link>
+        <div className="hidden md:flex items-center gap-2">          <Link
+          href="/register"
+          className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-all duration-150 hover:scale-105"
+          style={{
+            background: "#FF5722",
+            boxShadow: "0 2px 12px rgba(255,87,34,0.35)",
+            letterSpacing: "0.02em",
+            color: "#ffffff",
+          }}
+        >
+          GET STARTED
+        </Link>
         </div>
 
         {/* Hamburger */}
@@ -145,14 +135,6 @@ export function Navbar() {
             </Link>
 
             <div className="h-px w-full my-2" style={{ background: "var(--border-subtle)" }} />
-
-            <Link
-              href="/login"
-              className="px-4 py-3 font-semibold text-center"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Log in
-            </Link>
             <Link
               href="/register"
               className="px-4 py-3 rounded-xl font-bold text-white text-center"

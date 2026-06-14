@@ -30,7 +30,8 @@ export function ThemeNavTabs() {
     router.push(path);
   };
 
-  const isFeatures = pathname === "/" || pathname === "/features";
+  const isHome = pathname === "/";
+  const isFeatures = pathname === "/features";
   const isStudio = pathname === "/studio";
   const isNotes = pathname.startsWith("/notes");
 
@@ -50,11 +51,11 @@ export function ThemeNavTabs() {
             name="radio"
             id="rd-1"
             type="radio"
-            checked={isFeatures}
+            checked={isHome}
             onChange={() => handleNav("/")}
           />
           <label style={{ "--index": 0 } as React.CSSProperties} className={styles.label} htmlFor="rd-1">
-            <span>Features</span>
+            <span>Home</span>
           </label>
 
           <input
@@ -62,11 +63,11 @@ export function ThemeNavTabs() {
             name="radio"
             id="rd-2"
             type="radio"
-            checked={isStudio}
-            onChange={() => handleNav("/studio")}
+            checked={isFeatures}
+            onChange={() => handleNav("/features")}
           />
           <label style={{ "--index": 1 } as React.CSSProperties} className={styles.label} htmlFor="rd-2">
-            <span>Studio</span>
+            <span>Features</span>
           </label>
 
           <input
@@ -74,10 +75,22 @@ export function ThemeNavTabs() {
             name="radio"
             id="rd-3"
             type="radio"
+            checked={isStudio}
+            onChange={() => handleNav("/studio")}
+          />
+          <label style={{ "--index": 2 } as React.CSSProperties} className={styles.label} htmlFor="rd-3">
+            <span>Studio</span>
+          </label>
+
+          <input
+            className={`${styles["rd-4"]} hidden`}
+            name="radio"
+            id="rd-4"
+            type="radio"
             checked={isNotes}
             onChange={() => handleNav("/notes")}
           />
-          <label style={{ "--index": 2 } as React.CSSProperties} className={styles.label} htmlFor="rd-3">
+          <label style={{ "--index": 3 } as React.CSSProperties} className={styles.label} htmlFor="rd-4">
             <span>Notes</span>
           </label>
 
