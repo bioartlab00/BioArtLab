@@ -43,8 +43,18 @@ export const SAMPLE_JOBS: JobListing[] = [
     postedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
     url: "#",
   },
+  {
+    id: "job-5",
+    title: "Senior Research Associate - Immunology",
+    organization: "Genentech",
+    location: "South San Francisco, CA",
+    type: "Full-time",
+    category: "cell-biology",
+    postedAt: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString(),
+    url: "#",
+  },
 ];
 
-export function getRecentJobs(limit = 3): JobListing[] {
+export function getRecentJobs(limit = 5): JobListing[] {
   return SAMPLE_JOBS.slice(0, limit);
 }

@@ -92,10 +92,11 @@ export default function HomePage() {
 
         {/* 4. Category Grid — 11 biology disciplines */}
         <CategoryGrid />
-        <Testimonials />
+
 
         {/* 6. Science Job Feed — live roles */}
         <JobFeedPreview />
+        <Testimonials />
 
         {/* 7. Final CTA — dark, matches hero */}
         <FinalCTA />

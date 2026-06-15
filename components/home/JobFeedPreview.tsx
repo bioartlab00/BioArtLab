@@ -1,83 +1,111 @@
 import Link from "next/link";
 import { getRecentJobs } from "@/lib/jobs-data";
-import { MapPin, Briefcase, Clock, ChevronRight } from "lucide-react";
+import { MapPin, Briefcase, Clock, ChevronRight, ArrowUpRight } from "lucide-react";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 export function JobFeedPreview() {
-  const jobs = getRecentJobs(3);
+  const jobs = getRecentJobs(5);
 
   return (
-    <section className="section bg-[var(--bg-panel)] border-b border-[var(--border-subtle)]">
-      <div className="container-base max-w-5xl">
+    <section className="section bg-[var(--bg-base)] border-b border-[var(--border-subtle)]">
+      <div className="container-base max-w-6xl">
         <ScrollReveal>
-          <div className="text-center mb-12">
-            <p className="text-xs font-bold uppercase tracking-widest text-[var(--amber-500)] mb-3">Live Feed</p>
-            <h2 className="text-section mb-4">Scientific Job Board</h2>
-            <p className="text-body max-w-xl mx-auto">
-              Discover opportunities across academia and industry. Listings updated daily.
-            </p>
-          </div>
-        </ScrollReveal>
-
-        <div className="flex flex-col gap-4">
-          {jobs.map((job, i) => (
-            <ScrollReveal key={job.id} delay={i * 0.08}>
-              <Link
-                href={job.url}
-                className="group block bg-white p-5 rounded-2xl border border-[var(--border-subtle)] hover:border-[var(--green-400)] hover:shadow-md transition-all duration-200"
-              >
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="text-xs font-bold text-[var(--green-800)] bg-[var(--green-50)] px-2 py-0.5 rounded uppercase tracking-wide">
-                        {job.category}
-                      </span>
-                      {job.featured && (
-                        <span className="text-xs font-bold text-[#92400E] bg-[var(--amber-100)] px-2 py-0.5 rounded uppercase tracking-wide">
-                          Featured
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="text-lg font-bold text-[var(--text-primary)] group-hover:text-[var(--green-800)] transition-colors mb-2">
-                      {job.title}
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--text-secondary)]">
-                      <div className="flex items-center gap-1.5 font-medium">
-                        <Briefcase size={14} className="text-[var(--text-muted)]" />
-                        {job.organization}
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <MapPin size={14} className="text-[var(--text-muted)]" />
-                        {job.location}
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Clock size={14} className="text-[var(--text-muted)]" />
-                        {job.type}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 md:pl-4 md:border-l border-[var(--border-subtle)]">
-                    <span className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--green-800)] transition-colors">
-                      View Role
-                    </span>
-                    <div className="w-8 h-8 rounded-full bg-[var(--bg-panel)] flex items-center justify-center group-hover:bg-[var(--green-50)] group-hover:text-[var(--green-800)] transition-colors">
-                      <ChevronRight size={16} />
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            </ScrollReveal>
-          ))}
-        </div>
-
-        <ScrollReveal delay={0.2}>
-          <div className="mt-10 text-center">
-            <Link href="/jobs" className="btn btn-secondary bg-white hover:bg-[var(--green-50)]">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+            <div className="max-w-xl">
+              <p className="text-xs font-bold uppercase tracking-widest text-[var(--amber-500)] mb-3">Live Feed</p>
+              <h2 className="text-section mb-3">Scientific Job Board</h2>
+              <p className="text-body max-w-sm">
+                Discover opportunities across academia and industry. Listings updated daily.
+              </p>
+            </div>
+            <Link
+              href="/jobs"
+              className="text-sm font-semibold text-[var(--amber-600)] hover:text-[var(--amber-700)] transition-colors flex items-center gap-1"
+            >
               View All Opportunities
+              <ArrowUpRight size={16} />
             </Link>
           </div>
         </ScrollReveal>
+
+        {/* Bento Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-5 auto-rows-[minmax(180px,auto)]">
+          {jobs.map((job, i) => {
+            // Determine bento spans based on index
+            let bentoClasses = "";
+            let isHero = false;
+
+            if (i === 0) {
+              bentoClasses = "md:col-span-4 lg:col-span-4 lg:row-span-2";
+              isHero = true;
+            } else if (i === 1 || i === 2) {
+              bentoClasses = "md:col-span-2 lg:col-span-2 lg:row-span-1";
+            } else {
+              bentoClasses = "md:col-span-2 lg:col-span-3 lg:row-span-1";
+            }
+
+            return (
+              <ScrollReveal key={job.id} delay={i * 0.1} className={bentoClasses}>
+                <Link
+                  href={job.url}
+                  className={`group relative block h-full rounded-[20px] border border-[var(--border-subtle)] overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+                    isHero ? "bg-gradient-to-br from-[var(--bg-surface)] to-[var(--green-50)]" : "bg-[var(--bg-surface)]"
+                  }`}
+                >
+                  {/* Hover gradient glow */}
+                  <div className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-300 bg-gradient-to-tr from-[var(--green-400)] to-[var(--amber-300)]" />
+
+                  <div className={`flex flex-col h-full justify-between z-10 relative ${isHero ? "p-8 md:p-10" : "p-6"}`}>
+                    
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                          <span className={`text-[10px] md:text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wide ${
+                            isHero ? "text-[var(--green-800)] bg-white/80 backdrop-blur" : "text-[var(--text-secondary)] bg-[var(--bg-panel)]"
+                          }`}>
+                            {job.category}
+                          </span>
+                          {job.featured && (
+                            <span className="text-[10px] md:text-xs font-bold text-[#92400E] bg-[var(--amber-100)] px-2.5 py-1 rounded-md uppercase tracking-wide">
+                              Featured
+                            </span>
+                          )}
+                        </div>
+                        <div className="w-8 h-8 rounded-full bg-white/50 backdrop-blur border border-[var(--border-subtle)] flex items-center justify-center group-hover:bg-[var(--green-50)] group-hover:text-[var(--green-800)] group-hover:border-[var(--green-200)] transition-colors">
+                          <ArrowUpRight size={16} />
+                        </div>
+                      </div>
+
+                      <h3 className={`font-bold text-[var(--text-primary)] group-hover:text-[var(--green-800)] transition-colors ${
+                        isHero ? "text-2xl md:text-4xl mb-4 leading-tight" : "text-lg mb-3 leading-snug"
+                      }`}>
+                        {job.title}
+                      </h3>
+                    </div>
+
+                    <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 text-[var(--text-secondary)] ${
+                      isHero ? "text-sm md:text-base mt-8" : "text-xs mt-4"
+                    }`}>
+                      <div className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+                        <Briefcase size={isHero ? 16 : 14} className="text-[var(--green-600)]" />
+                        {job.organization}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <MapPin size={isHero ? 16 : 14} className="opacity-70" />
+                        {job.location}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Clock size={isHero ? 16 : 14} className="opacity-70" />
+                        {job.type}
+                      </div>
+                    </div>
+                    
+                  </div>
+                </Link>
+              </ScrollReveal>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

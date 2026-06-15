@@ -196,6 +196,7 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
 }
 
 body {
@@ -204,6 +205,7 @@ body {
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.6;
+  overflow-x: hidden;
 
   /* Premium font rendering — Apple-quality crispness */
   -webkit-font-smoothing: antialiased;
@@ -530,7 +532,7 @@ ul, ol {
 
 /* Section spacing */
 .section {
-  padding-block: var(--space-20);
+  padding-block: var(--space-12);
 }
 
 @media (min-width: 768px) {
