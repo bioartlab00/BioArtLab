@@ -43,7 +43,7 @@ export function HeroSlider() {
     >
       {/* Doodle Background */}
       <div
-        className="absolute inset-0 z-0 opacity-65 dark:opacity-20"
+        className="absolute inset-0 z-0 opacity-15  dark:opacity-10"
         style={{ backgroundImage: "url('/icons/bg.png')", backgroundSize: "cover", backgroundPosition: "center" }}
       />
 
@@ -52,7 +52,7 @@ export function HeroSlider() {
         src="/bento/light_cell.png"
         label="Cell Biology"
         Icon={Microscope}
-        className="top-[15%] left-[10%] rotate-[-12deg]"
+        className="top-[15%] left-[10%] rotate-12d"
         delay={0.2}
         rotate={-12}
       />
