@@ -34,7 +34,7 @@ export function ThemeNavTabs() {
 
   const isHome = pathname === "/";
   const isFeatures = pathname === "/features";
-  const isStudio = pathname === "/studio";
+  const isJobs = pathname === "/jobs";
   const isNotes = pathname.startsWith("/notes");
 
   return (
@@ -75,11 +75,11 @@ export function ThemeNavTabs() {
             name="radio"
             id="rd-2"
             type="radio"
-            checked={isStudio}
-            onChange={() => handleNav("/studio")}
+            checked={isJobs}
+            onChange={() => handleNav("/jobs")}
           />
           <label style={{ "--index": 1 } as React.CSSProperties} className={styles.label} htmlFor="rd-2">
-            <span>Studio</span>
+            <span>Jobs</span>
           </label>
 
           <input

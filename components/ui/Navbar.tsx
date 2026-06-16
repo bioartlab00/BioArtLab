@@ -38,7 +38,7 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  if (pathname === '/login') return null;
+  if (pathname === '/login' || pathname.startsWith('/dashboard')) return null;
 
   // ------ derived styles ------
   // In bright/dark mode global setup, we rely on CSS variables.
@@ -167,11 +167,11 @@ export function Navbar() {
               Features
             </Link>
             <Link
-              href="/studio"
+              href="/jobs"
               className="px-4 py-3 rounded-xl font-medium"
               style={{ color: "var(--text-primary)", background: "var(--bg-sunken)" }}
             >
-              Studio
+              Jobs
             </Link>
             <Link
               href="/notes"

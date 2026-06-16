@@ -14,7 +14,7 @@ export function GlobalCanvas() {
     return (
       <button
         onClick={openCanvas}
-        className="fixed bottom-6 right-6 z-[var(--z-canvas)] flex items-center justify-center w-14 h-14 bg-[var(--green-800)] text-white rounded-full shadow-lg hover:bg-[var(--green-600)] hover:scale-105 transition-all duration-200"
+        className="hidden md:flex fixed bottom-6 right-6 z-[var(--z-canvas)] items-center justify-center w-14 h-14 bg-[var(--green-800)] text-white rounded-full shadow-lg hover:bg-[var(--green-600)] hover:scale-105 transition-all duration-200"
         aria-label="Open Global Canvas"
       >
         <PenTool size={24} />
