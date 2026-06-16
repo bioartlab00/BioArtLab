@@ -21,18 +21,18 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-const CAT_STYLES: Record<string, { bg: string; accent: string; border: string; glow: string; lightBg: string }> = {
-  "cell-biology": { bg: "#1B4332", accent: "#52B788", border: "#2D6A4F", glow: "#52B78840", lightBg: "#E8F5ED" },
-  genetics: { bg: "#6D1130", accent: "#F2B8CB", border: "#A0294C", glow: "#C96A8A40", lightBg: "#FDE8F0" },
-  botany: { bg: "#1A3D21", accent: "#4A9E58", border: "#276339", glow: "#4A9E5840", lightBg: "#EDF7EE" },
-  microbiology: { bg: "#78350F", accent: "#FDE68A", border: "#92400E", glow: "#E9C46A40", lightBg: "#FEF3D6" },
-  ecology: { bg: "#0C3450", accent: "#90CAF9", border: "#1D5F85", glow: "#42A5F540", lightBg: "#E8F4FD" },
-  zoology: { bg: "#4A0D6A", accent: "#CE93D8", border: "#6A1D94", glow: "#AB47BC40", lightBg: "#F5E8FD" },
-  biochemistry: { bg: "#7F2000", accent: "#FFCC80", border: "#BF360C", glow: "#FFA72640", lightBg: "#FFF3E0" },
-  physiology: { bg: "#620030", accent: "#F48FB1", border: "#880E4F", glow: "#EC407A40", lightBg: "#FCE4EC" },
-  anatomy: { bg: "#062862", accent: "#90CAF9", border: "#0D47A1", glow: "#1E88E540", lightBg: "#E3F2FD" },
-  "evolutionary-biology": { bg: "#0E3A12", accent: "#A5D6A7", border: "#1B5E20", glow: "#43A04740", lightBg: "#E8F5E9" },
-  bioinformatics: { bg: "#2D0A5E", accent: "#B39DDB", border: "#4A148C", glow: "#7E57C240", lightBg: "#EDE7F6" },
+const CAT_STYLES: Record<string, { bg: string; accent: string; border: string; glow: string; lightBg: string; searchTheme: "green" | "blue" | "pink" | "brown" }> = {
+  "cell-biology": { bg: "#1B4332", accent: "#52B788", border: "#2D6A4F", glow: "#52B78840", lightBg: "#E8F5ED", searchTheme: "green" },
+  genetics: { bg: "#6D1130", accent: "#F2B8CB", border: "#A0294C", glow: "#C96A8A40", lightBg: "#FDE8F0", searchTheme: "pink" },
+  botany: { bg: "#1A3D21", accent: "#4A9E58", border: "#276339", glow: "#4A9E5840", lightBg: "#EDF7EE", searchTheme: "green" },
+  microbiology: { bg: "#78350F", accent: "#FDE68A", border: "#92400E", glow: "#E9C46A40", lightBg: "#FEF3D6", searchTheme: "brown" },
+  ecology: { bg: "#0C3450", accent: "#90CAF9", border: "#1D5F85", glow: "#42A5F540", lightBg: "#E8F4FD", searchTheme: "blue" },
+  zoology: { bg: "#4A0D6A", accent: "#CE93D8", border: "#6A1D94", glow: "#AB47BC40", lightBg: "#F5E8FD", searchTheme: "pink" },
+  biochemistry: { bg: "#7F2000", accent: "#FFCC80", border: "#BF360C", glow: "#FFA72640", lightBg: "#FFF3E0", searchTheme: "brown" },
+  physiology: { bg: "#620030", accent: "#F48FB1", border: "#880E4F", glow: "#EC407A40", lightBg: "#FCE4EC", searchTheme: "pink" },
+  anatomy: { bg: "#062862", accent: "#90CAF9", border: "#0D47A1", glow: "#1E88E540", lightBg: "#E3F2FD", searchTheme: "blue" },
+  "evolutionary-biology": { bg: "#0E3A12", accent: "#A5D6A7", border: "#1B5E20", glow: "#43A04740", lightBg: "#E8F5E9", searchTheme: "green" },
+  bioinformatics: { bg: "#2D0A5E", accent: "#B39DDB", border: "#4A148C", glow: "#7E57C240", lightBg: "#EDE7F6", searchTheme: "pink" },
 };
 
 // ─── Note Card ────────────────────────────────────────────────
@@ -44,16 +44,20 @@ function NoteCard({ note, catStyle }: { note: NoteMeta; catStyle: typeof CAT_STY
       <Link
         href={`/notes/${note.category}/${note.slug}`}
         className="group flex flex-col h-full p-6 rounded-2xl border transition-all duration-200"
-        style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+        style={{ 
+          background: "var(--bg-panel)", 
+          borderColor: `${catStyle.accent}60`,
+          boxShadow: `0 4px 24px ${catStyle.glow}15`
+        }}
         onMouseEnter={(e) => {
           e.currentTarget.style.borderColor = catStyle.accent;
           e.currentTarget.style.transform = "translateY(-3px)";
-          e.currentTarget.style.boxShadow = `0 8px 30px ${catStyle.glow}`;
+          e.currentTarget.style.boxShadow = `0 12px 40px ${catStyle.glow}40`;
         }}
         onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = "var(--border-subtle)";
+          e.currentTarget.style.borderColor = `${catStyle.accent}60`;
           e.currentTarget.style.transform = "";
-          e.currentTarget.style.boxShadow = "";
+          e.currentTarget.style.boxShadow = `0 4px 24px ${catStyle.glow}15`;
         }}
       >
         {/* Top row */}
@@ -133,16 +137,26 @@ interface CategoryNotesClientProps {
 
 export function CategoryNotesClient({ category }: CategoryNotesClientProps) {
   const [query, setQuery] = useState("");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+
   const catStyle = CAT_STYLES[category.slug] ?? CAT_STYLES["cell-biology"];
   const allCatNotes = SAMPLE_NOTES.filter((n) => n.category === category.slug);
 
+  const allTags = useMemo(() => {
+    const tags = new Set<string>();
+    allCatNotes.forEach((n) => n.tags.forEach((t) => tags.add(t)));
+    return Array.from(tags).sort();
+  }, [allCatNotes]);
+
   const filtered = useMemo(() =>
-    allCatNotes.filter((n) =>
-      query.trim() === "" ||
-      n.title.toLowerCase().includes(query.toLowerCase()) ||
-      n.excerpt.toLowerCase().includes(query.toLowerCase()) ||
-      n.tags.some((t) => t.toLowerCase().includes(query.toLowerCase()))
-    ), [allCatNotes, query]
+    allCatNotes.filter((n) => {
+      const matchesSearch = query.trim() === "" ||
+        n.title.toLowerCase().includes(query.toLowerCase()) ||
+        n.excerpt.toLowerCase().includes(query.toLowerCase()) ||
+        n.tags.some((t) => t.toLowerCase().includes(query.toLowerCase()));
+      const matchesTag = !selectedTag || n.tags.includes(selectedTag);
+      return matchesSearch && matchesTag;
+    }), [allCatNotes, query, selectedTag]
   );
 
   return (
@@ -164,11 +178,11 @@ export function CategoryNotesClient({ category }: CategoryNotesClientProps) {
 
         <div className="container-base relative z-10 max-w-5xl mx-auto">
           {/* Breadcrumb */}
-          <nav className="flex items-center gap-2 text-sm mb-8" style={{ color: `${catStyle.accent}99` }}>
-            <Link href="/" className="hover:opacity-100 transition-opacity opacity-70">Home</Link>
-            <span className="opacity-50">/</span>
-            <Link href="/notes" className="hover:opacity-100 transition-opacity opacity-70">Notes</Link>
-            <span className="opacity-50">/</span>
+          <nav className="flex items-center gap-2 text-sm mb-8">
+            <Link href="/" className="text-white/60 hover:text-white transition-colors">Home</Link>
+            <span className="text-white/40">/</span>
+            <Link href="/notes" className="text-white/60 hover:text-white transition-colors">Notes</Link>
+            <span className="text-white/40">/</span>
             <span style={{ color: catStyle.accent }}>{category.label}</span>
           </nav>
 
@@ -190,45 +204,95 @@ export function CategoryNotesClient({ category }: CategoryNotesClientProps) {
               </Link>
             </motion.div>
 
-            {/* Emoji + Title */}
-            <motion.div variants={fadeUp} className="flex items-center gap-5">
-              <div
-                className="w-20 h-20 rounded-3xl flex items-center justify-center text-4xl flex-shrink-0 shadow-lg"
-                style={{ background: "rgba(255,255,255,0.12)", border: `1px solid ${catStyle.accent}30` }}
-              >
-                {category.emoji}
-              </div>
-              <div>
-                <h1
-                  className="font-heading font-extrabold leading-tight"
-                  style={{ fontSize: "clamp(1.75rem, 4vw, 2.75rem)", color: catStyle.accent, letterSpacing: "-0.025em" }}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              {/* Emoji + Title */}
+              <motion.div variants={fadeUp} className="flex items-center gap-5">
+                <div
+                  className="w-20 h-20 rounded-3xl flex items-center justify-center text-4xl flex-shrink-0 shadow-lg"
+                  style={{ background: "rgba(255,255,255,0.12)", border: `1px solid ${catStyle.accent}30` }}
                 >
-                  {category.label}
-                </h1>
-                <p style={{ fontSize: "1rem", color: `${catStyle.accent}AA`, marginTop: "0.35rem" }}>
-                  {category.description}
-                </p>
-              </div>
-            </motion.div>
+                  {category.emoji}
+                </div>
+                <div>
+                  <h1
+                    className="font-heading font-extrabold leading-tight"
+                    style={{ fontSize: "clamp(1.75rem, 4vw, 2.75rem)", color: catStyle.accent, letterSpacing: "-0.025em" }}
+                  >
+                    {category.label}
+                  </h1>
+                  <p style={{ fontSize: "1rem", color: `${catStyle.accent}AA`, marginTop: "0.35rem" }}>
+                    {category.description}
+                  </p>
+                </div>
+              </motion.div>
 
-            {/* Search */}
-            <motion.div variants={fadeUp} className="w-full max-w-md mt-2">
-              <div className="relative">
-                <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2" style={{ color: `${catStyle.accent}88` }} />
-                <input
-                  type="search"
-                  placeholder="Search notes in this category…"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm outline-none transition-all"
-                  style={{
-                    background: "rgba(255,255,255,0.1)",
-                    border: `1px solid ${catStyle.accent}40`,
-                    color: catStyle.accent,
-                  }}
-                />
-              </div>
-            </motion.div>
+              {/* Search */}
+              <motion.div variants={fadeUp} className="w-full max-w-[500px] lg:w-auto lg:min-w-[400px]">
+                <style dangerouslySetInnerHTML={{
+                  __html: `
+                  /* Blue Theme */
+                  .theme-blue.uiverse-container { background: linear-gradient(135deg, rgb(179, 208, 253) 0%, rgb(164, 202, 248) 100%); border-radius: 100px; padding: 8px; width: 100%; max-width: 500px; margin: 0 auto; z-index: 0; position: relative; }
+                  .theme-blue .uiverse-search-container { position: relative; width: 100%; border-radius: 50px; background: linear-gradient(135deg, rgb(218, 232, 247) 0%, rgb(214, 229, 247) 100%); padding: 5px; display: flex; align-items: center; }
+                  .theme-blue .uiverse-search-container::after, .theme-blue .uiverse-search-container::before { content: ""; width: 100%; height: 100%; border-radius: inherit; position: absolute; }
+                  .theme-blue .uiverse-search-container::before { top: -1px; left: -1px; background: linear-gradient(0deg, rgb(218, 232, 247) 0%, rgb(255, 255, 255) 100%); z-index: -1; }
+                  .theme-blue .uiverse-search-container::after { bottom: -1px; right: -1px; background: linear-gradient(0deg, rgb(163, 206, 255) 0%, rgb(211, 232, 255) 100%); box-shadow: rgba(79, 156, 232, 0.7) 3px 3px 5px 0px, rgba(79, 156, 232, 0.7) 5px 5px 20px 0px; z-index: -2; }
+                  .theme-blue .uiverse-input { padding: 12px 20px; width: 100%; background: transparent; border: none; color: #5c8ab5; font-size: 16px; font-weight: 500; border-radius: 50px; }
+                  .theme-blue .uiverse-input::placeholder { color: #9EBCD9; }
+                  .theme-blue .uiverse-input:focus { outline: none; }
+                  
+                  /* Green Theme */
+                  .theme-green.uiverse-container { background: linear-gradient(135deg, #c2d6c4 0%, #a8c4ac 100%); border-radius: 100px; padding: 8px; width: 100%; max-width: 500px; margin: 0 auto; z-index: 0; position: relative; }
+                  .theme-green .uiverse-search-container { position: relative; width: 100%; border-radius: 50px; background: linear-gradient(135deg, #e8f0e9 0%, #d5e5d7 100%); padding: 5px; display: flex; align-items: center; }
+                  .theme-green .uiverse-search-container::after, .theme-green .uiverse-search-container::before { content: ""; width: 100%; height: 100%; border-radius: inherit; position: absolute; }
+                  .theme-green .uiverse-search-container::before { top: -1px; left: -1px; background: linear-gradient(0deg, #e8f0e9 0%, #ffffff 100%); z-index: -1; }
+                  .theme-green .uiverse-search-container::after { bottom: -1px; right: -1px; background: linear-gradient(0deg, #9bb89f 0%, #c2d6c4 100%); box-shadow: rgba(100, 140, 105, 0.4) 3px 3px 5px 0px, rgba(100, 140, 105, 0.4) 5px 5px 20px 0px; z-index: -2; }
+                  .theme-green .uiverse-input { padding: 12px 20px; width: 100%; background: transparent; border: none; color: #2D6A4F; font-size: 16px; font-weight: 500; border-radius: 50px; }
+                  .theme-green .uiverse-input::placeholder { color: #729c7d; }
+                  .theme-green .uiverse-input:focus { outline: none; }
+
+                  /* Pink Theme */
+                  .theme-pink.uiverse-container { background: linear-gradient(135deg, #f8cce5 0%, #f1a9d0 100%); border-radius: 100px; padding: 8px; width: 100%; max-width: 500px; margin: 0 auto; z-index: 0; position: relative; }
+                  .theme-pink .uiverse-search-container { position: relative; width: 100%; border-radius: 50px; background: linear-gradient(135deg, #fdedf5 0%, #fae1ef 100%); padding: 5px; display: flex; align-items: center; }
+                  .theme-pink .uiverse-search-container::after, .theme-pink .uiverse-search-container::before { content: ""; width: 100%; height: 100%; border-radius: inherit; position: absolute; }
+                  .theme-pink .uiverse-search-container::before { top: -1px; left: -1px; background: linear-gradient(0deg, #fdedf5 0%, #ffffff 100%); z-index: -1; }
+                  .theme-pink .uiverse-search-container::after { bottom: -1px; right: -1px; background: linear-gradient(0deg, #eea4ca 0%, #f3b9d6 100%); box-shadow: rgba(220, 130, 175, 0.4) 3px 3px 5px 0px, rgba(220, 130, 175, 0.4) 5px 5px 20px 0px; z-index: -2; }
+                  .theme-pink .uiverse-input { padding: 12px 20px; width: 100%; background: transparent; border: none; color: #A0294C; font-size: 16px; font-weight: 500; border-radius: 50px; }
+                  .theme-pink .uiverse-input::placeholder { color: #d185a3; }
+                  .theme-pink .uiverse-input:focus { outline: none; }
+
+                  /* Brown Theme */
+                  .theme-brown.uiverse-container { background: linear-gradient(135deg, #e6ccb2 0%, #ddb892 100%); border-radius: 100px; padding: 8px; width: 100%; max-width: 500px; margin: 0 auto; z-index: 0; position: relative; }
+                  .theme-brown .uiverse-search-container { position: relative; width: 100%; border-radius: 50px; background: linear-gradient(135deg, #f5ebe0 0%, #ede0d4 100%); padding: 5px; display: flex; align-items: center; }
+                  .theme-brown .uiverse-search-container::after, .theme-brown .uiverse-search-container::before { content: ""; width: 100%; height: 100%; border-radius: inherit; position: absolute; }
+                  .theme-brown .uiverse-search-container::before { top: -1px; left: -1px; background: linear-gradient(0deg, #f5ebe0 0%, #ffffff 100%); z-index: -1; }
+                  .theme-brown .uiverse-search-container::after { bottom: -1px; right: -1px; background: linear-gradient(0deg, #d5bdaf 0%, #e6ccb2 100%); box-shadow: rgba(156, 102, 68, 0.4) 3px 3px 5px 0px, rgba(156, 102, 68, 0.4) 5px 5px 20px 0px; z-index: -2; }
+                  .theme-brown .uiverse-input { padding: 12px 20px; width: 100%; background: transparent; border: none; color: #7f4f24; font-size: 16px; font-weight: 500; border-radius: 50px; }
+                  .theme-brown .uiverse-input::placeholder { color: #b08968; }
+                  .theme-brown .uiverse-input:focus { outline: none; }
+
+                  .uiverse-search__icon { width: 44px; height: 44px; flex-shrink: 0; border-left: 2px solid white; border-top: 3px solid transparent; border-bottom: 3px solid transparent; border-radius: 50%; padding: 10px; margin-right: 5px; margin-left: 5px; transition: all 0.2s ease; cursor: pointer; }
+                  .uiverse-search__icon:hover { border-left: 3px solid white; background: rgba(255, 255, 255, 0.1); }
+                  .uiverse-search__icon path { fill: white; }
+                `}} />
+                
+                <div className={`uiverse-container theme-${catStyle.searchTheme}`}>
+                  <div className="uiverse-search-container">
+                    <input 
+                      className="uiverse-input" 
+                      type="text" 
+                      placeholder="Search in this category…" 
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
+                    <svg viewBox="0 0 24 24" className="uiverse-search__icon">
+                      <g>
+                        <path d="M21.53 20.47l-3.66-3.66C19.195 15.24 20 13.214 20 11c0-4.97-4.03-9-9-9s-9 4.03-9 9 4.03 9 9 9c2.215 0 4.24-.804 5.808-2.13l3.66 3.66c.147.146.34.22.53.22s.385-.073.53-.22c.295-.293.295-.767.002-1.06zM3.5 11c0-4.135 3.365-7.5 7.5-7.5s7.5 3.365 7.5 7.5-3.365 7.5-7.5 7.5-7.5-3.365-7.5-7.5z" />
+                      </g>
+                    </svg>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
           </motion.div>
         </div>
       </section>
@@ -237,19 +301,50 @@ export function CategoryNotesClient({ category }: CategoryNotesClientProps) {
       <section style={{ paddingBlock: "var(--space-12)" }}>
         <div className="container-base max-w-5xl mx-auto">
 
+          {/* Subcategories / Tags Filter */}
+          {allTags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 mb-8">
+              <button
+                onClick={() => setSelectedTag(null)}
+                className={`text-xs px-3 py-1.5 rounded-full transition-all border ${
+                  selectedTag === null
+                    ? "text-white font-semibold shadow-md"
+                    : "text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--text-muted)]"
+                }`}
+                style={selectedTag === null ? { background: catStyle.accent, borderColor: catStyle.accent } : { background: "var(--bg-panel)" }}
+              >
+                All Topics
+              </button>
+              {allTags.map(tag => (
+                <button
+                  key={tag}
+                  onClick={() => setSelectedTag(tag)}
+                  className={`text-xs px-3 py-1.5 rounded-full transition-all border ${
+                    selectedTag === tag
+                      ? "text-white font-semibold shadow-md"
+                      : "text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--text-muted)]"
+                  }`}
+                  style={selectedTag === tag ? { background: catStyle.accent, borderColor: catStyle.accent } : { background: "var(--bg-panel)" }}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="flex items-center justify-between mb-8">
             <p style={{ fontSize: "0.9rem", color: "var(--text-muted)" }}>
-              <BookOpen size={14} className="inline mr-1.5" style={{ color: "var(--green-600)" }} />
+              <BookOpen size={14} className="inline mr-1.5" style={{ color: catStyle.accent }} />
               {filtered.length} note{filtered.length !== 1 ? "s" : ""}
-              {query ? ` matching "${query}"` : " in this category"}
+              {query ? ` matching "${query}"` : selectedTag ? ` in ${selectedTag}` : " in this category"}
             </p>
-            {query && (
+            {(query || selectedTag) && (
               <button
                 className="text-sm font-medium transition-colors"
-                style={{ color: "var(--green-800)" }}
-                onClick={() => setQuery("")}
+                style={{ color: catStyle.accent }}
+                onClick={() => { setQuery(""); setSelectedTag(null); }}
               >
-                Clear
+                Clear Filters
               </button>
             )}
           </div>

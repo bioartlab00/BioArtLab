@@ -112,15 +112,15 @@ export function Footer() {
               src="/Logo/logo-lit.png"
               alt="BioArtLab Logo"
               width={100}
-              height={25}
-              className="h-5 w-auto object-contain opacity-50 grayscale hover:grayscale-0 transition-all show-on-light"
+              height={100}
+              className="h-3 w-auto object-contain opacity-50 grayscale hover:grayscale-0 transition-all show-on-light"
             />
             <Image
-              src="/Logo/logo-drk.png"
+              src="/Logo/logo-dark.png"
               alt="BioArtLab Logo"
               width={100}
-              height={25}
-              className="h-5 w-auto object-contain opacity-50 grayscale hover:grayscale-0 transition-all show-on-dark"
+              height={100}
+              className="h-3 w-auto object-contain opacity-50 grayscale hover:grayscale-0 transition-all show-on-dark"
             />
             <p className="text-muted" style={{ fontSize: "0.8125rem" }}>
               © {new Date().getFullYear()} BioArtLab. All rights reserved.

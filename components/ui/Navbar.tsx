@@ -26,9 +26,13 @@ export function Navbar() {
   const navBorder = scrolled ? "var(--border-subtle)" : "transparent";
   const navShadow = scrolled ? "var(--shadow-sm)" : "none";
 
+  const pathParts = pathname.split("/").filter(Boolean);
+  const isCategoryPage = pathParts.length === 2 && pathParts[0] === "notes";
+  const forceDarkLogo = isCategoryPage && !scrolled;
+
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${forceDarkLogo ? 'force-dark-logo' : ''}`}
       style={{
         background: navBg,
         backdropFilter: scrolled ? "blur(14px)" : "none",
@@ -43,6 +47,9 @@ export function Navbar() {
         .show-on-light { display: block !important; }
         .dark .show-on-dark { display: block !important; }
         .dark .show-on-light { display: none !important; }
+
+        .force-dark-logo .show-on-dark { display: block !important; }
+        .force-dark-logo .show-on-light { display: none !important; }
       `}} />
       <nav
         className="container-base flex items-center justify-between"
@@ -64,7 +71,7 @@ export function Navbar() {
             alt="BioArtLab Logo"
             width={160}
             height={40}
-            className="h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-dark"
+            className="md:h-8 h-6 w-auto object-contain transition-transform duration-200 pt-0.5 scale-[1.20] group-hover:scale-[1.10] origin-left rounded-lg show-on-dark"
             priority
           />
         </Link>

@@ -21,17 +21,17 @@ const stagger = {
 
 // Category card colors
 const CAT_STYLES: Record<string, { bg: string; accent: string; border: string; glow: string }> = {
-  "cell-biology":        { bg: "#E8F5ED", accent: "#2D6A4F", border: "#B7DFC8", glow: "#52B788" },
-  genetics:             { bg: "#FDE8F0", accent: "#A0294C", border: "#F2B8CB", glow: "#C96A8A" },
-  botany:               { bg: "#EDF7EE", accent: "#276339", border: "#B5DDB9", glow: "#4A9E58" },
-  microbiology:         { bg: "#FEF3D6", accent: "#92400E", border: "#FDE68A", glow: "#E9C46A" },
-  ecology:              { bg: "#E8F4FD", accent: "#1D5F85", border: "#90CAF9", glow: "#42A5F5" },
-  zoology:              { bg: "#F5E8FD", accent: "#6A1D94", border: "#CE93D8", glow: "#AB47BC" },
-  biochemistry:         { bg: "#FFF3E0", accent: "#BF360C", border: "#FFCC80", glow: "#FFA726" },
-  physiology:           { bg: "#FCE4EC", accent: "#880E4F", border: "#F48FB1", glow: "#EC407A" },
-  anatomy:              { bg: "#E3F2FD", accent: "#0D47A1", border: "#90CAF9", glow: "#1E88E5" },
+  "cell-biology": { bg: "#E8F5ED", accent: "#2D6A4F", border: "#B7DFC8", glow: "#52B788" },
+  genetics: { bg: "#FDE8F0", accent: "#A0294C", border: "#F2B8CB", glow: "#C96A8A" },
+  botany: { bg: "#EDF7EE", accent: "#276339", border: "#B5DDB9", glow: "#4A9E58" },
+  microbiology: { bg: "#FEF3D6", accent: "#92400E", border: "#FDE68A", glow: "#E9C46A" },
+  ecology: { bg: "#E8F4FD", accent: "#1D5F85", border: "#90CAF9", glow: "#42A5F5" },
+  zoology: { bg: "#F5E8FD", accent: "#6A1D94", border: "#CE93D8", glow: "#AB47BC" },
+  biochemistry: { bg: "#FFF3E0", accent: "#BF360C", border: "#FFCC80", glow: "#FFA726" },
+  physiology: { bg: "#FCE4EC", accent: "#880E4F", border: "#F48FB1", glow: "#EC407A" },
+  anatomy: { bg: "#E3F2FD", accent: "#0D47A1", border: "#90CAF9", glow: "#1E88E5" },
   "evolutionary-biology": { bg: "#E8F5E9", accent: "#1B5E20", border: "#A5D6A7", glow: "#43A047" },
-  bioinformatics:       { bg: "#EDE7F6", accent: "#4A148C", border: "#B39DDB", glow: "#7E57C2" },
+  bioinformatics: { bg: "#EDE7F6", accent: "#4A148C", border: "#B39DDB", glow: "#7E57C2" },
 };
 
 // ─── Category Card ────────────────────────────────────────────
@@ -44,10 +44,10 @@ function CategoryCard({ cat }: { cat: CategoryMeta }) {
     <motion.div variants={fadeUp}>
       <Link
         href={`/notes/${cat.slug}`}
-        className="group relative flex flex-col h-full p-6 rounded-2xl border transition-all duration-250 overflow-hidden"
+        className="group relative flex flex-col items-start h-full p-4 sm:p-6 rounded-2xl border transition-all duration-250 overflow-hidden gap-2 sm:gap-0"
         style={{ background: style.bg, borderColor: style.border }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.transform = "translateY(-4px)";
+          e.currentTarget.style.transform = "scale(1.025)";
           e.currentTarget.style.boxShadow = `0 12px 40px ${style.glow}30`;
           e.currentTarget.style.borderColor = style.glow;
         }}
@@ -65,40 +65,43 @@ function CategoryCard({ cat }: { cat: CategoryMeta }) {
 
         {/* Emoji */}
         <div
-          className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mb-4 shadow-sm flex-shrink-0"
+          className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center text-xl sm:text-3xl sm:mb-4 shadow-sm flex-shrink-0"
           style={{ background: "rgba(255,255,255,0.7)" }}
         >
           {cat.emoji}
         </div>
 
-        {/* Label */}
-        <h2
-          className="font-heading font-bold mb-1.5 leading-tight"
-          style={{ fontSize: "1.125rem", color: style.accent }}
-        >
-          {cat.label}
-        </h2>
+        {/* Content wrapper */}
+        <div className="flex flex-col flex-1 w-full min-w-0">
+          {/* Label */}
+          <h2
+            className="font-heading font-bold sm:mb-1.5 leading-tight truncate sm:whitespace-normal text-[0.95rem] sm:text-[1.125rem]"
+            style={{ color: style.accent }}
+          >
+            {cat.label}
+          </h2>
 
-        {/* Description */}
-        <p
-          className="flex-1 text-sm leading-relaxed mb-4"
-          style={{ color: `${style.accent}CC` }}
-        >
-          {cat.description}
-        </p>
+          {/* Description (Hidden on mobile) */}
+          <p
+            className="hidden sm:block flex-1 text-sm leading-relaxed mb-4"
+            style={{ color: `${style.accent}CC` }}
+          >
+            {cat.description}
+          </p>
+        </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between">
+        {/* Footer / Pill Tag */}
+        <div className="flex items-center justify-start sm:justify-between w-full mt-auto pt-2 sm:pt-0 flex-shrink-0">
           <span
-            className="text-xs font-semibold px-2.5 py-1 rounded-full"
+            className="text-[9px] sm:text-xs font-semibold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full whitespace-nowrap"
             style={{ background: "rgba(255,255,255,0.6)", color: style.accent }}
           >
-            <BookOpen size={10} className="inline mr-1" />
-            {noteCount > 0 ? `${noteCount} note${noteCount !== 1 ? "s" : ""}` : "Coming soon"}
+            <BookOpen size={10} className="hidden sm:inline mr-1" />
+            {noteCount > 0 ? `${noteCount} note${noteCount !== 1 ? "s" : ""}` : "Soon"}
           </span>
           <ArrowUpRight
             size={16}
-            className="opacity-0 group-hover:opacity-100 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            className="hidden sm:block opacity-0 group-hover:opacity-100 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ml-2"
             style={{ color: style.accent }}
           />
         </div>
@@ -173,31 +176,128 @@ export function NotesDirectoryClient() {
               Curated, exam-ready biology notes written for researchers and students
               who need depth and clarity — not filler.
             </motion.p>
-
-            {/* Search */}
-            <motion.div variants={fadeUp} className="w-full max-w-lg mt-2">
-              <div className="relative">
-                <Search
-                  size={16}
-                  className="absolute left-4 top-1/2 -translate-y-1/2"
-                  style={{ color: "var(--text-muted)" }}
-                />
-                <input
-                  type="search"
-                  placeholder="Search disciplines…"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="input pl-10 pr-4 py-3 text-sm shadow-sm w-full"
-                  aria-label="Search biology disciplines"
-                />
-              </div>
-            </motion.div>
           </motion.div>
         </div>
       </section>
 
+      {/* ── Sticky Search Bar ── */}
+      <div
+        className="sticky top-[60px] md:top-[70px] z-40 py-4 transition-all duration-300 border-b"
+        style={{
+          background: "rgba(250, 250, 250, 0.85)",
+          backdropFilter: "blur(16px)",
+          WebkitBackdropFilter: "blur(16px)",
+          borderColor: "var(--border-subtle)"
+        }}
+      >
+        <div className="container-base flex justify-center">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="w-full max-w-lg"
+          >
+            <style dangerouslySetInnerHTML={{
+              __html: `
+              .uiverse-container {
+                position: relative;
+                background: linear-gradient(135deg, #c2d6c4 0%, #a8c4ac 100%);
+                border-radius: 100px;
+                padding: 8px;
+                width: 100%;
+                max-width: 500px;
+                margin: 0 auto;
+                z-index: 0;
+              }
+              .uiverse-search-container {
+                position: relative;
+                width: 100%;
+                border-radius: 50px;
+                background: linear-gradient(135deg, #e8f0e9 0%, #d5e5d7 100%);
+                padding: 5px;
+                display: flex;
+                align-items: center;
+              }
+              .uiverse-search-container::after, .uiverse-search-container::before {
+                content: "";
+                width: 100%;
+                height: 100%;
+                border-radius: inherit;
+                position: absolute;
+              }
+              .uiverse-search-container::before {
+                top: -1px;
+                left: -1px;
+                background: linear-gradient(0deg, #e8f0e9 0%, #ffffff 100%);
+                z-index: -1;
+              }
+              .uiverse-search-container::after {
+                bottom: -1px;
+                right: -1px;
+                background: linear-gradient(0deg, #9bb89f 0%, #c2d6c4 100%);
+                box-shadow: rgba(100, 140, 105, 0.4) 3px 3px 5px 0px, rgba(100, 140, 105, 0.4) 5px 5px 20px 0px;
+                z-index: -2;
+              }
+              .uiverse-input {
+                padding: 12px 20px;
+                width: 100%;
+                background: transparent;
+                border: none;
+                color: #2D6A4F;
+                font-size: 16px;
+                font-weight: 500;
+                border-radius: 50px;
+              }
+              .uiverse-input::placeholder {
+                color: #729c7d;
+              }
+              .uiverse-input:focus {
+                outline: none;
+              }
+              .uiverse-search__icon {
+                width: 44px;
+                height: 44px;
+                flex-shrink: 0;
+                border-left: 2px solid white;
+                border-top: 3px solid transparent;
+                border-bottom: 3px solid transparent;
+                border-radius: 50%;
+                padding: 10px;
+                margin-right: 5px;
+                margin-left: 5px;
+                transition: all 0.2s ease;
+                cursor: pointer;
+              }
+              .uiverse-search__icon:hover {
+                border-left: 3px solid white;
+                background: rgba(255, 255, 255, 0.1);
+              }
+              .uiverse-search__icon path {
+                fill: white;
+              }
+            `}} />
+            <div className="uiverse-container shadow-md">
+              <div className="uiverse-search-container">
+                <input
+                  className="uiverse-input"
+                  type="text"
+                  placeholder="Search disciplines…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <svg viewBox="0 0 24 24" className="uiverse-search__icon">
+                  <g>
+                    <path d="M21.53 20.47l-3.66-3.66C19.195 15.24 20 13.214 20 11c0-4.97-4.03-9-9-9s-9 4.03-9 9 4.03 9 9 9c2.215 0 4.24-.804 5.808-2.13l3.66 3.66c.147.146.34.22.53.22s.385-.073.53-.22c.295-.293.295-.767.002-1.06zM3.5 11c0-4.135 3.365-7.5 7.5-7.5s7.5 3.365 7.5 7.5-3.365 7.5-7.5 7.5-7.5-3.365-7.5-7.5z" />
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+
       {/* ── Category Grid ── */}
-      <section className="flex-1" style={{ background: "var(--bg-base)", paddingBlock: "var(--space-12)" }}>
+      <section className="flex-1" style={{ background: "var(--bg-base)", paddingBlock: "var(--space-8)" }}>
         <div className="container-base">
           {filteredCats.length === 0 ? (
             <div className="flex flex-col items-center text-center py-20 gap-4">
@@ -217,7 +317,7 @@ export function NotesDirectoryClient() {
           ) : (
             <motion.div
               key={query}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+              className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5"
               variants={stagger}
               initial="hidden"
               animate="show"

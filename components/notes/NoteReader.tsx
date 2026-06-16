@@ -345,7 +345,7 @@ export function NoteReader({ note }: NoteReaderProps) {
               Notes
             </Link>
             <span>/</span>
-            <span style={{ color: "var(--green-800)" }}>{cat?.label}</span>
+            <span style={{ color: TAG_COLORS[note.category]?.text || "var(--green-400)" }}>{cat?.label}</span>
             <span>/</span>
             <span
               className="truncate max-w-[200px] md:max-w-none"
