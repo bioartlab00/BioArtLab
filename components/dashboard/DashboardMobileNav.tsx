@@ -16,10 +16,13 @@ import {
   User as UserIcon,
   Home,
   Plus,
-  PenTool
+  PenTool,
+  ChevronRight
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { useCanvasStore } from "@/store/canvas";
+import { useFolderStore } from "@/store/folders";
+import { CreateFolderModal } from "@/components/dashboard/CreateFolderModal";
 
 interface DashboardMobileNavProps {
   user: {
@@ -38,32 +41,42 @@ const NAV_ITEMS = [
   { label: "Notes", href: "/dashboard/notes", icon: BookOpen },
 ];
 
-const FOLDERS = [
-  { label: "Cell Biology", href: "/dashboard/folders/cell-biology" },
-  { label: "Genetics Assignments", href: "/dashboard/folders/genetics" },
-  { label: "Research Papers", href: "/dashboard/folders/research" },
-];
-
 export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
   const pathname = usePathname();
   const supabase = createClient();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
+
+  const folders = useFolderStore((s) => s.folders);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     window.location.href = "/";
   };
 
-  const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split("@")[0] || "Scientist";
+  const displayName =
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    user?.email?.split("@")[0] ||
+    "Scientist";
 
   return (
     <>
+      <CreateFolderModal
+        isOpen={isFolderModalOpen}
+        onClose={() => setIsFolderModalOpen(false)}
+      />
+
       {/* Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-[45] h-16 bg-white border-t flex items-center justify-around px-2" style={{ borderColor: "var(--border-subtle)" }}>
-        
+      <nav
+        className="md:hidden fixed bottom-0 left-0 right-0 z-[45] h-16 bg-white border-t flex items-center justify-around px-2"
+        style={{ borderColor: "var(--border-subtle)" }}
+      >
         {/* Left items */}
         {NAV_ITEMS.slice(0, 2).map((item) => {
-          const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+          const isActive = item.exact
+            ? pathname === item.href
+            : pathname.startsWith(item.href);
           return (
             <Link
               key={item.label}
@@ -91,7 +104,9 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
 
         {/* Right items */}
         {NAV_ITEMS.slice(2).map((item) => {
-          const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+          const isActive = item.exact
+            ? pathname === item.href
+            : pathname.startsWith(item.href);
           return (
             <Link
               key={item.label}
@@ -135,15 +150,24 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
               className="md:hidden fixed bottom-16 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-xl border-t overflow-hidden flex flex-col max-h-[80vh]"
               style={{ borderColor: "var(--border-subtle)" }}
             >
-              <div className="p-4 flex items-center justify-between border-b" style={{ borderColor: "var(--border-subtle)" }}>
-                <h3 className="font-bold text-lg" style={{ color: "var(--text-primary)" }}>Menu</h3>
-                <button onClick={() => setIsMenuOpen(false)} className="p-2 rounded-full hover:bg-gray-100 transition-colors" style={{ color: "var(--text-secondary)" }}>
+              <div
+                className="p-4 flex items-center justify-between border-b"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
+                <h3 className="font-bold text-lg" style={{ color: "var(--text-primary)" }}>
+                  Menu
+                </h3>
+                <button
+                  onClick={() => setIsMenuOpen(false)}
+                  className="p-2 rounded-full hover:bg-gray-100 transition-colors"
+                  style={{ color: "var(--text-secondary)" }}
+                >
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-6">
-                
+              <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-5">
+
                 {/* New Project CTA Mobile */}
                 <Link
                   href="/studio"
@@ -164,64 +188,105 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
                 >
                   <Clock size={18} style={{ color: "var(--green-600)" }} />
                   Activity Feed
+                  <ChevronRight size={16} className="ml-auto" style={{ color: "var(--text-muted)" }} />
                 </Link>
 
                 {/* Folders Section */}
                 <div>
-                  <div className="flex items-center justify-between mb-3 px-1">
-                    <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
+                  <div className="flex items-center justify-between mb-2 px-1">
+                    <p
+                      className="text-[10px] font-bold uppercase tracking-widest"
+                      style={{ color: "var(--text-muted)" }}
+                    >
                       Folders
                     </p>
-                    <button className="text-[var(--text-muted)] active:text-[var(--green-600)] transition-colors">
-                      <Plus size={16} />
+                    <button
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setIsFolderModalOpen(true);
+                      }}
+                      className="flex items-center gap-1 text-xs font-semibold transition-colors"
+                      style={{ color: "var(--green-600)" }}
+                    >
+                      <Plus size={14} /> New
                     </button>
                   </div>
-                  
+
                   <div className="flex flex-col gap-1">
-                    {FOLDERS.map((item) => (
-                      <Link
-                        key={item.label}
-                        href={item.href}
-                        onClick={() => setIsMenuOpen(false)}
-                        className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors active:bg-[var(--bg-sunken)]"
-                        style={{ color: "var(--text-secondary)" }}
+                    {folders.length === 0 ? (
+                      <button
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          setIsFolderModalOpen(true);
+                        }}
+                        className="py-4 text-sm text-center rounded-xl border-2 border-dashed transition-colors"
+                        style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
                       >
-                        <FolderOpen size={18} className="text-[var(--text-muted)]" />
-                        <span className="flex-1 truncate">{item.label}</span>
-                      </Link>
-                    ))}
+                        No folders yet. Create one!
+                      </button>
+                    ) : (
+                      folders.map((folder) => (
+                        <Link
+                          key={folder.id}
+                          href={`/dashboard/folders/${folder.slug}`}
+                          onClick={() => setIsMenuOpen(false)}
+                          className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors active:bg-[var(--bg-sunken)]"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          <FolderOpen size={18} style={{ color: "var(--text-muted)" }} />
+                          <span className="flex-1 truncate">{folder.name}</span>
+                          <ChevronRight size={14} style={{ color: "var(--text-muted)" }} />
+                        </Link>
+                      ))
+                    )}
                   </div>
                 </div>
-
               </div>
 
               {/* User Footer Mobile */}
-              <div className="p-4 border-t bg-gray-50" style={{ borderColor: "var(--border-subtle)" }}>
+              <div
+                className="p-4 border-t"
+                style={{ borderColor: "var(--border-subtle)", background: "var(--bg-sunken)" }}
+              >
                 <div className="flex items-center gap-3 mb-4 px-1">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "var(--border-subtle)" }}>
-                     {user?.user_metadata?.avatar_url ? (
-                       <img src={user.user_metadata.avatar_url} alt="Avatar" className="w-full h-full rounded-full" />
-                     ) : (
-                       <UserIcon size={20} style={{ color: "var(--text-secondary)" }} />
-                     )}
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"
+                    style={{ background: "var(--border-subtle)" }}
+                  >
+                    {user?.user_metadata?.avatar_url ? (
+                      <img
+                        src={user.user_metadata.avatar_url}
+                        alt="Avatar"
+                        className="w-full h-full rounded-full object-cover"
+                      />
+                    ) : (
+                      <UserIcon size={20} style={{ color: "var(--text-secondary)" }} />
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold truncate" style={{ color: "var(--text-primary)" }}>{displayName}</p>
-                    <p className="text-xs truncate" style={{ color: "var(--text-muted)" }}>{user?.email}</p>
+                    <p className="text-sm font-bold truncate" style={{ color: "var(--text-primary)" }}>
+                      {displayName}
+                    </p>
+                    <p className="text-xs truncate" style={{ color: "var(--text-muted)" }}>
+                      {user?.email}
+                    </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => setIsMenuOpen(false)}
-                    className="flex-1 flex items-center justify-center py-2.5 rounded-xl text-sm font-semibold border transition-colors active:bg-[var(--bg-surface)]"
-                    style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)", background: "white" }}
+                    className="flex-1 flex items-center justify-center py-2.5 rounded-xl text-sm font-semibold border transition-colors"
+                    style={{
+                      color: "var(--text-secondary)",
+                      borderColor: "var(--border-subtle)",
+                      background: "white",
+                    }}
                   >
                     <Settings size={16} />
                   </button>
                   <button
                     onClick={handleLogout}
-                    className="flex-[2] flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border transition-colors active:bg-red-50 text-red-600 border-red-200"
+                    className="flex-[2] flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border text-red-600 border-red-200 transition-colors active:bg-red-50"
                     style={{ background: "white" }}
                   >
                     <LogOut size={16} />
