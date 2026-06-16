@@ -48,16 +48,26 @@ export function ThemeNavTabs() {
       />
       <div className={styles.container}>
         <div className={styles.wrap}>
+          {/* Hidden "home" radio — checked on "/" to slide the indicator off-screen */}
+          <input
+            className={`${styles["rd-0"]} hidden`}
+            name="radio"
+            id="rd-0"
+            type="radio"
+            checked={isHome}
+            onChange={() => handleNav("/")}
+          />
+
           <input
             className={`${styles["rd-1"]} hidden`}
             name="radio"
             id="rd-1"
             type="radio"
-            checked={isHome}
-            onChange={() => handleNav("/")}
+            checked={isFeatures}
+            onChange={() => handleNav("/features")}
           />
           <label style={{ "--index": 0 } as React.CSSProperties} className={styles.label} htmlFor="rd-1">
-            <span>Home</span>
+            <span>Features</span>
           </label>
 
           <input
@@ -65,11 +75,11 @@ export function ThemeNavTabs() {
             name="radio"
             id="rd-2"
             type="radio"
-            checked={isFeatures}
-            onChange={() => handleNav("/features")}
+            checked={isStudio}
+            onChange={() => handleNav("/studio")}
           />
           <label style={{ "--index": 1 } as React.CSSProperties} className={styles.label} htmlFor="rd-2">
-            <span>Features</span>
+            <span>Studio</span>
           </label>
 
           <input
@@ -77,22 +87,10 @@ export function ThemeNavTabs() {
             name="radio"
             id="rd-3"
             type="radio"
-            checked={isStudio}
-            onChange={() => handleNav("/studio")}
-          />
-          <label style={{ "--index": 2 } as React.CSSProperties} className={styles.label} htmlFor="rd-3">
-            <span>Studio</span>
-          </label>
-
-          <input
-            className={`${styles["rd-4"]} hidden`}
-            name="radio"
-            id="rd-4"
-            type="radio"
             checked={isNotes}
             onChange={() => handleNav("/notes")}
           />
-          <label style={{ "--index": 3 } as React.CSSProperties} className={styles.label} htmlFor="rd-4">
+          <label style={{ "--index": 2 } as React.CSSProperties} className={styles.label} htmlFor="rd-3">
             <span>Notes</span>
           </label>
 

@@ -91,7 +91,7 @@ export function SocialWidget() {
               src="/Logo/BioArtlab.png"
               alt="BioArtLab Logo"
               fill
-
+              sizes="32px"
               className={`${styles.centerLogo} object-contain`}
             />
           </div>

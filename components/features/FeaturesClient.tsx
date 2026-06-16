@@ -173,6 +173,7 @@ export function FeaturesClient() {
               src="/features/hero-bg.png"
               alt=""
               fill
+              sizes="100vw"
               className="object-cover opacity-20"
               priority
             />
@@ -313,6 +314,7 @@ export function FeaturesClient() {
                     src="/features/canvas-hero.png"
                     alt="BioArtLab infinite canvas with biology diagrams"
                     fill
+                    sizes="(max-width: 768px) 100vw, 700px"
                     className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
                   />
                 </div>
@@ -474,6 +476,7 @@ export function FeaturesClient() {
                   src="/features/notes-hero.png"
                   alt="BioArtLab notes reader"
                   fill
+                  sizes="(max-width: 768px) 100vw, 800px"
                   className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
                 />
                 <div

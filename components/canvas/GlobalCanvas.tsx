@@ -1,10 +1,14 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useCanvasStore } from "@/store/canvas";
 import { PenTool, X, Maximize2, Minimize2 } from "lucide-react";
 
 export function GlobalCanvas() {
+  const pathname = usePathname();
   const { isOpen, isMinimized, openCanvas, closeCanvas, toggleMinimize } = useCanvasStore();
+
+  if (pathname === "/login") return null;
 
   if (!isOpen) {
     return (

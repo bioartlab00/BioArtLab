@@ -1,0 +1,277 @@
+/* From Uiverse.io by craig_8499 - Adapted for BioArtLab */
+.loginContainer {
+  position: relative;
+  perspective: 1000px;
+  width: 360px;
+  z-index: 10;
+}
+
+.loginCard {
+  position: relative;
+  width: 100%;
+  height: 90px;
+  background: linear-gradient(135deg, #10b981, #059669); /* Bio green */
+  border: 4px solid #000;
+  box-shadow:
+    8px 8px 0 #000,
+    16px 16px 0 rgba(16, 185, 129, 0.3);
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  transform-style: preserve-3d;
+}
+
+/* On hover OR when focused OR on mobile */
+.loginContainer:hover .loginCard,
+.loginContainer:focus-within .loginCard,
+.loginCard.forceOpen {
+  height: 480px;
+  transform: translateZ(20px) rotateX(2deg) rotateY(-2deg);
+  box-shadow:
+    12px 12px 0 #000,
+    24px 24px 0 rgba(16, 185, 129, 0.4),
+    0 0 50px rgba(16, 185, 129, 0.4);
+  cursor: default;
+}
+
+@media (max-width: 768px) {
+  .loginContainer {
+    width: 90vw;
+    max-width: 360px;
+  }
+  .loginContainer:hover .loginCard,
+  .loginContainer:focus-within .loginCard,
+  .loginCard.forceOpen {
+    transform: none; /* Disable 3D tilt on mobile for better fit */
+  }
+}
+
+.loginTitle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: inherit;
+  transition: all 0.4s ease;
+  z-index: 5;
+}
+
+.loginText {
+  color: #000;
+  font-weight: 800;
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  text-shadow: 2px 2px 0 rgba(255, 255, 255, 0.4);
+  transition: all 0.4s ease;
+}
+
+.loginContainer:hover .loginTitle,
+.loginContainer:focus-within .loginTitle,
+.loginCard.forceOpen .loginTitle {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-30px) scale(0.8);
+}
+
+.loginForm {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(30px) scale(0.8);
+  transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.loginContainer:hover .loginForm,
+.loginContainer:focus-within .loginForm,
+.loginCard.forceOpen .loginForm {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.inputGroup {
+  position: relative;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.loginInput {
+  width: 100%;
+  padding: 14px 12px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 3px solid #000;
+  font-weight: 700;
+  color: #000;
+  box-shadow: 4px 4px 0 #000;
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.loginInput:focus {
+  outline: none;
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000;
+}
+
+.loginInput::placeholder {
+  color: #000;
+  opacity: 0.5;
+}
+
+.loginBtn {
+  width: 100%;
+  padding: 14px;
+  background: #000;
+  color: #fff;
+  border: none;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 rgba(255, 255, 255, 0.4);
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.loginBtn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 rgba(255, 255, 255, 0.4);
+  background: #222;
+}
+
+.loginBtn:disabled {
+  background: #555;
+  cursor: not-allowed;
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 rgba(255, 255, 255, 0.2);
+}
+
+.googleBtn {
+  width: 100%;
+  padding: 14px;
+  background: #fff;
+  color: #000;
+  border: 3px solid #000;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #000;
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.googleBtn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000;
+  background: #f8f8f8;
+}
+
+/* Glitch effect overlay */
+.loginCard::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  transition: left 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.loginContainer:hover .loginCard::before,
+.loginCard.forceOpen::before {
+  left: 100%;
+}
+
+/* Brutalist geometric accent */
+.loginCard::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 24px;
+  height: 24px;
+  background: #000;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  transition: all 0.6s ease;
+  z-index: 10;
+}
+
+.loginContainer:hover .loginCard::after,
+.loginCard.forceOpen::after {
+  transform: scale(1) rotate(0deg);
+  background: #34d399; /* lighter green */
+}
+
+/* Pulse effect on container */
+.loginContainer::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  background: rgba(16, 185, 129, 0.15);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: all 0.6s ease;
+  z-index: -1;
+}
+
+.loginContainer:hover::before,
+.loginCard.forceOpen ~ .loginContainer::before {
+  width: 600px;
+  height: 600px;
+}
+
+/* OTP specific */
+.otpContainer {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.otpInput {
+  width: 42px;
+  height: 50px;
+  padding: 0;
+  text-align: center;
+  font-size: 24px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 3px solid #000;
+  font-weight: 800;
+  color: #000;
+  box-shadow: 3px 3px 0 #000;
+  transition: all 0.2s;
+}
+
+.otpInput:focus {
+  outline: none;
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #000;
+}

@@ -60,6 +60,7 @@ export default function RootLayout({
       lang="en"
       className={`${jakarta.variable} ${biorhyme.variable} ${jetbrains.variable}`}
       suppressHydrationWarning
+      data-scroll-behavior="smooth"
     >
       <head>
         <script

@@ -181,23 +181,45 @@
   transition: transform 0.5s cubic-bezier(0.33, 0.83, 0.99, 0.98);
 }
 
+/* Hide the indicator by default (e.g. on the home page) */
+.bar,
+.slidebar {
+  transform: translateX(-200%) scaleX(0);
+}
+
+/* rd-0: home — slide off-screen to the left so no tab looks active */
+.rd-0:checked ~ .bar,
+.rd-0:checked ~ .slidebar {
+  transform: translateX(-200%) scaleX(0);
+  opacity: 0;
+}
+
 .rd-1:checked ~ .bar,
 .rd-1:checked ~ .slidebar,
 .rd-1 + label:hover ~ .slidebar {
   transform: translateX(0) scaleX(1);
+  opacity: 1;
 }
 .rd-2:checked ~ .bar,
 .rd-2:checked ~ .slidebar,
 .rd-2 + label:hover ~ .slidebar {
   transform: translateX(100%) scaleX(1);
+  opacity: 1;
 }
 .rd-3:checked ~ .bar,
 .rd-3:checked ~ .slidebar,
 .rd-3 + label:hover ~ .slidebar {
   transform: translateX(200%) scaleX(1);
+  opacity: 1;
 }
 .rd-4:checked ~ .bar,
 .rd-4:checked ~ .slidebar,
 .rd-4 + label:hover ~ .slidebar {
   transform: translateX(300%) scaleX(1);
+  opacity: 1;
+}
+
+/* Ensure transitions still apply */
+.bar, .slidebar {
+  transition: transform 0.5s cubic-bezier(0.33, 0.83, 0.99, 0.98), opacity 0.3s ease;
 }

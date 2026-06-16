@@ -3,14 +3,32 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, X, LogOut, AlertCircle } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { ThemeNavTabs } from "@/components/ui/ThemeNavTabs";
+import { createClient } from "@/utils/supabase/client";
 
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+  const supabase = createClient();
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setUser(user);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [supabase.auth]);
 
   useEffect(() => { setMobileOpen(false); }, [pathname]);
 
@@ -19,6 +37,8 @@ export function Navbar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  if (pathname === '/login') return null;
 
   // ------ derived styles ------
   // In bright/dark mode global setup, we rely on CSS variables.
@@ -57,7 +77,7 @@ export function Navbar() {
         aria-label="Main navigation"
       >
         {/* Logo */}
-        <Link href="/" className="flex items-center group" aria-label="BioArtLab Home">
+        <Link href="/" className="flex items-center group min-w-[160px]" aria-label="BioArtLab Home">
           <Image
             src="/Logo/logo-lit.png"
             alt="BioArtLab Logo"
@@ -81,19 +101,39 @@ export function Navbar() {
           <ThemeNavTabs />
         </div>
 
-        {/* CTA buttons */}
-        <div className="hidden md:flex items-center gap-2">          <Link
-          href="/register"
-          className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-all duration-150 hover:scale-105"
-          style={{
-            background: "#FF5722",
-            boxShadow: "0 2px 12px rgba(255,87,34,0.35)",
-            letterSpacing: "0.02em",
-            color: "#ffffff",
-          }}
-        >
-          GET STARTED
-        </Link>
+        <div className="hidden md:flex items-center gap-2 min-w-[160px] justify-end">
+          {user ? (
+            <>
+              <Link
+                href="/dashboard"
+                className="px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-150 hover:bg-[var(--bg-sunken)]"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Dashboard
+              </Link>
+              <button
+                onClick={() => setShowLogoutModal(true)}
+                className="p-2 rounded-xl border transition-all duration-150 hover:opacity-80 cursor-pointer"
+                style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)", background: "var(--bg-sunken)" }}
+                title="Sign Out"
+              >
+                <LogOut size={18} />
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-all duration-150 hover:scale-105"
+              style={{
+                background: "#FF5722",
+                boxShadow: "0 2px 12px rgba(255,87,34,0.35)",
+                letterSpacing: "0.02em",
+                color: "#ffffff",
+              }}
+            >
+              LOG IN
+            </Link>
+          )}
         </div>
 
         {/* Hamburger */}
@@ -140,18 +180,89 @@ export function Navbar() {
             >
               Notes
             </Link>
+            {user && (
+              <Link
+                href="/dashboard"
+                className="px-4 py-3 rounded-xl font-medium"
+                style={{ color: "var(--text-primary)", background: "var(--bg-sunken)" }}
+              >
+                Dashboard
+              </Link>
+            )}
 
             <div className="h-px w-full my-2" style={{ background: "var(--border-subtle)" }} />
-            <Link
-              href="/register"
-              className="px-4 py-3 rounded-xl font-bold text-white text-center"
-              style={{ background: "#FF5722" }}
-            >
-              GET STARTED
-            </Link>
+            {user ? (
+              <button
+                onClick={() => setShowLogoutModal(true)}
+                className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold border text-center"
+                style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}
+              >
+                <LogOut size={18} />
+                Sign Out
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="px-4 py-3 rounded-xl font-bold text-white text-center"
+                style={{ background: "#FF5722" }}
+              >
+                LOG IN
+              </Link>
+            )}
           </div>
         </div>
       )}
+      {/* Logout Confirmation Modal */}
+      <AnimatePresence>
+        {showLogoutModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowLogoutModal(false)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="relative w-full max-w-sm rounded-2xl border p-6 shadow-2xl flex flex-col items-center text-center"
+              style={{
+                background: "var(--bg-panel)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <div className="w-12 h-12 rounded-full flex items-center justify-center mb-4" style={{ background: "var(--bg-sunken)" }}>
+                <AlertCircle size={24} style={{ color: "var(--text-secondary)" }} />
+              </div>
+              <h3 className="text-xl font-bold mb-2" style={{ color: "var(--text-primary)" }}>Sign Out?</h3>
+              <p className="text-sm mb-6" style={{ color: "var(--text-secondary)" }}>
+                Are you sure you want to end your session? You can always log back in later.
+              </p>
+              <div className="flex items-center gap-3 w-full">
+                <button
+                  onClick={() => setShowLogoutModal(false)}
+                  className="flex-1 py-2.5 rounded-xl font-bold border transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    setShowLogoutModal(false);
+                    supabase.auth.signOut();
+                  }}
+                  className="flex-1 py-2.5 rounded-xl font-bold text-white transition-all hover:opacity-90"
+                  style={{ background: "#EF4444" }}
+                >
+                  Sign Out
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

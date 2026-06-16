@@ -7,14 +7,14 @@
   align-items: center;
   justify-content: center;
   overflow: visible;
-  min-height: 650px;
+  min-height: 560px;
   perspective: 1200px;
 }
 
 .inner {
-  --w: 130px;
-  --h: 180px;
-  --translateZ: calc((var(--w) + var(--h)) + 40px);
+  --w: 115px;
+  --h: 160px;
+  --translateZ: calc((var(--w) + var(--h)) + 20px);
   --rotateX: -10deg;
   --perspective: 1200px;
   position: absolute;
@@ -28,17 +28,22 @@
 
 @media (max-width: 1024px) {
   .wrapper {
-    min-height: 500px;
+    min-height: 450px;
+  }
+  .inner {
+    --w: 100px;
+    --h: 140px;
+    --translateZ: calc((var(--w) + var(--h)) + 10px);
   }
 }
 
 @media (max-width: 768px) {
   .wrapper {
-    min-height: 400px;
+    min-height: 350px;
   }
   .inner {
-    --w: 100px;
-    --h: 120px;
+    --w: 80px;
+    --h: 110px;
     --translateZ: calc((var(--w) + var(--h)) - 10px);
     --rotateX: -5deg;
   }
@@ -66,8 +71,8 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  height: 650px;
-  width: 650px;
+  height: 540px;
+  width: 540px;
   animation: counter-rotating 35s linear infinite;
   z-index: 10;
   pointer-events: none;
@@ -75,15 +80,15 @@
 
 @media (max-width: 1024px) {
   .centerAvatar {
-    height: 500px;
-    width: 500px;
+    height: 420px;
+    width: 420px;
   }
 }
 
 @media (max-width: 768px) {
   .centerAvatar {
-    height: 400px;
-    width: 400px;
+    height: 320px;
+    width: 320px;
   }
 }
 

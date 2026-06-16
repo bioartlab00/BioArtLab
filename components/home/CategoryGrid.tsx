@@ -9,7 +9,7 @@ export function CategoryGrid() {
     <section className="section bg-[var(--bg-base)]  border-[var(--border-subtle)]">
       <div className="container-base">
         <ScrollReveal>
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-4 gap-4">
+          <div className="flex flex-col md:flex-row md:items-end justify-between  gap-4">
             <div className="max-w-xl">
               <p className="text-xs font-bold uppercase tracking-widest text-[var(--green-800)] mb-3">Knowledge Directory</p>
               <h2 className="text-section mb-3">The 11 pillars of<br />life science</h2>

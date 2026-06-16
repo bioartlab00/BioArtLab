@@ -28,8 +28,8 @@ export function HeroBentoGrid() {
             style={{ "--index": card.id, "--color-card": card.color } as React.CSSProperties}
           >
             <div className={styles.imgWrapper}>
-              <Image src={card.imgLight} alt={card.title} fill className="object-contain p-1 show-on-light" />
-              <Image src={card.imgDark} alt={card.title} fill className="object-contain p-1  show-on-dark" />
+              <Image src={card.imgLight} alt={card.title} fill sizes="(max-width: 768px) 100px, 130px" className="object-contain p-1 show-on-light" />
+              <Image src={card.imgDark} alt={card.title} fill sizes="(max-width: 768px) 100px, 130px" className="object-contain p-1  show-on-dark" />
             </div>
             <p className="text-[10px] md:text-xs font-bold  text-[var(--text-primary)] text-center tracking-tight">
               {card.title}

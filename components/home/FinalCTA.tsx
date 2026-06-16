@@ -20,6 +20,7 @@ export function FinalCTA() {
                   src="/icons/potrait.png"
                   alt="Background"
                   fill
+                  sizes="(max-width: 768px) 100vw, 100vw"
                   className="object-cover object-bottom"
                   priority
                 />
@@ -30,6 +31,7 @@ export function FinalCTA() {
                   src="/icons/landscape.png"
                   alt="Background"
                   fill
+                  sizes="(max-width: 768px) 100vw, 1152px"
                   className="object-cover object-right"
                   priority
                 />
@@ -44,6 +46,7 @@ export function FinalCTA() {
                   src="/icons/potrait-dark.png"
                   alt="Background"
                   fill
+                  sizes="(max-width: 768px) 100vw, 100vw"
                   className="object-cover object-bottom"
                   priority
                 />
@@ -54,6 +57,7 @@ export function FinalCTA() {
                   src="/icons/landscape-dark.png"
                   alt="Background"
                   fill
+                  sizes="(max-width: 768px) 100vw, 1152px"
                   className="object-cover object-right"
                   priority
                 />
