@@ -5,10 +5,7 @@ import { useFolderStore } from "@/store/folders";
 import {
   MousePointer2,
   Hand,
-  Circle,
-  Square,
   Type,
-  Minus,
   ZoomIn,
   ZoomOut,
   Maximize2,
@@ -18,7 +15,8 @@ import {
   Save,
   ChevronDown,
   Layers,
-  Trash2
+  Trash2,
+  LayoutTemplate,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -27,20 +25,29 @@ import Image from "next/image";
 const TOOLS: { id: Tool; icon: React.ElementType; label: string; shortcut: string }[] = [
   { id: "select", icon: MousePointer2, label: "Select", shortcut: "V" },
   { id: "pan",    icon: Hand,          label: "Pan",    shortcut: "H" },
-  { id: "ellipse",icon: Circle,        label: "Ellipse (Cell)", shortcut: "E" },
-  { id: "rect",   icon: Square,        label: "Rectangle",      shortcut: "R" },
-  { id: "text",   icon: Type,          label: "Text",           shortcut: "T" },
-  { id: "arrow",  icon: Minus,         label: "Arrow",          shortcut: "A" },
+  { id: "text",   icon: Type,          label: "Text",   shortcut: "T" },
+];
+
+const RATIOS = [
+  { label: "16:9",  sublabel: "Widescreen",    width: 1280, height: 720  },
+  { label: "4:3",   sublabel: "Standard",       width: 1024, height: 768  },
+  { label: "1:1",   sublabel: "Square",         width: 800,  height: 800  },
+  { label: "9:16",  sublabel: "Portrait",       width: 720,  height: 1280 },
+  { label: "3:4",   sublabel: "Portrait 3:4",   width: 768,  height: 1024 },
+  { label: "A4",    sublabel: "Print Portrait",  width: 794,  height: 1123 },
+  { label: "A4 ↔",  sublabel: "Print Landscape", width: 1123, height: 794  },
 ];
 
 export function StudioToolbar() {
-  const { tool, setTool, stageConfig, setStageConfig, undo, redo, historyIndex, history, projectName, setProjectName, shapes, clearCanvas } = useStudioStore();
+  const { tool, setTool, stageConfig, setStageConfig, undo, redo, historyIndex, history, projectName, setProjectName, shapes, clearCanvas, canvasBackground, setCanvasBackground, slideSize, setSlideSize } = useStudioStore();
   const folders = useFolderStore((s) => s.folders);
   const [isNaming, setIsNaming] = useState(false);
   const [nameVal, setNameVal] = useState(projectName);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [editingZoom, setEditingZoom] = useState(false);
   const [zoomInput, setZoomInput] = useState("");
+  const [showBgPicker, setShowBgPicker] = useState(false);
+  const [showRatioPicker, setShowRatioPicker] = useState(false);
   const stageRef = useRef<any>(null);
 
   const zoom = Math.round(stageConfig.scale * 100);
@@ -143,6 +150,51 @@ export function StudioToolbar() {
 
       <div className="w-px h-6 mx-1" style={{ background: "var(--border-subtle)" }} />
 
+      {/* Canvas Ratio Picker */}
+      <div className="relative">
+        <button
+          onClick={() => setShowRatioPicker(v => !v)}
+          title="Canvas size / aspect ratio"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-all hover:bg-[var(--bg-sunken)] text-xs font-semibold"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          <LayoutTemplate size={13} style={{ color: "var(--text-muted)" }} />
+          {slideSize.label}
+        </button>
+
+        {showRatioPicker && (
+          <div
+            className="absolute top-10 left-0 rounded-2xl border shadow-xl z-50 py-1.5 overflow-hidden"
+            style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", width: 190 }}
+          >
+            <p className="text-[9px] font-bold uppercase tracking-widest px-3 py-1" style={{ color: "var(--text-muted)" }}>
+              Canvas Size
+            </p>
+            {RATIOS.map(r => (
+              <button
+                key={r.label}
+                onClick={() => {
+                  setSlideSize({ width: r.width, height: r.height, label: r.label });
+                  setShowRatioPicker(false);
+                  setTimeout(() => window.dispatchEvent(new CustomEvent("studio:fit-view")), 50);
+                }}
+                className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--bg-sunken)] transition-colors"
+                style={{
+                  background: slideSize.label === r.label ? "var(--green-50)" : "transparent",
+                }}
+              >
+                <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>{r.label}</span>
+                <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+                  {r.sublabel} · {r.width}×{r.height}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="w-px h-6 mx-1" style={{ background: "var(--border-subtle)" }} />
+
       {/* Undo / Redo */}
       <div className="flex items-center gap-0.5">
         <button
@@ -163,6 +215,76 @@ export function StudioToolbar() {
         >
           <Redo2 size={16} />
         </button>
+      </div>
+
+      <div className="w-px h-6 mx-1" style={{ background: "var(--border-subtle)" }} />
+
+      {/* Canvas Background Color */}
+      <div className="relative">
+        <button
+          onClick={() => setShowBgPicker(v => !v)}
+          title="Canvas background color"
+          className="flex items-center gap-1.5 px-2 py-1 rounded-lg transition-all hover:bg-[var(--bg-sunken)] text-xs font-medium"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          <span style={{
+            display: "inline-block", width: 16, height: 16,
+            borderRadius: 4, flexShrink: 0,
+            background: canvasBackground === "transparent" ? "repeating-conic-gradient(#ccc 0% 25%, white 0% 50%) 0 0 / 8px 8px" : (canvasBackground || "#ffffff"),
+            border: "1.5px solid rgba(0,0,0,0.15)",
+          }} />
+          BG
+        </button>
+
+        {showBgPicker && (
+          <div
+            className="absolute top-10 left-0 rounded-2xl border shadow-xl z-50 p-3"
+            style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", width: 180 }}
+          >
+            <p className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{ color: "var(--text-muted)" }}>Canvas Background</p>
+            {/* Preset swatches */}
+            <div className="grid grid-cols-5 gap-1.5 mb-2">
+              {[
+                { label: "White",       color: "#ffffff" },
+                { label: "Light Gray",  color: "#F5F5F0" },
+                { label: "Dark",        color: "#1C1A17" },
+                { label: "Navy",        color: "#0D1B2A" },
+                { label: "Sage",        color: "#D4E6D3" },
+                { label: "Cream",       color: "#FFF8E7" },
+                { label: "Sky",         color: "#E3F2FD" },
+                { label: "Lavender",    color: "#EDE7F6" },
+                { label: "Blush",       color: "#FCE4EC" },
+                { label: "Transparent", color: "transparent" },
+              ].map(({ label, color }) => (
+                <button
+                  key={color}
+                  onClick={() => { setCanvasBackground(color); setShowBgPicker(false); }}
+                  title={label}
+                  style={{
+                    width: 28, height: 28, borderRadius: 6, flexShrink: 0,
+                    background: color === "transparent"
+                      ? "repeating-conic-gradient(#ccc 0% 25%, white 0% 50%) 0 0 / 8px 8px"
+                      : color,
+                    border: (canvasBackground === color)
+                      ? "2.5px solid #52B788"
+                      : "1.5px solid rgba(0,0,0,0.1)",
+                    cursor: "pointer",
+                  }}
+                />
+              ))}
+            </div>
+            {/* Custom color */}
+            <label className="flex items-center gap-2 mt-1">
+              <span className="text-xs" style={{ color: "var(--text-muted)" }}>Custom:</span>
+              <input
+                type="color"
+                value={canvasBackground === "transparent" ? "#ffffff" : (canvasBackground || "#ffffff")}
+                onChange={e => setCanvasBackground(e.target.value)}
+                style={{ width: 32, height: 24, borderRadius: 4, border: "none", cursor: "pointer", padding: 0 }}
+              />
+            </label>
+          </div>
+        )}
       </div>
 
       <div className="w-px h-6 mx-1" style={{ background: "var(--border-subtle)" }} />

@@ -1,295 +1,354 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useStudioStore } from "@/store/studio";
-import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, Search, Upload, ImageIcon, Type, Shapes } from "lucide-react";
 
-// ============================================================
-// Biological shape asset definitions
-// ============================================================
-type AssetCategory = {
-  id: string;
-  label: string;
-  emoji: string;
-  items: AssetItem[];
-};
+// ─────────────────────────────────────────────────────────────────────────────
+// Image compression
+// ─────────────────────────────────────────────────────────────────────────────
+async function compressImage(file: File): Promise<{ src: string; width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const MAX_DIM = 1920;
+        const aspect = img.naturalWidth / img.naturalHeight;
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if (w > MAX_DIM) { w = MAX_DIM; h = Math.round(w / aspect); }
+        if (h > MAX_DIM) { h = MAX_DIM; w = Math.round(h * aspect); }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
+        const hasTrans = file.type === "image/png" || file.type === "image/webp";
+        const src = canvas.toDataURL(hasTrans ? "image/png" : "image/jpeg", 0.82);
+        const dispW = Math.min(500, w);
+        resolve({ src, width: dispW, height: Math.round(dispW / aspect) });
+      };
+      img.onerror = reject;
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
 
-type AssetItem = {
-  id: string;
-  label: string;
-  type: "ellipse" | "rect" | "text" | "arrow";
-  props: {
-    fill: string;
-    stroke: string;
-    strokeWidth: number;
-    width: number;
-    height: number;
-    opacity: number;
-    text?: string;
-    fontSize?: number;
-    borderRadius?: number;
-  };
-  preview: React.ReactNode;
-};
-
-const ASSET_CATEGORIES: AssetCategory[] = [
-  {
-    id: "cells",
-    label: "Cells",
-    emoji: "🔬",
-    items: [
-      {
-        id: "animal-cell",
-        label: "Animal Cell",
-        type: "ellipse",
-        props: { fill: "#E8F5E9", stroke: "#4CAF50", strokeWidth: 3, width: 180, height: 140, opacity: 1 },
-        preview: <div className="w-10 h-8 rounded-full border-2 border-green-400" style={{ background: "#E8F5E9" }} />,
-      },
-      {
-        id: "plant-cell",
-        label: "Plant Cell",
-        type: "rect",
-        props: { fill: "#E8F5E9", stroke: "#2E7D32", strokeWidth: 4, width: 180, height: 160, opacity: 1 },
-        preview: <div className="w-10 h-8 border-2 border-green-700 rounded-sm" style={{ background: "#E8F5E9" }} />,
-      },
-      {
-        id: "red-blood",
-        label: "Red Blood Cell",
-        type: "ellipse",
-        props: { fill: "#FFCDD2", stroke: "#E53935", strokeWidth: 2, width: 120, height: 80, opacity: 1 },
-        preview: <div className="w-10 h-6 rounded-full border-2 border-red-500" style={{ background: "#FFCDD2" }} />,
-      },
-      {
-        id: "nucleus",
-        label: "Nucleus",
-        type: "ellipse",
-        props: { fill: "#E8EAF6", stroke: "#3F51B5", strokeWidth: 2, width: 80, height: 70, opacity: 1 },
-        preview: <div className="w-7 h-6 rounded-full border-2 border-indigo-500" style={{ background: "#E8EAF6" }} />,
-      },
-      {
-        id: "mitochondria",
-        label: "Mitochondria",
-        type: "ellipse",
-        props: { fill: "#FFF8E1", stroke: "#F57F17", strokeWidth: 2, width: 120, height: 65, opacity: 1 },
-        preview: <div className="w-9 h-5 rounded-full border-2 border-yellow-600" style={{ background: "#FFF8E1" }} />,
-      },
-      {
-        id: "vacuole",
-        label: "Vacuole",
-        type: "ellipse",
-        props: { fill: "#E3F2FD", stroke: "#1565C0", strokeWidth: 2, width: 100, height: 90, opacity: 1 },
-        preview: <div className="w-8 h-7 rounded-full border-2 border-blue-700" style={{ background: "#E3F2FD" }} />,
-      },
-    ],
-  },
-  {
-    id: "dna",
-    label: "DNA & Genetics",
-    emoji: "🧬",
-    items: [
-      {
-        id: "dna-double",
-        label: "DNA Strand",
-        type: "rect",
-        props: { fill: "#F3E5F5", stroke: "#7B1FA2", strokeWidth: 2, width: 60, height: 180, opacity: 1 },
-        preview: <div className="w-5 h-12 rounded border-2 border-purple-700" style={{ background: "#F3E5F5" }} />,
-      },
-      {
-        id: "chromosome",
-        label: "Chromosome",
-        type: "ellipse",
-        props: { fill: "#FCE4EC", stroke: "#C2185B", strokeWidth: 2, width: 50, height: 150, opacity: 1 },
-        preview: <div className="w-4 h-10 rounded-full border-2 border-pink-700" style={{ background: "#FCE4EC" }} />,
-      },
-      {
-        id: "rna",
-        label: "mRNA",
-        type: "arrow",
-        props: { fill: "#E0F2F1", stroke: "#00796B", strokeWidth: 3, width: 200, height: 10, opacity: 1 },
-        preview: <div className="w-10 h-1 bg-teal-600 rounded" />,
-      },
-    ],
-  },
-  {
-    id: "organelles",
-    label: "Organelles",
-    emoji: "⚗️",
-    items: [
-      {
-        id: "chloroplast",
-        label: "Chloroplast",
-        type: "ellipse",
-        props: { fill: "#DCEDC8", stroke: "#558B2F", strokeWidth: 2, width: 130, height: 80, opacity: 1 },
-        preview: <div className="w-9 h-6 rounded-full border-2 border-lime-700" style={{ background: "#DCEDC8" }} />,
-      },
-      {
-        id: "er-rough",
-        label: "Rough ER",
-        type: "rect",
-        props: { fill: "#E8EAF6", stroke: "#5C6BC0", strokeWidth: 2, width: 160, height: 50, opacity: 1 },
-        preview: <div className="w-10 h-3 rounded-sm border-2 border-indigo-400" style={{ background: "#E8EAF6" }} />,
-      },
-      {
-        id: "golgi",
-        label: "Golgi Apparatus",
-        type: "ellipse",
-        props: { fill: "#FFF3E0", stroke: "#E65100", strokeWidth: 2, width: 150, height: 50, opacity: 0.9 },
-        preview: <div className="w-10 h-3 rounded-full border-2 border-orange-700" style={{ background: "#FFF3E0" }} />,
-      },
-      {
-        id: "ribosome",
-        label: "Ribosome",
-        type: "ellipse",
-        props: { fill: "#EFEBE9", stroke: "#4E342E", strokeWidth: 2, width: 40, height: 40, opacity: 1 },
-        preview: <div className="w-4 h-4 rounded-full border-2 border-brown-700" style={{ background: "#EFEBE9" }} />,
-      },
-    ],
-  },
-  {
-    id: "text",
-    label: "Text & Labels",
-    emoji: "🔤",
-    items: [
-      {
-        id: "label-h1",
-        label: "Title",
-        type: "text",
-        props: { fill: "transparent", stroke: "transparent", strokeWidth: 0, width: 200, height: 40, opacity: 1, text: "Title", fontSize: 28 },
-        preview: <span className="font-bold text-sm" style={{ color: "var(--text-primary)" }}>Title</span>,
-      },
-      {
-        id: "label-h2",
-        label: "Heading",
-        type: "text",
-        props: { fill: "transparent", stroke: "transparent", strokeWidth: 0, width: 200, height: 36, opacity: 1, text: "Heading", fontSize: 20 },
-        preview: <span className="font-semibold text-xs" style={{ color: "var(--text-secondary)" }}>Heading</span>,
-      },
-      {
-        id: "label-body",
-        label: "Body Text",
-        type: "text",
-        props: { fill: "transparent", stroke: "transparent", strokeWidth: 0, width: 200, height: 32, opacity: 1, text: "Label text here", fontSize: 14 },
-        preview: <span className="text-xs" style={{ color: "var(--text-muted)" }}>Body text</span>,
-      },
-      {
-        id: "arrow-label",
-        label: "Arrow",
-        type: "arrow",
-        props: { fill: "transparent", stroke: "#1B4332", strokeWidth: 2, width: 120, height: 10, opacity: 1 },
-        preview: <div className="flex items-center gap-1"><div className="h-0.5 w-8 bg-green-900" /><div className="border-l-4 border-y-2 border-y-transparent border-l-green-900 border-r-0" /></div>,
-      },
-    ],
-  },
+// ─────────────────────────────────────────────────────────────────────────────
+// Shape primitives
+// ─────────────────────────────────────────────────────────────────────────────
+const PRIM_SHAPES = [
+  { id: "circle",    label: "Circle",       type: "ellipse",  props: { fill: "#E8EAF6", stroke: "#3F51B5", strokeWidth: 2, width: 120, height: 120 }, preview: <div style={{ width: 34, height: 34, borderRadius: "50%", background: "#E8EAF6", border: "2px solid #3F51B5" }} /> },
+  { id: "oval",      label: "Oval",         type: "ellipse",  props: { fill: "#E8F5E9", stroke: "#4CAF50", strokeWidth: 2, width: 160, height: 100 }, preview: <div style={{ width: 40, height: 26, borderRadius: "50%", background: "#E8F5E9", border: "2px solid #4CAF50" }} /> },
+  { id: "rect",      label: "Rectangle",    type: "rect",     props: { fill: "#FFF8E1", stroke: "#FFC107", strokeWidth: 2, width: 160, height: 100 }, preview: <div style={{ width: 36, height: 24, borderRadius: 4, background: "#FFF8E1", border: "2px solid #FFC107" }} /> },
+  { id: "rounded",   label: "Rounded Rect", type: "rect",     props: { fill: "#FCE4EC", stroke: "#E91E63", strokeWidth: 2, width: 160, height: 100 }, preview: <div style={{ width: 36, height: 24, borderRadius: 10, background: "#FCE4EC", border: "2px solid #E91E63" }} /> },
+  { id: "triangle",  label: "Triangle",     type: "triangle", props: { fill: "#E8F0FE", stroke: "#4A6CF7", strokeWidth: 2, width: 120, height: 110 },
+    preview: <svg width="30" height="28" viewBox="0 0 100 100"><polygon points="50,4 96,96 4,96" fill="#E8F0FE" stroke="#4A6CF7" strokeWidth="8"/></svg> },
+  { id: "diamond",   label: "Diamond",      type: "diamond",  props: { fill: "#FDE8FF", stroke: "#B040C7", strokeWidth: 2, width: 110, height: 130 },
+    preview: <svg width="28" height="34" viewBox="0 0 100 100"><polygon points="50,4 96,50 50,96 4,50" fill="#FDE8FF" stroke="#B040C7" strokeWidth="8"/></svg> },
+  { id: "pentagon",  label: "Pentagon",     type: "pentagon", props: { fill: "#FFE8D0", stroke: "#D45B00", strokeWidth: 2, width: 120, height: 120 },
+    preview: <svg width="32" height="32" viewBox="0 0 100 100"><polygon points={Array.from({length:5},(_,i)=>{const a=(Math.PI*2/5)*i-Math.PI/2;return `${50+42*Math.cos(a)},${50+42*Math.sin(a)}`;}).join(" ")} fill="#FFE8D0" stroke="#D45B00" strokeWidth="8"/></svg> },
+  { id: "hexagon",   label: "Hexagon",      type: "hexagon",  props: { fill: "#E0F7F7", stroke: "#00838F", strokeWidth: 2, width: 130, height: 120 },
+    preview: <svg width="32" height="32" viewBox="0 0 100 100"><polygon points={Array.from({length:6},(_,i)=>{const a=(Math.PI/3)*i-Math.PI/6;return `${50+42*Math.cos(a)},${50+42*Math.sin(a)}`;}).join(" ")} fill="#E0F7F7" stroke="#00838F" strokeWidth="8"/></svg> },
+  { id: "star",      label: "Star",         type: "star",     props: { fill: "#FFF8C0", stroke: "#E6A800", strokeWidth: 2, width: 120, height: 120 },
+    preview: <svg width="32" height="32" viewBox="0 0 100 100"><polygon points={Array.from({length:10},(_,i)=>{const a=(Math.PI/5)*i-Math.PI/2;const r=i%2===0?44:18;return `${50+r*Math.cos(a)},${50+r*Math.sin(a)}`;}).join(" ")} fill="#FFF8C0" stroke="#E6A800" strokeWidth="6"/></svg> },
+  { id: "arrow",     label: "Arrow",        type: "arrow",    props: { fill: "transparent", stroke: "#1B4332", strokeWidth: 2, width: 140, height: 24 },
+    preview: <div style={{display:"flex",alignItems:"center",gap:2}}><div style={{height:2,width:28,background:"#1B4332"}}/><div style={{borderLeft:"7px solid #1B4332",borderTop:"5px solid transparent",borderBottom:"5px solid transparent"}}/></div> },
+  { id: "line",      label: "Line",         type: "line",     props: { fill: "transparent", stroke: "#555", strokeWidth: 2, width: 140, height: 20 },
+    preview: <div style={{ height: 2, width: 36, background: "#555", borderRadius: 1 }} /> },
 ];
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Text presets
+// ─────────────────────────────────────────────────────────────────────────────
+const TEXT_PRESETS = [
+  { id: "title",       label: "Title",        shapeProps: { fontSize: 56, fontWeight: "800", text: "Title",           width: 420, height: 76, stroke: "#0D1117" }, previewStyle: { fontSize: 20, fontWeight: "800" } },
+  { id: "h1",          label: "Heading 1",    shapeProps: { fontSize: 40, fontWeight: "700", text: "Heading 1",        width: 360, height: 58, stroke: "#0D1117" }, previewStyle: { fontSize: 16, fontWeight: "700" } },
+  { id: "h2",          label: "Heading 2",    shapeProps: { fontSize: 30, fontWeight: "600", text: "Heading 2",        width: 300, height: 48, stroke: "#1C1A17" }, previewStyle: { fontSize: 14, fontWeight: "600" } },
+  { id: "subheading",  label: "Subheading",   shapeProps: { fontSize: 22, fontWeight: "500", text: "Subheading",       width: 280, height: 38, stroke: "#333"    }, previewStyle: { fontSize: 13, fontWeight: "500" } },
+  { id: "body",        label: "Body",         shapeProps: { fontSize: 16, fontWeight: "400", text: "Body text here",   width: 300, height: 28, stroke: "#444"    }, previewStyle: { fontSize: 12, fontWeight: "400" } },
+  { id: "caption",     label: "Caption",      shapeProps: { fontSize: 12, fontWeight: "400", text: "Caption",          width: 220, height: 22, stroke: "#888"    }, previewStyle: { fontSize: 10, fontWeight: "400", color: "#888" } },
+  { id: "label-caps",  label: "Label CAPS",   shapeProps: { fontSize: 13, fontWeight: "700", text: "LABEL",            width: 180, height: 26, stroke: "#333"    }, previewStyle: { fontSize: 10, fontWeight: "700", letterSpacing: "0.1em" } },
+  { id: "italic",      label: "Italic",       shapeProps: { fontSize: 20, fontWeight: "400", fontStyle: "italic",      text: "Italic text",  width: 260, height: 34, stroke: "#555" }, previewStyle: { fontSize: 12, fontStyle: "italic" } },
+  { id: "underline",   label: "Underlined",   shapeProps: { fontSize: 18, fontWeight: "500", textDecoration: "underline", text: "Underlined",  width: 260, height: 32, stroke: "#333" }, previewStyle: { fontSize: 12, textDecoration: "underline" } },
+  { id: "mono",        label: "Monospace",    shapeProps: { fontSize: 15, fontFamily: "monospace", fontWeight: "400", text: "code_text()",  width: 240, height: 30, fill: "#F5F5F0", stroke: "#333" }, previewStyle: { fontSize: 11, fontFamily: "monospace", background: "#f5f5f5", padding: "1px 5px", borderRadius: 3 } },
+  { id: "quote",       label: "Quote",        shapeProps: { fontSize: 20, fontWeight: "300", fontStyle: "italic", text: '"A great quote"', width: 340, height: 40, stroke: "#555" }, previewStyle: { fontSize: 12, fontStyle: "italic", fontWeight: "300", color: "#666" } },
+  { id: "bold-serif",  label: "Bold Serif",   shapeProps: { fontSize: 28, fontWeight: "700", fontFamily: "Georgia, serif", text: "Bold Serif", width: 300, height: 44, stroke: "#0D1117" }, previewStyle: { fontSize: 14, fontFamily: "Georgia, serif", fontWeight: "700" } },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Biology assets
+// ─────────────────────────────────────────────────────────────────────────────
+type BioItem = { id: string; label: string; type: string; props: Record<string, unknown>; preview: React.ReactNode };
+type BioCategory = { id: string; label: string; emoji: string; items: BioItem[] };
+
+const BIO_CATEGORIES: BioCategory[] = [
+  { id: "cells", label: "Cells", emoji: "🔬", items: [
+    { id: "animal-cell",  label: "Animal Cell",  type: "ellipse", props: { fill: "#E8F5E9", stroke: "#4CAF50", strokeWidth: 3, width: 180, height: 140, opacity: 1 }, preview: <div style={{ width: 38, height: 30, borderRadius: "50%", border: "2px solid #4CAF50", background: "#E8F5E9" }} /> },
+    { id: "plant-cell",   label: "Plant Cell",   type: "rect",    props: { fill: "#E8F5E9", stroke: "#2E7D32", strokeWidth: 4, width: 180, height: 160, opacity: 1 }, preview: <div style={{ width: 38, height: 30, border: "3px solid #2E7D32", background: "#E8F5E9", borderRadius: 2 }} /> },
+    { id: "red-blood",    label: "Red Blood",    type: "ellipse", props: { fill: "#FFCDD2", stroke: "#E53935", strokeWidth: 2, width: 120, height: 80,  opacity: 1 }, preview: <div style={{ width: 38, height: 24, borderRadius: "50%", border: "2px solid #E53935", background: "#FFCDD2" }} /> },
+    { id: "nucleus",      label: "Nucleus",      type: "ellipse", props: { fill: "#E8EAF6", stroke: "#3F51B5", strokeWidth: 2, width: 80,  height: 70,  opacity: 1 }, preview: <div style={{ width: 28, height: 24, borderRadius: "50%", border: "2px solid #3F51B5", background: "#E8EAF6" }} /> },
+    { id: "mitochondria", label: "Mitochondria", type: "ellipse", props: { fill: "#FFF8E1", stroke: "#F57F17", strokeWidth: 2, width: 120, height: 65,  opacity: 1 }, preview: <div style={{ width: 36, height: 20, borderRadius: "50%", border: "2px solid #F57F17", background: "#FFF8E1" }} /> },
+    { id: "vacuole",      label: "Vacuole",      type: "ellipse", props: { fill: "#E3F2FD", stroke: "#1565C0", strokeWidth: 2, width: 100, height: 90,  opacity: 1 }, preview: <div style={{ width: 30, height: 28, borderRadius: "50%", border: "2px solid #1565C0", background: "#E3F2FD" }} /> },
+  ]},
+  { id: "dna", label: "DNA & Genetics", emoji: "🧬", items: [
+    { id: "dna-double",  label: "DNA Strand",  type: "rect",    props: { fill: "#F3E5F5", stroke: "#7B1FA2", strokeWidth: 2, width: 60,  height: 180, opacity: 1 }, preview: <div style={{ width: 18, height: 40, border: "2px solid #7B1FA2", background: "#F3E5F5", borderRadius: 2 }} /> },
+    { id: "chromosome",  label: "Chromosome",  type: "ellipse", props: { fill: "#FCE4EC", stroke: "#C2185B", strokeWidth: 2, width: 50,  height: 150, opacity: 1 }, preview: <div style={{ width: 16, height: 40, borderRadius: "50%", border: "2px solid #C2185B", background: "#FCE4EC" }} /> },
+    { id: "mrna",        label: "mRNA",        type: "arrow",   props: { fill: "#E0F2F1", stroke: "#00796B", strokeWidth: 3, width: 200, height: 10,  opacity: 1 }, preview: <div style={{ height: 3, width: 36, background: "#00796B", borderRadius: 1 }} /> },
+  ]},
+  { id: "organelles", label: "Organelles", emoji: "⚗️", items: [
+    { id: "chloroplast", label: "Chloroplast", type: "ellipse", props: { fill: "#DCEDC8", stroke: "#558B2F", strokeWidth: 2, width: 130, height: 80,  opacity: 1 }, preview: <div style={{ width: 34, height: 22, borderRadius: "50%", border: "2px solid #558B2F", background: "#DCEDC8" }} /> },
+    { id: "er-rough",    label: "Rough ER",    type: "rect",    props: { fill: "#E8EAF6", stroke: "#5C6BC0", strokeWidth: 2, width: 160, height: 50,  opacity: 1 }, preview: <div style={{ width: 38, height: 14, border: "2px solid #5C6BC0", background: "#E8EAF6", borderRadius: 2 }} /> },
+    { id: "golgi",       label: "Golgi",       type: "ellipse", props: { fill: "#FFF3E0", stroke: "#E65100", strokeWidth: 2, width: 150, height: 50,  opacity: 0.9 }, preview: <div style={{ width: 38, height: 14, borderRadius: "50%", border: "2px solid #E65100", background: "#FFF3E0" }} /> },
+    { id: "ribosome",    label: "Ribosome",    type: "ellipse", props: { fill: "#EFEBE9", stroke: "#4E342E", strokeWidth: 2, width: 40,  height: 40,  opacity: 1 }, preview: <div style={{ width: 16, height: 16, borderRadius: "50%", border: "2px solid #4E342E", background: "#EFEBE9" }} /> },
+    { id: "lysosome",    label: "Lysosome",    type: "ellipse", props: { fill: "#FCE4EC", stroke: "#AD1457", strokeWidth: 2, width: 60,  height: 60,  opacity: 1 }, preview: <div style={{ width: 20, height: 20, borderRadius: "50%", border: "2px solid #AD1457", background: "#FCE4EC" }} /> },
+  ]},
+  { id: "micro", label: "Microbiology", emoji: "🦠", items: [
+    { id: "bacterium",   label: "Bacterium",   type: "ellipse", props: { fill: "#E8F5E9", stroke: "#1B5E20", strokeWidth: 2, width: 90,  height: 60, opacity: 1 }, preview: <div style={{ width: 28, height: 18, borderRadius: "50%", border: "2px solid #1B5E20", background: "#E8F5E9" }} /> },
+    { id: "virus",       label: "Virus",       type: "ellipse", props: { fill: "#FFF3E0", stroke: "#BF360C", strokeWidth: 2, width: 80,  height: 80, opacity: 1 }, preview: <div style={{ width: 24, height: 24, borderRadius: "50%", border: "2px solid #BF360C", background: "#FFF3E0" }} /> },
+    { id: "enzyme",      label: "Enzyme",      type: "ellipse", props: { fill: "#E1F5FE", stroke: "#0277BD", strokeWidth: 2, width: 70,  height: 50, opacity: 1 }, preview: <div style={{ width: 24, height: 16, borderRadius: "50%", border: "2px solid #0277BD", background: "#E1F5FE" }} /> },
+  ]},
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Category menu definition
+// ─────────────────────────────────────────────────────────────────────────────
+type ViewId = "menu" | "shapes" | "text" | "uploads" | "cells" | "dna" | "organelles" | "micro";
+
+const MENU_ITEMS: { id: ViewId; label: string; icon: React.ReactNode; description: string }[] = [
+  { id: "shapes",     label: "Shapes",     icon: <span style={{fontSize:18}}>⬡</span>,  description: "Circles, polygons, arrows" },
+  { id: "text",       label: "Text",       icon: <span style={{fontSize:18,fontWeight:800}}>T</span>, description: "Typography presets" },
+  { id: "uploads",    label: "Uploads",    icon: <span style={{fontSize:16}}>↑</span>,   description: "Your images" },
+  { id: "cells",      label: "Cells",      icon: <span style={{fontSize:18}}>🔬</span>,  description: "Animal, plant, blood" },
+  { id: "dna",        label: "DNA",        icon: <span style={{fontSize:18}}>🧬</span>,  description: "Strands, chromosomes" },
+  { id: "organelles", label: "Organelles", icon: <span style={{fontSize:18}}>⚗️</span>,  description: "Mitochondria, ER" },
+  { id: "micro",      label: "Micro",      icon: <span style={{fontSize:18}}>🦠</span>,  description: "Bacteria, viruses" },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Item grid (reusable)
+// ─────────────────────────────────────────────────────────────────────────────
+function ItemGrid({ items, onAdd }: {
+  items: { id: string; label: string; preview: React.ReactNode }[];
+  onAdd: (item: any) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-1.5 p-2">
+      {items.map(item => (
+        <button key={item.id} onClick={() => onAdd(item)}
+          className="flex flex-col items-center gap-1.5 py-2.5 px-1.5 rounded-xl border transition-all hover:shadow-sm hover:border-[var(--green-400)] hover:bg-[var(--green-50)] active:scale-95"
+          style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
+          <div className="flex items-center justify-center h-10">{item.preview}</div>
+          <span className="text-[9px] font-medium text-center leading-tight" style={{ color: "var(--text-muted)" }}>{item.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Main Component
+// ─────────────────────────────────────────────────────────────────────────────
 export function AssetLibrary() {
-  const { addShape, setTool } = useStudioStore();
-  const [openCategories, setOpenCategories] = useState<string[]>(["cells"]);
+  const { addShape, setTool, slideSize, uploadHistory, addToUploadHistory } = useStudioStore();
+  const [view, setView] = useState<ViewId>("menu");
   const [search, setSearch] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const toggleCategory = (id: string) => {
-    setOpenCategories((prev) =>
-      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
-    );
-  };
-
-  /** Place shape at the slide center with a small jitter.
-   *  All shapes use top-left x,y (DOM native = no coordinate confusion). */
-  const handleAddAsset = (item: AssetItem) => {
-    // Slide is 1280×800. Center it.
-    const SLIDE_W = 1280;
-    const SLIDE_H = 800;
+  /** Place any shape at the slide center */
+  const placeAt = (type: string, extraProps: Record<string, unknown> = {}) => {
+    const w = (extraProps.width as number) || 120;
+    const h = (extraProps.height as number) || 80;
     const jx = (Math.random() - 0.5) * 80;
     const jy = (Math.random() - 0.5) * 60;
-    const cx = SLIDE_W / 2 + jx - item.props.width / 2;
-    const cy = SLIDE_H / 2 + jy - item.props.height / 2;
-
     addShape({
-      type: item.type,
-      x: cx,
-      y: cy,
-      rotation: 0,
-      ...item.props,
-    });
+      type: type as any, rotation: 0, opacity: 1,
+      fill: "#E8F5E9", stroke: "#4CAF50", strokeWidth: 2,
+      x: slideSize.width  / 2 + jx - w / 2,
+      y: slideSize.height / 2 + jy - h / 2,
+      ...extraProps,
+    } as any);
     setTool("select");
   };
 
+  const handleFiles = useCallback(async (files: FileList | null) => {
+    if (!files || !files.length) return;
+    setUploading(true);
+    try {
+      for (const file of Array.from(files)) {
+        if (!file.type.startsWith("image/")) continue;
+        const { src, width, height } = await compressImage(file);
+        const jx = (Math.random() - 0.5) * 60;
+        const jy = (Math.random() - 0.5) * 40;
+        addShape({
+          type: "image", src, width, height, rotation: 0, opacity: 1,
+          fill: "transparent", stroke: "transparent", strokeWidth: 0,
+          x: slideSize.width  / 2 + jx - width  / 2,
+          y: slideSize.height / 2 + jy - height / 2,
+        } as any);
+        addToUploadHistory({ src, name: file.name });
+      }
+      setTool("select");
+    } finally { setUploading(false); }
+  }, [addShape, addToUploadHistory, setTool, slideSize]);
 
-  const filteredCategories = search
-    ? ASSET_CATEGORIES.map((cat) => ({
-        ...cat,
-        items: cat.items.filter((item) =>
-          item.label.toLowerCase().includes(search.toLowerCase())
-        ),
-      })).filter((cat) => cat.items.length > 0)
-    : ASSET_CATEGORIES;
+  // ── View: back button header ──────────────────────────────
+  const viewLabel = MENU_ITEMS.find(m => m.id === view)?.label ?? "";
 
   return (
-    <aside
-      className="flex flex-col w-[220px] border-r flex-shrink-0 overflow-hidden"
-      style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-    >
-      {/* Header */}
-      <div className="px-4 pt-4 pb-3 border-b flex-shrink-0" style={{ borderColor: "var(--border-subtle)" }}>
-        <p className="text-[10px] font-bold uppercase tracking-widest mb-2.5" style={{ color: "var(--text-muted)" }}>
-          Asset Library
-        </p>
-        <div
-          className="flex items-center gap-2 px-3 py-2 rounded-lg border"
-          style={{ background: "var(--bg-sunken)", borderColor: "var(--border-subtle)" }}
-        >
-          <Search size={13} style={{ color: "var(--text-muted)" }} />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search assets..."
-            className="flex-1 bg-transparent text-xs outline-none"
-            style={{ color: "var(--text-primary)" }}
-          />
-        </div>
+    <aside className="flex flex-col border-r flex-shrink-0 overflow-hidden"
+      style={{ width: 220, background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+
+      {/* ── Header ───────────────────────────────────────────── */}
+      <div className="px-3 pt-3 pb-2 border-b flex-shrink-0" style={{ borderColor: "var(--border-subtle)" }}>
+        {view === "menu" ? (
+          <p className="text-[9px] font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
+            Asset Library
+          </p>
+        ) : (
+          <button onClick={() => { setView("menu"); setSearch(""); }}
+            className="flex items-center gap-1.5 text-xs font-semibold hover:opacity-70 transition-opacity"
+            style={{ color: "var(--text-primary)" }}>
+            <ChevronLeft size={14} />
+            {viewLabel}
+          </button>
+        )}
+
+        {/* Search bar — shown in category views */}
+        {view !== "menu" && view !== "uploads" && (
+          <div className="flex items-center gap-1.5 mt-2 px-2.5 py-1.5 rounded-lg border"
+            style={{ background: "var(--bg-sunken)", borderColor: "var(--border-subtle)" }}>
+            <Search size={11} style={{ color: "var(--text-muted)" }} />
+            <input value={search} onChange={e => setSearch(e.target.value)}
+              placeholder={`Search ${viewLabel.toLowerCase()}…`}
+              className="flex-1 bg-transparent text-xs outline-none"
+              style={{ color: "var(--text-primary)" }} />
+          </div>
+        )}
       </div>
 
-      {/* Categories */}
-      <div className="flex-1 overflow-y-auto py-2">
-        {filteredCategories.map((cat) => {
-          const isOpen = search ? true : openCategories.includes(cat.id);
-          return (
-            <div key={cat.id}>
-              {/* Category header */}
-              <button
-                onClick={() => toggleCategory(cat.id)}
-                className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition-colors hover:bg-[var(--bg-sunken)]"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                <span>{cat.emoji}</span>
-                <span className="flex-1 text-left">{cat.label}</span>
-                {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-              </button>
+      {/* ── Content ──────────────────────────────────────────── */}
+      <div className="flex-1 overflow-y-auto">
 
-              {/* Items grid */}
-              {isOpen && (
-                <div className="px-3 pb-2 grid grid-cols-2 gap-1.5">
-                  {cat.items.map((item) => (
-                    <button
-                      key={item.id}
-                      onClick={() => handleAddAsset(item)}
-                      className="flex flex-col items-center gap-1.5 py-2.5 px-2 rounded-xl border transition-all hover:shadow-sm hover:border-[var(--green-400)] hover:bg-[var(--green-50)] group"
-                      style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}
-                      title={`Add ${item.label}`}
-                    >
-                      <div className="flex items-center justify-center h-10">
-                        {item.preview}
-                      </div>
-                      <span className="text-[10px] font-medium text-center leading-tight" style={{ color: "var(--text-muted)" }}>
-                        {item.label}
-                      </span>
+        {/* ── MENU ────────────────────────────────────────────── */}
+        {view === "menu" && (
+          <div className="p-2 flex flex-col gap-1">
+            {MENU_ITEMS.map(item => (
+              <button key={item.id} onClick={() => setView(item.id)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all hover:border-[var(--green-400)] hover:bg-[var(--green-50)] active:scale-[0.98] text-left"
+                style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
+                <span className="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0"
+                  style={{ background: "var(--bg-sunken)" }}>
+                  {item.icon}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>{item.label}</p>
+                  <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>{item.description}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* ── SHAPES ──────────────────────────────────────────── */}
+        {view === "shapes" && (
+          <ItemGrid
+            items={PRIM_SHAPES.filter(s => !search || s.label.toLowerCase().includes(search.toLowerCase()))}
+            onAdd={item => placeAt(item.type, item.props)}
+          />
+        )}
+
+        {/* ── TEXT ────────────────────────────────────────────── */}
+        {view === "text" && (
+          <div className="p-2 flex flex-col gap-1.5">
+            {TEXT_PRESETS
+              .filter(p => !search || p.label.toLowerCase().includes(search.toLowerCase()))
+              .map(preset => (
+                <button key={preset.id}
+                  onClick={() => placeAt("text", {
+                    fill: "transparent", stroke: "#1C1A17", strokeWidth: 0,
+                    ...preset.shapeProps,
+                  })}
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border transition-all hover:border-[var(--green-400)] hover:bg-[var(--green-50)] active:scale-[0.98] text-left"
+                  style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
+                  <span style={{ ...preset.previewStyle as any, color: preset.previewStyle.color ?? "var(--text-primary)" }}>
+                    {preset.label}
+                  </span>
+                  <span className="text-[9px]" style={{ color: "var(--text-muted)" }}>
+                    {preset.shapeProps.fontSize}px
+                  </span>
+                </button>
+              ))}
+          </div>
+        )}
+
+        {/* ── UPLOADS ─────────────────────────────────────────── */}
+        {view === "uploads" && (
+          <div className="p-3 flex flex-col gap-3">
+            <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden"
+              onChange={e => handleFiles(e.target.files)} />
+
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
+              className="flex flex-col items-center justify-center gap-2 py-5 rounded-xl border-2 border-dashed cursor-pointer transition-all"
+              style={{
+                borderColor: dragOver ? "var(--green-400)" : "var(--border-subtle)",
+                background: dragOver ? "var(--green-50)" : "var(--bg-sunken)",
+              }}>
+              {uploading ? (
+                <div className="flex flex-col items-center gap-1">
+                  <div className="w-5 h-5 border-2 rounded-full animate-spin"
+                    style={{ borderColor: "var(--green-400)", borderTopColor: "transparent" }} />
+                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>Compressing…</span>
+                </div>
+              ) : (
+                <>
+                  <Upload size={20} style={{ color: "var(--text-muted)" }} />
+                  <p className="text-xs font-semibold text-center" style={{ color: "var(--text-secondary)" }}>Drop image here</p>
+                  <p className="text-[9px] text-center" style={{ color: "var(--text-muted)" }}>or click to browse</p>
+                </>
+              )}
+            </div>
+
+            <p className="text-[9px] text-center" style={{ color: "var(--text-muted)" }}>
+              Auto-compressed · JPG, PNG, WebP
+            </p>
+
+            {/* Recent uploads gallery */}
+            {uploadHistory.length > 0 && (
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-widest mb-1.5" style={{ color: "var(--text-muted)" }}>Recent</p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {uploadHistory.map(img => (
+                    <button key={img.id}
+                      onClick={() => {
+                        const aspect = 1; // approximate
+                        placeAt("image", { src: img.src, width: 300, height: 200, fill: "transparent", stroke: "transparent", strokeWidth: 0 });
+                      }}
+                      className="aspect-square rounded-lg overflow-hidden border transition-all hover:border-[var(--green-400)] hover:scale-105"
+                      style={{ borderColor: "var(--border-subtle)" }}>
+                      <img src={img.src} alt={img.name} className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── BIO CATEGORIES ──────────────────────────────────── */}
+        {["cells", "dna", "organelles", "micro"].includes(view) && (() => {
+          const cat = BIO_CATEGORIES.find(c => c.id === view)!;
+          const items = search ? cat.items.filter(i => i.label.toLowerCase().includes(search.toLowerCase())) : cat.items;
+          return (
+            <ItemGrid items={items} onAdd={item => placeAt(item.type, item.props)} />
           );
-        })}
+        })()}
       </div>
     </aside>
   );

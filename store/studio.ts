@@ -8,9 +8,18 @@ import { persist, createJSONStorage } from "zustand/middleware";
 // ============================================================
 export type Tool = "select" | "pan" | "ellipse" | "rect" | "text" | "arrow";
 
+export type ShapeType = "ellipse" | "rect" | "text" | "arrow" | "image"
+  | "triangle" | "diamond" | "star" | "hexagon" | "pentagon" | "line";
+
+export interface SlideSize {
+  width: number;
+  height: number;
+  label: string;
+}
+
 export interface StudioShape {
   id: string;
-  type: "ellipse" | "rect" | "text" | "arrow" | "image";
+  type: ShapeType;
   x: number;
   y: number;
   width: number;
@@ -23,6 +32,11 @@ export interface StudioShape {
   // Text specific
   text?: string;
   fontSize?: number;
+  fontWeight?: string;       // "400", "600", "700", "800"
+  fontStyle?: string;        // "normal" | "italic"
+  textDecoration?: string;   // "none" | "underline"
+  fontFamily?: string;       // e.g. "monospace"
+  textAlign?: string;        // "left" | "center" | "right"
   // Arrow specific
   points?: number[];
   // Image specific
@@ -75,6 +89,19 @@ interface StudioStore {
   // Project
   setProjectName: (name: string) => void;
   clearCanvas: () => void;
+
+  // Canvas background
+  canvasBackground: string;
+  setCanvasBackground: (color: string) => void;
+
+  // Slide size / ratio
+  slideSize: SlideSize;
+  setSlideSize: (size: SlideSize) => void;
+
+  // Upload history (session only — not persisted)
+  uploadHistory: { id: string; src: string; name: string }[];
+  addToUploadHistory: (img: { src: string; name: string }) => void;
+  clearUploadHistory: () => void;
 }
 
 // ============================================================
@@ -98,6 +125,9 @@ export const useStudioStore = create<StudioStore>()(
       historyIndex: 0,
       projectName: "Untitled Project",
       projectFolderId: null,
+      canvasBackground: "#ffffff",
+      slideSize: { width: 1280, height: 720, label: "16:9" },
+      uploadHistory: [],
 
       // ── Shape CRUD ──────────────────────────────────────────
       addShape: (shape) => {
@@ -203,6 +233,16 @@ export const useStudioStore = create<StudioStore>()(
         get().pushHistory();
         set({ shapes: [], selectedShapeId: null });
       },
+
+      // ── Canvas background ───────────────────────────────────
+      setCanvasBackground: (color) => set({ canvasBackground: color }),
+
+      // ── Slide size / ratio ─────────────────────────────────
+      setSlideSize: (size) => set({ slideSize: size }),
+
+      // ── Upload history (session only) ─────────────────────────
+      addToUploadHistory: (img) => set((s) => ({ uploadHistory: [{ id: crypto.randomUUID(), ...img }, ...s.uploadHistory.slice(0, 19)] })),
+      clearUploadHistory: () => set({ uploadHistory: [] }),
     }),
     {
       name: "bioartlab-studio-v1",
@@ -211,6 +251,8 @@ export const useStudioStore = create<StudioStore>()(
         shapes: s.shapes,
         projectName: s.projectName,
         projectFolderId: s.projectFolderId,
+        canvasBackground: s.canvasBackground,
+        slideSize: s.slideSize,
       }),
     }
   )
