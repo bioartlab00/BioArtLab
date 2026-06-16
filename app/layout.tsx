@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, BioRhyme, JetBrains_Mono } from "next/font/google";
 import { GlobalCanvas } from "@/components/canvas/GlobalCanvas";
 import { Navbar } from "@/components/ui/Navbar";
+import { ConditionalShell } from "@/components/ui/ConditionalShell";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -78,9 +79,13 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <Navbar />
+        <ConditionalShell>
+          <Navbar />
+        </ConditionalShell>
         {children}
-        <GlobalCanvas />
+        <ConditionalShell>
+          <GlobalCanvas />
+        </ConditionalShell>
       </body>
     </html>
   );

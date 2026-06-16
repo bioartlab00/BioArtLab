@@ -53,20 +53,20 @@ Complete the workspace so users can organize everything before we build what the
 ## Sprint 2: Figure Builder Studio (Days 2–4)
 The heart of the product. This is the most complex piece — must be done right.
 
-### ⬜ 2A — Studio Shell Layout
+### ✅ 2A — Studio Shell Layout
 **Route:** `app/(studio)/studio/page.tsx` (currently empty dir)
 - Full-screen layout with NO global navbar or sidebar
 - Three-column layout: Left Asset Panel | Canvas | Right Properties Panel
 - Top toolbar bar with tool buttons
 - `"use client"` page with studio-specific layout
 
-### ⬜ 2B — Studio Zustand Store
+### ✅ 2B — Studio Zustand Store
 **File:** `store/studio.ts`
 - `shapes[]`, `selectedShapeId`, `tool` (select/pan/draw)
 - `history[]` for undo/redo stack
 - `stageConfig` (zoom, pan offset)
 
-### ⬜ 2C — Top Toolbar
+### ✅ 2C — Top Toolbar
 **File:** `components/studio/StudioToolbar.tsx`
 - Tool selection: Select, Pan, Draw
 - Zoom in/out controls + current zoom %
@@ -74,12 +74,12 @@ The heart of the product. This is the most complex piece — must be done right.
 - Export button (PNG / SVG) — client-side
 - Save button (saves to Zustand projects store, goes into selected folder)
 
-### ⬜ 2D — Left Asset Library Panel
+### ✅ 2D — Left Asset Library Panel
 **File:** `components/studio/AssetLibrary.tsx`
 - Categories: Cells, DNA, Organelles, Text
 - Clicking an asset adds it to the canvas
 
-### ⬜ 2E — Konva.js Canvas
+### ✅ 2E — Konva.js Canvas
 **File:** `components/studio/StudioCanvas.tsx`
 - Integrate `react-konva`
 - Render shapes from `studio` store onto Stage/Layer
@@ -87,7 +87,7 @@ The heart of the product. This is the most complex piece — must be done right.
 - Click to select (sets `selectedShapeId` in store)
 - Support: Ellipse (cell), Rectangle, Text, Image (SVG shape), Arrow
 
-### ⬜ 2F — Right Properties Panel
+### ✅ 2F — Right Properties Panel
 **File:** `components/studio/PropertiesPanel.tsx`
 - Shows when a shape is selected
 - Controls: Fill Color, Stroke Color, Stroke Width, Opacity
