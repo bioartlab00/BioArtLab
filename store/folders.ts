@@ -55,31 +55,10 @@ function toSlug(name: string): string {
 // Seed Data
 // ============================================================
 const SEED_FOLDERS: Folder[] = [
-  { id: "f1", name: "Bio Practical 2024",   slug: "bio-practical-2024",   createdAt: new Date().toISOString(), isPinned: true, parentId: null },
-  { id: "f2", name: "Genetics Unit",         slug: "genetics-unit",         createdAt: new Date().toISOString(), parentId: null },
-  { id: "f3", name: "Exam Prep – June",      slug: "exam-prep-june",        createdAt: new Date().toISOString(), parentId: null },
-  { id: "f4", name: "Ecology Field Study",   slug: "ecology-field-study",   createdAt: new Date().toISOString(), parentId: null },
+  { id: "f1", name: "Demo Workspace", slug: "demo-workspace", createdAt: new Date().toISOString(), isPinned: true, parentId: null },
 ];
 
-const SEED_PROJECTS: Project[] = [
-  // Bio Practical 2024
-  { id: "p1", title: "Osmosis in Potato Cells – Lab Diagram",     category: "Cell Biology",  lastEdited: "2 hours ago",  thumbnail: "#E8F5E9", accent: "#4CAF50", folderId: "f1" },
-  { id: "p2", title: "Photosynthesis Rate Apparatus Setup",        category: "Botany",        lastEdited: "Yesterday",    thumbnail: "#E8F0FE", accent: "#4A6CF7", folderId: "f1" },
-
-  // Genetics Unit
-  { id: "p3", title: "Meiosis vs Mitosis – Annotated Diagram",    category: "Genetics",      lastEdited: "3 days ago",   thumbnail: "#FCE4EC", accent: "#E91E63", folderId: "f2" },
-  { id: "p4", title: "Mendelian Punnett Square Chart",             category: "Genetics",      lastEdited: "Last week",    thumbnail: "#F3E5F5", accent: "#9C27B0", folderId: "f2" },
-
-  // Exam Prep
-  { id: "p5", title: "Krebs Cycle – Full Pathway Map",             category: "Biochemistry",  lastEdited: "4 days ago",   thumbnail: "#FFF8E1", accent: "#FFC107", folderId: "f3" },
-  { id: "p6", title: "Cell Membrane Transport Summary",            category: "Cell Biology",  lastEdited: "5 days ago",   thumbnail: "#E3F2FD", accent: "#2196F3", folderId: "f3" },
-
-  // Ecology
-  { id: "p7", title: "Food Web – Grassland Ecosystem",             category: "Ecology",       lastEdited: "2 weeks ago",  thumbnail: "#E8F5E9", accent: "#2E7D32", folderId: "f4" },
-
-  // Unfiled
-  { id: "p8", title: "Prokaryote vs Eukaryote – Quick Sketch",    category: "Cell Biology",  lastEdited: "3 weeks ago",  thumbnail: "#E8EAF6", accent: "#3F51B5", folderId: null },
-];
+const SEED_PROJECTS: Project[] = [];
 
 // ============================================================
 // Zustand Store
@@ -155,7 +134,7 @@ export const useFolderStore = create<FolderStore>()(
       },
     }),
     {
-      name: "bioartlab-folders-v1",
+      name: "bioartlab-folders-v2",
       storage: createJSONStorage(() => localStorage),
     }
   )

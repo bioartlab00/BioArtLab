@@ -51,84 +51,51 @@ const CATEGORY_EMOJI: Record<string, string> = {
 // ─── Seed notes ───────────────────────────────────────────────
 const SEED: UserNote[] = [
   {
-    id: "seed-1",
-    title: "Osmosis Lab – Observations & Analysis",
+    id: "demo-note-1",
+    title: "Mitochondrial Function & Cellular Respiration",
     category: "cell-biology",
-    tags: ["osmosis", "practical", "potato-cells"],
+    tags: ["mitochondria", "respiration", "ATP", "krebs-cycle"],
     coverEmoji: "🔬",
-    published: false,
+    published: true,
     folderId: "f1",
-    createdAt: new Date(Date.now() - 2 * 3600000).toISOString(),
-    updatedAt: new Date(Date.now() - 3600000).toISOString(),
-    wordCount: 189,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    wordCount: 150,
     content: JSON.stringify({
       type: "doc",
       content: [
-        { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Osmosis Lab – Observations" }] },
-        { type: "paragraph", content: [{ type: "text", text: "Objective: Investigate the effect of different sucrose concentrations on potato cell mass." }] },
-        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Method" }] },
-        { type: "bulletList", content: [
-          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Cut potato cylinders to 3cm, record initial mass" }] }] },
-          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Submerge in 0%, 0.2M, 0.4M, 0.6M, 0.8M, 1.0M sucrose for 24h" }] }] },
-          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Blot dry, record final mass, calculate % change" }] }] },
-        ]},
-        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Key Conclusion" }] },
-        { type: "paragraph", content: [{ type: "text", text: "Water potential of potato ≈ −0.48 MPa. Cells gain mass in hypotonic solutions and lose mass in hypertonic solutions due to osmosis." }] },
+        { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mitochondrial Function" }] },
+        { type: "paragraph", content: [{ type: "text", text: "The mitochondria are double-membrane-bound organelles found in most eukaryotic organisms. They generate most of the cell's supply of adenosine triphosphate (ATP), used as a source of chemical energy." }] },
+        {
+          type: "callout",
+          attrs: { label: "KEY INSIGHT" },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Mitochondria have their own independent genome that shows substantial similarity to bacterial genomes, supporting the endosymbiotic theory." }] }]
+        },
+        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Stages of Respiration" }] },
+        {
+          type: "bulletList",
+          content: [
+            { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Glycolysis (in cytoplasm)" }] }] },
+            { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Krebs Cycle / Citric Acid Cycle (in matrix)" }] }] },
+            { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Electron Transport Chain (on inner membrane)" }] }] },
+          ]
+        },
+        {
+          type: "keyTerms",
+          attrs: {
+            terms: [
+              { term: "ATP", definition: "Adenosine triphosphate, the primary energy currency of the cell." },
+              { term: "Cristae", definition: "Folds of the inner mitochondrial membrane that increase surface area." }
+            ]
+          }
+        },
+        {
+          type: "summary",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "In summary, mitochondria are the powerhouses of the cell, orchestrating cellular respiration through a highly organized membrane structure." }] }]
+        }
       ],
     }),
-  },
-  {
-    id: "seed-2",
-    title: "DNA Replication – Exam Notes",
-    category: "genetics",
-    tags: ["DNA", "replication", "exam", "helicase"],
-    coverEmoji: "🧬",
-    published: false,
-    folderId: "f2",
-    createdAt: new Date(Date.now() - 3 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 86400000).toISOString(),
-    wordCount: 120,
-    content: JSON.stringify({
-      type: "doc",
-      content: [
-        { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "DNA Replication – Quick Notes" }] },
-        { type: "paragraph", content: [{ type: "text", text: "Semi-conservative: each daughter cell gets one original strand + one new strand." }] },
-        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Key Enzymes" }] },
-        { type: "bulletList", content: [
-          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Helicase — unwinds double helix at replication fork" }] }] },
-          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Primase — synthesises RNA primer (5′→3′)" }] }] },
-          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "DNA Pol III — extends strand 5′→3′ adding dNTPs" }] }] },
-          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "DNA Pol I — replaces RNA primer with DNA" }] }] },
-          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Ligase — joins Okazaki fragments on lagging strand" }] }] },
-        ]},
-      ],
-    }),
-  },
-  {
-    id: "seed-3",
-    title: "Krebs Cycle – Summary Sheet",
-    category: "biochemistry",
-    tags: ["krebs-cycle", "aerobic", "ATP", "exam"],
-    coverEmoji: "⚗️",
-    published: false,
-    folderId: "f3",
-    createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-    wordCount: 98,
-    content: JSON.stringify({
-      type: "doc",
-      content: [
-        { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Krebs Cycle – Exam Summary" }] },
-        { type: "paragraph", content: [{ type: "text", text: "Occurs in mitochondrial matrix. Per turn of cycle (per acetyl-CoA):" }] },
-        { type: "bulletList", content: [
-          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "3 NADH, 1 FADH₂, 1 ATP (substrate-level phosphorylation)" }] }] },
-          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "2 CO₂ released" }] }] },
-          { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Starts with oxaloacetate (4C) + acetyl-CoA (2C) → citrate (6C)" }] }] },
-        ]},
-        { type: "paragraph", content: [{ type: "text", text: "2 turns per glucose (2 pyruvate → 2 acetyl-CoA via pyruvate decarboxylation)." }] },
-      ],
-    }),
-  },
+  }
 ];
 
 // ─── Store ───────────────────────────────────────────────────
@@ -173,7 +140,7 @@ export const useNotesStore = create<NotesStore>()(
       getNote: (id) => get().notes.find(n => n.id === id),
     }),
     {
-      name: "bioartlab-notes-v1",
+      name: "bioartlab-notes-v2",
       partialize: (s) => ({ notes: s.notes }),
     }
   )
