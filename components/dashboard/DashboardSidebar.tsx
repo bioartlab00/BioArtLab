@@ -19,7 +19,7 @@ import {
   Microscope
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
-import { useFolderStore } from "@/store/folders";
+import { useFolderStore, Folder } from "@/store/folders";
 import { CreateFolderModal } from "@/components/dashboard/CreateFolderModal";
 
 interface DashboardSidebarProps {
@@ -60,6 +60,92 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
     user?.user_metadata?.name ||
     user?.email?.split("@")[0] ||
     "Scientist";
+
+  // Organize folders into a tree
+  const rootFolders = folders.filter((f) => !f.parentId);
+
+  // Custom Delete Function
+  const handleDeleteFolder = (folder: Folder) => {
+    const confirmName = window.prompt(`Are you sure you want to delete "${folder.name}" and ALL its subfolders, canvases, and notes?\n\nType the folder name to confirm:`);
+    if (confirmName === folder.name) {
+      deleteFolder(folder.id);
+    } else if (confirmName !== null) {
+      window.alert("Folder name did not match. Deletion cancelled.");
+    }
+  };
+
+  // Recursive FolderItem component
+  const FolderItem = ({ folder, level = 0 }: { folder: Folder, level?: number }) => {
+    const href = `/dashboard/folders/${folder.slug}`;
+    const isActive = pathname === href;
+    const children = folders.filter((f) => f.parentId === folder.id);
+
+    return (
+      <div key={folder.id}>
+        <div
+          className="group relative flex items-center gap-3 py-2 rounded-xl text-sm font-medium transition-colors hover:bg-[var(--bg-sunken)]"
+          style={{
+            paddingLeft: `${12 + level * 16}px`,
+            paddingRight: '12px',
+            color: isActive ? "var(--green-800)" : "var(--text-secondary)",
+            background: isActive ? "var(--green-50)" : "transparent",
+          }}
+          onMouseEnter={() => setHoveredFolder(folder.id)}
+          onMouseLeave={() => setHoveredFolder(null)}
+        >
+          <Link href={href} className="flex items-center gap-3 flex-1 min-w-0">
+            <FolderOpen
+              size={16}
+              className="flex-shrink-0 transition-colors group-hover:text-[var(--green-600)]"
+              style={{ color: isActive ? "var(--green-600)" : "var(--text-muted)" }}
+            />
+            <span className="flex-1 truncate">{folder.name}</span>
+          </Link>
+
+          {hoveredFolder === folder.id && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="flex items-center gap-0.5"
+            >
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const newName = window.prompt("Rename folder:", folder.name);
+                  if (newName && newName.trim()) {
+                    useFolderStore.getState().renameFolder(folder.id, newName.trim());
+                  }
+                }}
+                className="p-1 rounded transition-colors hover:bg-[var(--border-subtle)]"
+                style={{ color: "var(--text-muted)" }}
+                title="Rename"
+              >
+                <Pencil size={12} />
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDeleteFolder(folder);
+                }}
+                className="p-1 rounded transition-colors hover:bg-red-100 hover:text-red-500"
+                style={{ color: "var(--text-muted)" }}
+                title="Delete"
+              >
+                <Trash2 size={12} />
+              </button>
+            </motion.div>
+          )}
+        </div>
+        
+        {/* Render children recursively */}
+        {children.length > 0 && (
+          <div className="flex flex-col">
+            {children.map(child => <FolderItem key={child.id} folder={child} level={level + 1} />)}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <>
@@ -153,67 +239,7 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
               </span>
             </button>
           ) : (
-            folders.map((folder) => {
-              const href = `/dashboard/folders/${folder.slug}`;
-              const isActive = pathname === href;
-              return (
-                <div
-                  key={folder.id}
-                  className="group relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors hover:bg-[var(--bg-sunken)]"
-                  style={{
-                    color: isActive ? "var(--green-800)" : "var(--text-secondary)",
-                    background: isActive ? "var(--green-50)" : "transparent",
-                  }}
-                  onMouseEnter={() => setHoveredFolder(folder.id)}
-                  onMouseLeave={() => setHoveredFolder(null)}
-                >
-                  <Link href={href} className="flex items-center gap-3 flex-1 min-w-0">
-                    <FolderOpen
-                      size={16}
-                      className="flex-shrink-0 transition-colors group-hover:text-[var(--green-600)]"
-                      style={{ color: isActive ? "var(--green-600)" : "var(--text-muted)" }}
-                    />
-                    <span className="flex-1 truncate">{folder.name}</span>
-                  </Link>
-
-                  {hoveredFolder === folder.id && (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="flex items-center gap-0.5"
-                    >
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const newName = window.prompt("Rename folder:", folder.name);
-                          if (newName && newName.trim()) {
-                            useFolderStore.getState().renameFolder(folder.id, newName.trim());
-                          }
-                        }}
-                        className="p-1 rounded transition-colors hover:bg-[var(--border-subtle)]"
-                        style={{ color: "var(--text-muted)" }}
-                        title="Rename"
-                      >
-                        <Pencil size={12} />
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (window.confirm(`Delete "${folder.name}"? Projects inside will be unassigned.`)) {
-                            deleteFolder(folder.id);
-                          }
-                        }}
-                        className="p-1 rounded transition-colors hover:bg-red-100 hover:text-red-500"
-                        style={{ color: "var(--text-muted)" }}
-                        title="Delete"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </motion.div>
-                  )}
-                </div>
-              );
-            })
+            rootFolders.map((folder) => <FolderItem key={folder.id} folder={folder} />)
           )}
         </div>
 

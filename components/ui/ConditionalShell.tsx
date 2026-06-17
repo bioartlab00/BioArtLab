@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 
 // Routes where Navbar + GlobalCanvas should be hidden
-const HIDDEN_ROUTES = ["/studio"];
+const HIDDEN_ROUTES = ["/studio", "/notes/create"];
 
 export function ConditionalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

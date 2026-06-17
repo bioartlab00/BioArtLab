@@ -358,7 +358,11 @@ export function DashboardClient({ user }: DashboardClientProps) {
   const [search, setSearch] = useState("");
 
   const q = search.toLowerCase();
-  const filteredFolders  = q ? folders.filter(f  => f.name.toLowerCase().includes(q))  : folders;
+  
+  // Only show root folders on the main dashboard, unless actively searching
+  const baseFolders = q ? folders : folders.filter(f => !f.parentId);
+  const filteredFolders  = baseFolders.filter(f  => f.name.toLowerCase().includes(q));
+  
   // Sort pinned folders to the front
   filteredFolders.sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
 

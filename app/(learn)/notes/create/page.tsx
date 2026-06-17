@@ -10,6 +10,7 @@ import {
   Globe, Lock,
 } from "lucide-react";
 import { useNotesStore, ALL_NOTE_CATEGORIES, countWords } from "@/store/notes";
+import { useFolderStore } from "@/store/folders";
 import dynamic from "next/dynamic";
 
 // Dynamically import editor to avoid SSR issues with TipTap
@@ -75,6 +76,10 @@ export default function CreateNotePage() {
   const existing = existingId ? getNote(existingId) : null;
   const noteIdRef = useRef<string | null>(existingId);
 
+  const { folders } = useFolderStore();
+  const folder = existing?.folderId ? folders.find(f => f.id === existing.folderId) : null;
+  const backUrl = folder ? `/dashboard/folders/${folder.slug}` : "/notes";
+
   const [title, setTitle]     = useState(existing?.title ?? "Untitled Note");
   const [content, setContent] = useState(existing?.content ?? "");
   const [category, setCategory] = useState(existing?.category ?? "general");
@@ -137,104 +142,111 @@ export default function CreateNotePage() {
     <div className="flex flex-col h-screen overflow-hidden" style={{ background: "var(--bg-base)" }}>
 
       {/* ── Top bar ─────────────────────────────────────────── */}
-      <div className="flex items-center gap-3 px-4 py-2.5 border-b flex-shrink-0"
-        style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+      <div className="flex items-center justify-between px-4 py-3 flex-shrink-0">
+        
+        {/* Left side actions */}
+        <div className="flex items-center gap-2">
+          <Link href={backUrl} className="flex items-center justify-center w-8 h-8 rounded-lg transition-all hover:bg-[var(--bg-sunken)]"
+            style={{ color: "var(--text-secondary)", cursor: "pointer" }}>
+            <ArrowLeft size={18} />
+          </Link>
+          <div className="flex items-center gap-2 text-[10px] ml-2" style={{ color: "var(--text-muted)" }}>
+            {saving ? (
+              <><div className="w-3 h-3 border-2 rounded-full animate-spin" style={{ borderColor: "var(--green-400)", borderTopColor: "transparent" }} /> Saving…</>
+            ) : savedAt ? (
+              <><Clock size={11} /> Saved {savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</>
+            ) : null}
+          </div>
+        </div>
 
-        <Link href="/notes" className="flex items-center justify-center w-8 h-8 rounded-lg transition-all hover:bg-[var(--bg-sunken)]"
-          style={{ color: "var(--text-secondary)" }}>
-          <ArrowLeft size={16} />
-        </Link>
+        {/* Right side actions */}
+        <div className="flex items-center gap-3">
+          {/* Category picker */}
+          <div className="relative">
+            <button onClick={() => setShowCatMenu(v => !v)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:bg-[var(--bg-sunken)]"
+              style={{ color: "var(--text-secondary)", cursor: "pointer" }}>
+              {catMeta.emoji} {catMeta.label} <ChevronDown size={12} />
+            </button>
+            {showCatMenu && (
+              <div className="absolute top-10 right-0 rounded-2xl border shadow-xl z-50 py-1.5 overflow-y-auto"
+                style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", width: 200, maxHeight: 320 }}>
+                {ALL_NOTE_CATEGORIES.map(c => (
+                  <button key={c.value} onClick={() => { setCategory(c.value); setShowCatMenu(false); }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-[var(--bg-sunken)] transition-colors text-left"
+                    style={{ background: category === c.value ? "var(--green-50)" : "transparent", cursor: "pointer" }}>
+                    <span>{c.emoji}</span>
+                    <span className="text-xs font-medium" style={{ color: "var(--text-primary)" }}>{c.label}</span>
+                    {category === c.value && <Check size={11} style={{ color: "var(--green-600)", marginLeft: "auto" }} />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
-        {/* Emoji + Title */}
-        <div className="flex items-center gap-2 flex-1 min-w-0">
-          <span className="text-xl select-none">{catMeta.emoji}</span>
-          <input
+          {/* Publish toggle */}
+          <button onClick={togglePublish}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+            title={published ? "Published — click to make private" : "Private — click to publish"}
+            style={published
+              ? { background: "#E8F5E9", color: "#2E7D32", cursor: "pointer" }
+              : { background: "var(--bg-sunken)", color: "var(--text-muted)", cursor: "pointer" }
+            }>
+            {published ? <><Globe size={12} /> Published</> : <><Lock size={12} /> Private</>}
+          </button>
+
+          {/* Open in new tab (Studio link) */}
+          <Link href="/studio" target="_blank"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:bg-[var(--bg-sunken)]"
+            title="Open Figure Studio"
+            style={{ color: "var(--text-secondary)", cursor: "pointer" }}>
+            <ImageIcon size={13} /> Studio
+          </Link>
+
+          {/* Delete */}
+          <button onClick={handleDelete}
+            className="flex items-center justify-center w-8 h-8 rounded-lg transition-all hover:bg-red-50 hover:text-red-500"
+            style={{ color: "var(--text-muted)", cursor: "pointer" }} title="Delete note">
+            <Trash2 size={15} />
+          </button>
+        </div>
+      </div>
+
+      {/* ── Editor Area ─────────────────────────── */}
+      <NoteEditor
+        content={content}
+        onChange={handleContentChange}
+      >
+        {/* Note Header Info (Icon & Title) */}
+        <div className="group relative">
+          <div className="text-5xl mb-2 select-none opacity-80 hover:opacity-100 transition-opacity cursor-pointer">
+            {catMeta.emoji}
+          </div>
+          <textarea
             value={title}
-            onChange={e => setTitle(e.target.value)}
-            placeholder="Note title…"
-            className="flex-1 text-base font-bold bg-transparent outline-none min-w-0 truncate"
-            style={{ color: "var(--text-primary)" }}
+            onChange={e => {
+              setTitle(e.target.value);
+              e.target.style.height = 'inherit';
+              e.target.style.height = `${e.target.scrollHeight}px`;
+            }}
+            placeholder="Untitled Note"
+            className="w-full text-4xl font-extrabold bg-transparent outline-none resize-none overflow-hidden"
+            style={{ color: "var(--text-primary)", lineHeight: 1.2, '--tw-placeholder-color': 'var(--text-muted)' } as any}
+            rows={1}
           />
         </div>
 
-        {/* Category picker */}
-        <div className="relative">
-          <button onClick={() => setShowCatMenu(v => !v)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all hover:bg-[var(--bg-sunken)]"
-            style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}>
-            {catMeta.emoji} {catMeta.label} <ChevronDown size={12} />
-          </button>
-          {showCatMenu && (
-            <div className="absolute top-10 right-0 rounded-2xl border shadow-xl z-50 py-1.5 overflow-y-auto"
-              style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", width: 200, maxHeight: 320 }}>
-              {ALL_NOTE_CATEGORIES.map(c => (
-                <button key={c.value} onClick={() => { setCategory(c.value); setShowCatMenu(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-[var(--bg-sunken)] transition-colors text-left"
-                  style={{ background: category === c.value ? "var(--green-50)" : "transparent" }}>
-                  <span>{c.emoji}</span>
-                  <span className="text-xs font-medium" style={{ color: "var(--text-primary)" }}>{c.label}</span>
-                  {category === c.value && <Check size={11} style={{ color: "var(--green-600)", marginLeft: "auto" }} />}
-                </button>
-              ))}
-            </div>
+        {/* Tag Bar inside the document */}
+        <div className="flex items-center gap-2">
+          <Hash size={14} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
+          <TagInput tags={tags} onChange={setTags} />
+          {wordCount > 0 && (
+            <span className="text-xs ml-2 opacity-50" style={{ color: "var(--text-muted)" }}>
+              {wordCount} words
+            </span>
           )}
         </div>
-
-        {/* Save status */}
-        <div className="flex items-center gap-1 text-[10px]" style={{ color: "var(--text-muted)" }}>
-          {saving ? (
-            <><div className="w-3 h-3 border-2 rounded-full animate-spin" style={{ borderColor: "var(--green-400)", borderTopColor: "transparent" }} /> Saving…</>
-          ) : savedAt ? (
-            <><Clock size={11} /> Saved {savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</>
-          ) : null}
-        </div>
-
-        {/* Publish toggle */}
-        <button onClick={togglePublish}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all"
-          title={published ? "Published — click to make private" : "Private — click to publish"}
-          style={published
-            ? { background: "#E8F5E9", borderColor: "#4CAF50", color: "#2E7D32" }
-            : { background: "var(--bg-sunken)", borderColor: "var(--border-subtle)", color: "var(--text-muted)" }
-          }>
-          {published ? <><Globe size={12} /> Published</> : <><Lock size={12} /> Private</>}
-        </button>
-
-        {/* Open in new tab (Studio link) */}
-        <Link href="/studio" target="_blank"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all hover:bg-[var(--bg-sunken)]"
-          title="Open Figure Studio"
-          style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}>
-          <ImageIcon size={13} /> Studio
-        </Link>
-
-        {/* Delete */}
-        <button onClick={handleDelete}
-          className="flex items-center justify-center w-8 h-8 rounded-lg transition-all hover:bg-red-50 hover:text-red-500"
-          style={{ color: "var(--text-muted)" }} title="Delete note">
-          <Trash2 size={15} />
-        </button>
-      </div>
-
-      {/* ── Tag bar ─────────────────────────────────────────── */}
-      <div className="px-4 py-2 border-b flex items-center gap-2 flex-shrink-0"
-        style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
-        <Hash size={12} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
-        <TagInput tags={tags} onChange={setTags} />
-        {wordCount > 0 && (
-          <span className="text-[10px] flex-shrink-0 ml-2" style={{ color: "var(--text-muted)" }}>
-            {wordCount} words
-          </span>
-        )}
-      </div>
-
-      {/* ── Editor ──────────────────────────────────────────── */}
-      <div className="flex-1 overflow-hidden flex flex-col">
-        <NoteEditor
-          content={content}
-          onChange={handleContentChange}
-        />
-      </div>
+      </NoteEditor>
     </div>
   );
 }

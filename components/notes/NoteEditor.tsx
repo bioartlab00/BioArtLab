@@ -16,12 +16,18 @@ import {
   Bold, Italic, Underline, Strikethrough, Code, Link2,
   List, ListOrdered, Minus, Undo2, Redo2,
   AlignLeft, AlignCenter, AlignRight,
-  Heading1, Heading2, Heading3,
   Highlighter, Image as ImageIcon, Subscript as SubIcon, Superscript as SupIcon,
-  Pilcrow,
+  Sparkles, BookOpen, Tag, ChevronDown
 } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import "./editor.css";
+
+// Import custom extensions
+import { CalloutExtension } from "./extensions/CalloutBlock";
+import { SummaryExtension } from "./extensions/SummaryBlock";
+import { KeyTermsExtension } from "./extensions/KeyTermsBlock";
+import { DiagramExtension } from "./extensions/DiagramBlock";
+import { DiagramPickerModal } from "./DiagramPickerModal";
 
 // ─────────────────────────────────────────────────────────────
 // Image compression (same as canvas)
@@ -49,6 +55,80 @@ async function compressForEditor(file: File): Promise<string> {
 }
 
 // ─────────────────────────────────────────────────────────────
+// Heading Dropdown Selector
+// ─────────────────────────────────────────────────────────────
+function HeadingDropdown({ editor }: { editor: any }) {
+  const [open, setOpen] = useState(false);
+  
+  const currentHeading = (() => {
+    if (editor.isActive("heading", { level: 1 })) return "Heading 1";
+    if (editor.isActive("heading", { level: 2 })) return "Heading 2";
+    if (editor.isActive("heading", { level: 3 })) return "Heading 3";
+    if (editor.isActive("heading", { level: 4 })) return "Heading 4";
+    if (editor.isActive("heading", { level: 5 })) return "Heading 5";
+    if (editor.isActive("heading", { level: 6 })) return "Heading 6";
+    return "Normal text";
+  })();
+
+  const setHeading = (level: number | null) => {
+    if (level === null) {
+      editor.chain().focus().setParagraph().run();
+    } else {
+      editor.chain().focus().toggleHeading({ level }).run();
+    }
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-semibold hover:bg-[var(--bg-sunken)] transition-all border"
+        style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)", background: "var(--bg-surface)", cursor: "pointer" }}
+      >
+        <span>{currentHeading}</span>
+        <ChevronDown size={11} className="opacity-60" />
+      </button>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div
+            className="absolute top-8 left-0 rounded-xl border shadow-xl z-50 py-1 overflow-hidden"
+            style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", width: 140 }}
+          >
+            {[
+              { label: "Normal text", value: null },
+              { label: "Heading 1", value: 1 },
+              { label: "Heading 2", value: 2 },
+              { label: "Heading 3", value: 3 },
+              { label: "Heading 4", value: 4 },
+              { label: "Heading 5", value: 5 },
+              { label: "Heading 6", value: 6 },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => setHeading(item.value as any)}
+                className="w-full text-left px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-sunken)] transition-colors"
+                style={{
+                  color: currentHeading === item.label ? "var(--green-800)" : "var(--text-primary)",
+                  background: currentHeading === item.label ? "var(--green-50)" : "transparent",
+                  cursor: "pointer",
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
 // Toolbar button
 // ─────────────────────────────────────────────────────────────
 function TB({
@@ -62,10 +142,11 @@ function TB({
       onMouseDown={e => { e.preventDefault(); onClick(); }}
       disabled={disabled}
       title={title}
-      className="flex items-center justify-center w-7 h-7 rounded-md text-xs transition-all disabled:opacity-30"
+      className="flex items-center justify-center h-7 px-2 rounded-md text-xs font-semibold transition-all disabled:opacity-30 gap-1.5"
       style={{
         background: active ? "var(--green-100)" : "transparent",
         color: active ? "var(--green-800)" : "var(--text-secondary)",
+        cursor: disabled ? "not-allowed" : "pointer",
       }}
     >
       {children}
@@ -84,15 +165,16 @@ interface NoteEditorProps {
   content: string;
   onChange: (json: string, wordCount: number) => void;
   editable?: boolean;
+  children?: React.ReactNode;
 }
 
-export function NoteEditor({ content, onChange, editable = true }: NoteEditorProps) {
-  const fileRef = useRef<HTMLInputElement>(null);
+export function NoteEditor({ content, onChange, editable = true, children }: NoteEditorProps) {
+  const [isDiagramModalOpen, setIsDiagramModalOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
+      StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] } }),
       UnderlineExt,
       Subscript,
       Superscript,
@@ -103,6 +185,10 @@ export function NoteEditor({ content, onChange, editable = true }: NoteEditorPro
       Placeholder.configure({ placeholder: "Start writing your research note…" }),
       Link.configure({ openOnClick: false, autolink: true }),
       ImageExt.configure({ inline: false, allowBase64: true }),
+      CalloutExtension,
+      SummaryExtension,
+      KeyTermsExtension,
+      DiagramExtension,
     ],
     content: (() => {
       try { return JSON.parse(content); } catch { return content || "<p></p>"; }
@@ -116,58 +202,47 @@ export function NoteEditor({ content, onChange, editable = true }: NoteEditorPro
     },
   });
 
-  const insertImage = useCallback(async (file: File) => {
-    if (!editor) return;
-    setUploading(true);
-    try {
-      const src = await compressForEditor(file);
-      editor.chain().focus().setImage({ src }).run();
-    } finally { setUploading(false); }
-  }, [editor]);
-
   if (!editor) return null;
 
+  const isMarkActive = (name: string) => {
+    return (
+      editor.isActive(name) ||
+      !!(editor.state.storedMarks &&
+        editor.state.storedMarks.some((m: any) => m.type.name === name))
+    );
+  };
+
   const can = {
-    bold:      editor.isActive("bold"),
-    italic:    editor.isActive("italic"),
-    underline: editor.isActive("underline"),
-    strike:    editor.isActive("strike"),
-    code:      editor.isActive("code"),
-    h1:        editor.isActive("heading", { level: 1 }),
-    h2:        editor.isActive("heading", { level: 2 }),
-    h3:        editor.isActive("heading", { level: 3 }),
+    bold:      isMarkActive("bold"),
+    italic:    isMarkActive("italic"),
+    underline: isMarkActive("underline"),
+    strike:    isMarkActive("strike"),
+    code:      isMarkActive("code"),
     para:      editor.isActive("paragraph"),
     ul:        editor.isActive("bulletList"),
     ol:        editor.isActive("orderedList"),
     left:      editor.isActive({ textAlign: "left" }),
     center:    editor.isActive({ textAlign: "center" }),
     right:     editor.isActive({ textAlign: "right" }),
-    hl:        editor.isActive("highlight"),
-    sub:       editor.isActive("subscript"),
-    sup:       editor.isActive("superscript"),
+    hl:        isMarkActive("highlight"),
+    sub:       isMarkActive("subscript"),
+    sup:       isMarkActive("superscript"),
     link:      editor.isActive("link"),
+    callout:   editor.isActive("callout"),
+    summary:   editor.isActive("summary"),
+    keyTerms:  editor.isActive("keyTerms"),
+    diagram:   editor.isActive("diagramBlock"),
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-0">
+    <div className="flex flex-col flex-grow min-h-0 overflow-hidden w-full h-full">
       {editable && (
         <div
-          className="flex flex-wrap items-center gap-0.5 px-4 py-2 border-b sticky top-0 z-10"
+          className="flex flex-wrap items-center gap-0.5 px-4 py-2 border-b flex-shrink-0 sticky top-0 z-10"
           style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
         >
-          {/* Paragraph styles */}
-          <TB onClick={() => editor.chain().focus().setParagraph().run()} active={can.para} title="Paragraph">
-            <Pilcrow size={13} />
-          </TB>
-          <TB onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} active={can.h1} title="Heading 1">
-            <Heading1 size={13} />
-          </TB>
-          <TB onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} active={can.h2} title="Heading 2">
-            <Heading2 size={13} />
-          </TB>
-          <TB onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} active={can.h3} title="Heading 3">
-            <Heading3 size={13} />
-          </TB>
+          {/* Text Style Dropdown */}
+          <HeadingDropdown editor={editor} />
 
           <Sep />
 
@@ -240,12 +315,45 @@ export function NoteEditor({ content, onChange, editable = true }: NoteEditorPro
             <Link2 size={13} />
           </TB>
 
-          {/* Image upload */}
-          <TB onClick={() => fileRef.current?.click()} active={false} title="Insert image" disabled={uploading}>
-            <ImageIcon size={13} />
+          <Sep />
+
+          {/* Scientific Blocks */}
+          <TB
+            onClick={() => editor.chain().focus().insertContent({ type: "callout" }).run()}
+            active={can.callout}
+            title="💡 Key Insight"
+          >
+            <Sparkles size={13} />
+            <span>Insight</span>
           </TB>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden"
-            onChange={async e => { const f = e.target.files?.[0]; if (f) await insertImage(f); e.target.value = ""; }} />
+
+          <TB
+            onClick={() => editor.chain().focus().insertContent({ type: "summary" }).run()}
+            active={can.summary}
+            title="📖 Summary"
+          >
+            <BookOpen size={13} />
+            <span>Summary</span>
+          </TB>
+
+          <TB
+            onClick={() => editor.chain().focus().insertContent({ type: "keyTerms", attrs: { terms: [{ term: "", definition: "" }] } }).run()}
+            active={can.keyTerms}
+            title="🏷️ Key Terms"
+          >
+            <Tag size={13} />
+            <span>Terms</span>
+          </TB>
+
+          <TB
+            onClick={() => setIsDiagramModalOpen(true)}
+            active={can.diagram}
+            title="🖼️ Insert Diagram"
+            disabled={uploading}
+          >
+            <ImageIcon size={13} />
+            <span>Diagram</span>
+          </TB>
 
           <Sep />
 
@@ -266,10 +374,45 @@ export function NoteEditor({ content, onChange, editable = true }: NoteEditorPro
         </div>
       )}
 
-      {/* Editor area */}
-      <div className="flex-1 overflow-y-auto">
-        <EditorContent editor={editor} className="note-editor-content" />
+      {/* Editor area - Main Scroll Container */}
+      <div className="flex-1 overflow-y-auto flex justify-center w-full bg-base">
+        <div className="w-full max-w-[800px] px-8 pt-6 pb-16 flex flex-col gap-4">
+          {children}
+          <div className="note-editor-content">
+            <EditorContent editor={editor} />
+          </div>
+        </div>
       </div>
+
+      {/* Diagram Picker Modal */}
+      <DiagramPickerModal
+        isOpen={isDiagramModalOpen}
+        onClose={() => setIsDiagramModalOpen(false)}
+        onSelectCanvas={(params) => {
+          editor.chain().focus().insertContent({
+            type: "diagramBlock",
+            attrs: {
+              type: "canvas",
+              ...params,
+            },
+          }).run();
+        }}
+        onSelectImage={async (file) => {
+          setUploading(true);
+          try {
+            const src = await compressForEditor(file);
+            editor.chain().focus().insertContent({
+              type: "diagramBlock",
+              attrs: {
+                type: "upload",
+                src,
+              },
+            }).run();
+          } finally {
+            setUploading(false);
+          }
+        }}
+      />
     </div>
   );
 }

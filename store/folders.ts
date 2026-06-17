@@ -22,6 +22,7 @@ export interface Folder {
   slug: string;
   createdAt: string;
   isPinned?: boolean;
+  parentId?: string | null;
 }
 
 interface FolderStore {
@@ -29,10 +30,11 @@ interface FolderStore {
   projects: Project[];
 
   // Folder actions
-  addFolder: (name: string) => void;
+  addFolder: (name: string, parentId?: string | null) => Folder;
   deleteFolder: (id: string) => void;
   renameFolder: (id: string, newName: string) => void;
   toggleFolderPin: (id: string) => void;
+  moveFolderToFolder: (folderId: string, targetFolderId: string | null) => void;
 
   // Project actions
   moveProjectToFolder: (projectId: string, folderId: string | null) => void;
@@ -53,10 +55,10 @@ function toSlug(name: string): string {
 // Seed Data
 // ============================================================
 const SEED_FOLDERS: Folder[] = [
-  { id: "f1", name: "Bio Practical 2024",   slug: "bio-practical-2024",   createdAt: new Date().toISOString(), isPinned: true },
-  { id: "f2", name: "Genetics Unit",         slug: "genetics-unit",         createdAt: new Date().toISOString() },
-  { id: "f3", name: "Exam Prep – June",      slug: "exam-prep-june",        createdAt: new Date().toISOString() },
-  { id: "f4", name: "Ecology Field Study",   slug: "ecology-field-study",   createdAt: new Date().toISOString() },
+  { id: "f1", name: "Bio Practical 2024",   slug: "bio-practical-2024",   createdAt: new Date().toISOString(), isPinned: true, parentId: null },
+  { id: "f2", name: "Genetics Unit",         slug: "genetics-unit",         createdAt: new Date().toISOString(), parentId: null },
+  { id: "f3", name: "Exam Prep – June",      slug: "exam-prep-june",        createdAt: new Date().toISOString(), parentId: null },
+  { id: "f4", name: "Ecology Field Study",   slug: "ecology-field-study",   createdAt: new Date().toISOString(), parentId: null },
 ];
 
 const SEED_PROJECTS: Project[] = [
@@ -88,25 +90,34 @@ export const useFolderStore = create<FolderStore>()(
       folders: SEED_FOLDERS,
       projects: SEED_PROJECTS,
 
-      addFolder: (name: string) => {
+      addFolder: (name: string, parentId: string | null = null) => {
         const slug = toSlug(name);
         const folder: Folder = {
           id: crypto.randomUUID(),
           name,
           slug,
           createdAt: new Date().toISOString(),
+          parentId,
         };
         set((s) => ({ folders: [...s.folders, folder] }));
+        return folder;
       },
 
       deleteFolder: (id: string) => {
-        set((s) => ({
-          folders: s.folders.filter((f) => f.id !== id),
-          // Unassign projects from deleted folder
-          projects: s.projects.map((p) =>
-            p.folderId === id ? { ...p, folderId: null } : p
-          ),
-        }));
+        set((s) => {
+          // Find all descendant folder IDs recursively
+          const getDescendants = (folderId: string): string[] => {
+            const children = s.folders.filter(f => f.parentId === folderId).map(f => f.id);
+            return [...children, ...children.flatMap(childId => getDescendants(childId))];
+          };
+          const idsToDelete = [id, ...getDescendants(id)];
+
+          return {
+            folders: s.folders.filter((f) => !idsToDelete.includes(f.id)),
+            // Also delete all projects within these folders
+            projects: s.projects.filter((p) => !(p.folderId && idsToDelete.includes(p.folderId))),
+          };
+        });
       },
 
       renameFolder: (id: string, name: string) => {
@@ -121,6 +132,12 @@ export const useFolderStore = create<FolderStore>()(
       toggleFolderPin: (id: string) => {
         set((state) => ({
           folders: state.folders.map((f) => f.id === id ? { ...f, isPinned: !f.isPinned } : f)
+        }));
+      },
+
+      moveFolderToFolder: (folderId: string, targetFolderId: string | null) => {
+        set((s) => ({
+          folders: s.folders.map((f) => f.id === folderId ? { ...f, parentId: targetFolderId } : f)
         }));
       },
 

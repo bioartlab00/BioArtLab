@@ -1,3 +1,4 @@
+import { ConditionalShell } from "@/components/ui/ConditionalShell";
 import { Footer } from "@/components/ui/Footer";
 
 export default function LearnLayout({
@@ -8,7 +9,9 @@ export default function LearnLayout({
   return (
     <>
       {children}
-      <Footer />
+      <ConditionalShell>
+        <Footer />
+      </ConditionalShell>
     </>
   );
 }

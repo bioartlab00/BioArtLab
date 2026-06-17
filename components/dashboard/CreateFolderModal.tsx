@@ -9,9 +9,10 @@ import { useRouter } from "next/navigation";
 interface CreateFolderModalProps {
   isOpen: boolean;
   onClose: () => void;
+  parentId?: string | null;
 }
 
-export function CreateFolderModal({ isOpen, onClose }: CreateFolderModalProps) {
+export function CreateFolderModal({ isOpen, onClose, parentId = null }: CreateFolderModalProps) {
   const [name, setName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const addFolder = useFolderStore((s) => s.addFolder);
@@ -29,7 +30,7 @@ export function CreateFolderModal({ isOpen, onClose }: CreateFolderModalProps) {
 
     // Small delay for UX polish
     await new Promise((r) => setTimeout(r, 300));
-    const folder = addFolder(name.trim());
+    const folder = addFolder(name.trim(), parentId);
     setIsLoading(false);
     setName("");
     onClose();
