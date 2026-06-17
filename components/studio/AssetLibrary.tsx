@@ -267,10 +267,10 @@ export function AssetLibrary() {
               .filter(p => !search || p.label.toLowerCase().includes(search.toLowerCase()))
               .map(preset => (
                 <button key={preset.id}
-                  onClick={() => placeAt("text", {
-                    fill: "transparent", stroke: "#1C1A17", strokeWidth: 0,
-                    ...preset.shapeProps,
-                  })}
+                  onClick={() => placeAt("text", Object.assign(
+                    { fill: "transparent", strokeWidth: 0, stroke: "#1C1A17" },
+                    preset.shapeProps,
+                  ))}
                   className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border transition-all hover:border-[var(--green-400)] hover:bg-[var(--green-50)] active:scale-[0.98] text-left"
                   style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
                   <span style={{ ...preset.previewStyle as any, color: preset.previewStyle.color ?? "var(--text-primary)" }}>

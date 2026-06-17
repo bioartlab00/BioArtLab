@@ -8,7 +8,6 @@ import { useState } from "react";
 import {
   LayoutDashboard,
   FolderOpen,
-  Clock,
   BookOpen,
   Plus,
   LogOut,
@@ -16,7 +15,8 @@ import {
   User as UserIcon,
   Home,
   Pencil,
-  Trash2
+  Trash2,
+  Microscope
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { useFolderStore } from "@/store/folders";
@@ -36,8 +36,8 @@ interface DashboardSidebarProps {
 const NAV_ITEMS = [
   { label: "Home", href: "/", icon: Home, exact: true },
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard, exact: true },
-  { label: "Activity Feed", href: "/dashboard/activity", icon: Clock },
-  { label: "Saved Notes", href: "/dashboard/notes", icon: BookOpen },
+  { label: "Notes Library", href: "/notes", icon: BookOpen },
+  { label: "Careers & Jobs", href: "/jobs", icon: Microscope },
 ];
 
 export function DashboardSidebar({ user }: DashboardSidebarProps) {
@@ -45,6 +45,7 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
   const supabase = createClient();
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
   const [hoveredFolder, setHoveredFolder] = useState<string | null>(null);
+  const [imgError, setImgError] = useState(false);
 
   const folders = useFolderStore((s) => s.folders);
   const deleteFolder = useFolderStore((s) => s.deleteFolder);
@@ -72,22 +73,10 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
         style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
       >
         {/* Brand & Logo */}
-        <div className="p-6 pb-2">
-          <Link href="/" className="flex items-center group w-full mb-8">
-            <Image
-              src="/Logo/logo-lit.png"
-              alt="BioArtLab Logo"
-              width={140}
-              height={32}
-              className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-light"
-            />
-            <Image
-              src="/Logo/logo-drk.png"
-              alt="BioArtLab Logo"
-              width={140}
-              height={32}
-              className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-dark"
-            />
+        <div className="p-6 pb-2 flex flex-col items-center">
+          <Link href="/" className="flex items-center group w-full mb-8 justify-center">
+            <Image src="/Logo/logo-lit.png" alt="BioArtLab Logo" width={140} height={32} className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-light" />
+            <Image src="/Logo/logo-drk.png" alt="BioArtLab Logo" width={140} height={32} className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-dark" />
           </Link>
 
           {/* New Project CTA */}
@@ -97,13 +86,13 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
             style={{ background: "var(--green-800)", color: "#FFFFFF" }}
           >
             <Plus size={16} />
-            New Project
+            <span className="whitespace-nowrap">New Project</span>
           </Link>
         </div>
 
         {/* Navigation */}
         <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-1 hide-scrollbar">
-          <p className="text-[10px] font-bold uppercase tracking-widest px-2 mb-2" style={{ color: "var(--text-muted)" }}>
+          <p className="text-[10px] font-bold uppercase tracking-widest px-2 mb-2 whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
             Workspace
           </p>
 
@@ -122,9 +111,9 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
                 <item.icon
                   size={18}
                   style={{ color: isActive ? "var(--green-600)" : "var(--text-muted)" }}
-                  className="transition-colors group-hover:text-[var(--green-600)]"
+                  className="transition-colors group-hover:text-[var(--green-600)] flex-shrink-0"
                 />
-                <span className="flex-1">{item.label}</span>
+                <span className="flex-1 whitespace-nowrap">{item.label}</span>
                 {isActive && (
                   <motion.div
                     layoutId="sidebar-active"
@@ -138,8 +127,8 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
           })}
 
           {/* Folders Section */}
-          <div className="flex items-center justify-between px-2 mt-6 mb-2">
-            <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
+          <div className="flex items-center justify-between mt-6 mb-2 px-2">
+            <p className="text-[10px] font-bold uppercase tracking-widest whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
               Folders
             </p>
             <button
@@ -231,35 +220,43 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
         {/* User Footer */}
         <div className="p-4 border-t" style={{ borderColor: "var(--border-subtle)", background: "var(--bg-sunken)" }}>
           <div className="flex items-center gap-3 mb-4 px-2">
-            <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden" style={{ background: "var(--border-subtle)" }}>
-              {user?.user_metadata?.avatar_url ? (
-                <img src={user.user_metadata.avatar_url} alt="Avatar" className="w-full h-full rounded-full object-cover" />
+            <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden bg-gray-100" style={{ background: "var(--border-subtle)" }} title={displayName}>
+              {user?.user_metadata?.avatar_url && !imgError ? (
+                <img 
+                  src={user.user_metadata.avatar_url} 
+                  alt="Avatar" 
+                  className="w-full h-full rounded-full object-cover" 
+                  onError={() => setImgError(true)}
+                />
               ) : (
-                <UserIcon size={16} style={{ color: "var(--text-secondary)" }} />
+                <span className="text-xs font-bold text-gray-500 uppercase">
+                  {displayName.charAt(0)}
+                </span>
               )}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold truncate" style={{ color: "var(--text-primary)" }}>{displayName}</p>
-              <p className="text-xs truncate" style={{ color: "var(--text-muted)" }}>{user?.email}</p>
+              <p className="text-[10px] truncate" style={{ color: "var(--text-muted)" }}>{user?.email}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => {}}
-              className="flex-1 flex items-center justify-center py-2 rounded-lg text-xs font-semibold border transition-colors hover:bg-[var(--bg-surface)]"
+            <Link
+              href="/dashboard/settings"
+              className="flex-1 w-full flex items-center justify-center py-2 rounded-lg text-xs font-semibold border transition-colors hover:bg-[var(--bg-surface)]"
               style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}
-              title="Settings (Sprint 5)"
+              title="Settings"
             >
               <Settings size={14} />
-            </button>
+            </Link>
             <button
               onClick={handleLogout}
-              className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold border transition-colors hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+              className="flex-1 w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold border transition-colors hover:bg-red-50 hover:text-red-600 hover:border-red-200"
               style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}
+              title="Sign Out"
             >
               <LogOut size={14} />
-              Sign Out
+              <span>Sign Out</span>
             </button>
           </div>
         </div>

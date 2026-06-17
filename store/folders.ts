@@ -21,6 +21,7 @@ export interface Folder {
   name: string;
   slug: string;
   createdAt: string;
+  isPinned?: boolean;
 }
 
 interface FolderStore {
@@ -28,9 +29,10 @@ interface FolderStore {
   projects: Project[];
 
   // Folder actions
-  addFolder: (name: string) => Folder;
+  addFolder: (name: string) => void;
   deleteFolder: (id: string) => void;
-  renameFolder: (id: string, name: string) => void;
+  renameFolder: (id: string, newName: string) => void;
+  toggleFolderPin: (id: string) => void;
 
   // Project actions
   moveProjectToFolder: (projectId: string, folderId: string | null) => void;
@@ -51,18 +53,30 @@ function toSlug(name: string): string {
 // Seed Data
 // ============================================================
 const SEED_FOLDERS: Folder[] = [
-  { id: "f1", name: "Cell Biology", slug: "cell-biology", createdAt: new Date().toISOString() },
-  { id: "f2", name: "Genetics Assignments", slug: "genetics", createdAt: new Date().toISOString() },
-  { id: "f3", name: "Research Papers", slug: "research", createdAt: new Date().toISOString() },
+  { id: "f1", name: "Bio Practical 2024",   slug: "bio-practical-2024",   createdAt: new Date().toISOString(), isPinned: true },
+  { id: "f2", name: "Genetics Unit",         slug: "genetics-unit",         createdAt: new Date().toISOString() },
+  { id: "f3", name: "Exam Prep – June",      slug: "exam-prep-june",        createdAt: new Date().toISOString() },
+  { id: "f4", name: "Ecology Field Study",   slug: "ecology-field-study",   createdAt: new Date().toISOString() },
 ];
 
 const SEED_PROJECTS: Project[] = [
-  { id: "p1", title: "Cell Membrane Transport Mechanisms", category: "Cell Biology", lastEdited: "2 hours ago", thumbnail: "#E8F5E9", accent: "#4CAF50", folderId: "f1" },
-  { id: "p2", title: "DNA Replication Fork Overview", category: "Genetics", lastEdited: "Yesterday", thumbnail: "#FCE4EC", accent: "#E91E63", folderId: "f2" },
-  { id: "p3", title: "Krebs Cycle Interactive Diagram", category: "Biochemistry", lastEdited: "3 days ago", thumbnail: "#FFF8E1", accent: "#FFC107", folderId: null },
-  { id: "p4", title: "Mitochondrial Structure", category: "Cell Biology", lastEdited: "Last week", thumbnail: "#E3F2FD", accent: "#2196F3", folderId: "f1" },
-  { id: "p5", title: "Meiosis vs Mitosis Diagram", category: "Genetics", lastEdited: "2 weeks ago", thumbnail: "#F3E5F5", accent: "#9C27B0", folderId: "f2" },
-  { id: "p6", title: "Prokaryote vs Eukaryote", category: "Cell Biology", lastEdited: "3 weeks ago", thumbnail: "#E8EAF6", accent: "#3F51B5", folderId: "f3" },
+  // Bio Practical 2024
+  { id: "p1", title: "Osmosis in Potato Cells – Lab Diagram",     category: "Cell Biology",  lastEdited: "2 hours ago",  thumbnail: "#E8F5E9", accent: "#4CAF50", folderId: "f1" },
+  { id: "p2", title: "Photosynthesis Rate Apparatus Setup",        category: "Botany",        lastEdited: "Yesterday",    thumbnail: "#E8F0FE", accent: "#4A6CF7", folderId: "f1" },
+
+  // Genetics Unit
+  { id: "p3", title: "Meiosis vs Mitosis – Annotated Diagram",    category: "Genetics",      lastEdited: "3 days ago",   thumbnail: "#FCE4EC", accent: "#E91E63", folderId: "f2" },
+  { id: "p4", title: "Mendelian Punnett Square Chart",             category: "Genetics",      lastEdited: "Last week",    thumbnail: "#F3E5F5", accent: "#9C27B0", folderId: "f2" },
+
+  // Exam Prep
+  { id: "p5", title: "Krebs Cycle – Full Pathway Map",             category: "Biochemistry",  lastEdited: "4 days ago",   thumbnail: "#FFF8E1", accent: "#FFC107", folderId: "f3" },
+  { id: "p6", title: "Cell Membrane Transport Summary",            category: "Cell Biology",  lastEdited: "5 days ago",   thumbnail: "#E3F2FD", accent: "#2196F3", folderId: "f3" },
+
+  // Ecology
+  { id: "p7", title: "Food Web – Grassland Ecosystem",             category: "Ecology",       lastEdited: "2 weeks ago",  thumbnail: "#E8F5E9", accent: "#2E7D32", folderId: "f4" },
+
+  // Unfiled
+  { id: "p8", title: "Prokaryote vs Eukaryote – Quick Sketch",    category: "Cell Biology",  lastEdited: "3 weeks ago",  thumbnail: "#E8EAF6", accent: "#3F51B5", folderId: null },
 ];
 
 // ============================================================
@@ -83,7 +97,6 @@ export const useFolderStore = create<FolderStore>()(
           createdAt: new Date().toISOString(),
         };
         set((s) => ({ folders: [...s.folders, folder] }));
-        return folder;
       },
 
       deleteFolder: (id: string) => {
@@ -102,6 +115,12 @@ export const useFolderStore = create<FolderStore>()(
           folders: s.folders.map((f) =>
             f.id === id ? { ...f, name, slug } : f
           ),
+        }));
+      },
+
+      toggleFolderPin: (id: string) => {
+        set((state) => ({
+          folders: state.folders.map((f) => f.id === id ? { ...f, isPinned: !f.isPinned } : f)
         }));
       },
 

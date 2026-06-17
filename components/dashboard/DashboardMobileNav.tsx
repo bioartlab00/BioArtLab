@@ -17,7 +17,8 @@ import {
   Home,
   Plus,
   PenTool,
-  ChevronRight
+  ChevronRight,
+  Microscope
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { useCanvasStore } from "@/store/canvas";
@@ -38,7 +39,8 @@ interface DashboardMobileNavProps {
 const NAV_ITEMS = [
   { label: "Home", href: "/", icon: Home, exact: true },
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard, exact: true },
-  { label: "Notes", href: "/dashboard/notes", icon: BookOpen },
+  { label: "Notes", href: "/notes", icon: BookOpen },
+  { label: "Jobs", href: "/jobs", icon: Microscope },
 ];
 
 export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
@@ -46,6 +48,7 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
   const supabase = createClient();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   const folders = useFolderStore((s) => s.folders);
 
@@ -179,17 +182,7 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
                   New Project
                 </Link>
 
-                {/* Activity Feed Link */}
-                <Link
-                  href="/dashboard/activity"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="flex items-center gap-3 px-4 py-3 rounded-xl font-medium border transition-colors active:bg-gray-50"
-                  style={{ color: "var(--text-primary)", borderColor: "var(--border-subtle)" }}
-                >
-                  <Clock size={18} style={{ color: "var(--green-600)" }} />
-                  Activity Feed
-                  <ChevronRight size={16} className="ml-auto" style={{ color: "var(--text-muted)" }} />
-                </Link>
+
 
                 {/* Folders Section */}
                 <div>
@@ -250,17 +243,20 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
               >
                 <div className="flex items-center gap-3 mb-4 px-1">
                   <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"
+                    className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden bg-gray-100"
                     style={{ background: "var(--border-subtle)" }}
                   >
-                    {user?.user_metadata?.avatar_url ? (
+                    {user?.user_metadata?.avatar_url && !imgError ? (
                       <img
                         src={user.user_metadata.avatar_url}
                         alt="Avatar"
                         className="w-full h-full rounded-full object-cover"
+                        onError={() => setImgError(true)}
                       />
                     ) : (
-                      <UserIcon size={20} style={{ color: "var(--text-secondary)" }} />
+                      <span className="text-sm font-bold text-gray-500 uppercase">
+                        {displayName.charAt(0)}
+                      </span>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -274,7 +270,7 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button
+                  <Link href="/dashboard/settings"
                     className="flex-1 flex items-center justify-center py-2.5 rounded-xl text-sm font-semibold border transition-colors"
                     style={{
                       color: "var(--text-secondary)",
@@ -283,7 +279,7 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
                     }}
                   >
                     <Settings size={16} />
-                  </button>
+                  </Link>
                   <button
                     onClick={handleLogout}
                     className="flex-[2] flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border text-red-600 border-red-200 transition-colors active:bg-red-50"

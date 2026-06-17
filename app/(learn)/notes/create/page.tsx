@@ -1,0 +1,240 @@
+"use client";
+
+import { useEffect, useRef, useState, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import {
+  ArrowLeft, Save, Trash2, Tag, ChevronDown,
+  Check, Clock, Hash, Image as ImageIcon, ExternalLink,
+  Globe, Lock,
+} from "lucide-react";
+import { useNotesStore, ALL_NOTE_CATEGORIES, countWords } from "@/store/notes";
+import dynamic from "next/dynamic";
+
+// Dynamically import editor to avoid SSR issues with TipTap
+const NoteEditor = dynamic(
+  () => import("@/components/notes/NoteEditor").then(m => ({ default: m.NoteEditor })),
+  { ssr: false, loading: () => (
+    <div className="flex-1 flex items-center justify-center">
+      <div className="flex flex-col items-center gap-3">
+        <div className="w-8 h-8 border-2 rounded-full animate-spin" style={{ borderColor: "var(--green-400)", borderTopColor: "transparent" }} />
+        <p className="text-sm" style={{ color: "var(--text-muted)" }}>Loading editor…</p>
+      </div>
+    </div>
+  )}
+);
+
+// ─────────────────────────────────────────────────────────────
+// Tag input
+// ─────────────────────────────────────────────────────────────
+function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) => void }) {
+  const [input, setInput] = useState("");
+  const addTag = (raw: string) => {
+    const t = raw.trim().toLowerCase().replace(/\s+/g, "-");
+    if (t && !tags.includes(t)) onChange([...tags, t]);
+    setInput("");
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border min-h-9"
+      style={{ background: "var(--bg-sunken)", borderColor: "var(--border-subtle)" }}>
+      {tags.map(t => (
+        <span key={t}
+          className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full"
+          style={{ background: "var(--green-100)", color: "var(--green-800)" }}>
+          #{t}
+          <button onClick={() => onChange(tags.filter(x => x !== t))} className="hover:opacity-70">×</button>
+        </span>
+      ))}
+      <input
+        value={input}
+        onChange={e => setInput(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTag(input); }
+          if (e.key === "Backspace" && !input && tags.length) onChange(tags.slice(0, -1));
+        }}
+        placeholder={tags.length === 0 ? "Add tags…" : ""}
+        className="bg-transparent text-xs outline-none flex-1 min-w-[60px]"
+        style={{ color: "var(--text-primary)" }}
+      />
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Page
+// ─────────────────────────────────────────────────────────────
+export default function CreateNotePage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const existingId = searchParams.get("id");
+
+  const { createNote, updateNote, deleteNote, getNote } = useNotesStore();
+
+  // Load existing note or init state
+  const existing = existingId ? getNote(existingId) : null;
+  const noteIdRef = useRef<string | null>(existingId);
+
+  const [title, setTitle]     = useState(existing?.title ?? "Untitled Note");
+  const [content, setContent] = useState(existing?.content ?? "");
+  const [category, setCategory] = useState(existing?.category ?? "general");
+  const [tags, setTags]       = useState<string[]>(existing?.tags ?? []);
+  const [wordCount, setWordCount] = useState(existing?.wordCount ?? 0);
+  const [published, setPublished] = useState(existing?.published ?? false);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [saving, setSaving]   = useState(false);
+  const [showCatMenu, setShowCatMenu] = useState(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>(null);
+
+  const catMeta = ALL_NOTE_CATEGORIES.find(c => c.value === category) ?? ALL_NOTE_CATEGORIES[0];
+
+  // Auto-save on content change
+  const handleContentChange = useCallback((json: string, wc: number) => {
+    setContent(json);
+    setWordCount(wc);
+    setSaving(true);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      save(json, wc);
+    }, 1200);
+  }, []);
+
+  const save = useCallback((c = content, wc = wordCount) => {
+    const patch = { title, content: c, category: category as any, tags, wordCount: wc, published };
+    if (noteIdRef.current) {
+      updateNote(noteIdRef.current, patch);
+    } else {
+      const id = createNote(patch);
+      noteIdRef.current = id;
+      // Update URL without reload
+      window.history.replaceState({}, "", `/notes/create?id=${id}`);
+    }
+    setSavedAt(new Date());
+    setSaving(false);
+  }, [title, content, category, tags, wordCount, createNote, updateNote]);
+
+  // Save on title/category/tags/published change (debounced)
+  useEffect(() => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => { if (noteIdRef.current || title !== "Untitled Note") save(); }, 800);
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
+  }, [title, category, tags, published]);
+
+  const togglePublish = () => {
+    const next = !published;
+    setPublished(next);
+    if (noteIdRef.current) updateNote(noteIdRef.current, { published: next });
+  };
+
+  const handleDelete = () => {
+    if (!noteIdRef.current) { router.push("/notes"); return; }
+    if (!confirm("Delete this note? This cannot be undone.")) return;
+    deleteNote(noteIdRef.current);
+    router.push("/notes");
+  };
+
+  return (
+    <div className="flex flex-col h-screen overflow-hidden" style={{ background: "var(--bg-base)" }}>
+
+      {/* ── Top bar ─────────────────────────────────────────── */}
+      <div className="flex items-center gap-3 px-4 py-2.5 border-b flex-shrink-0"
+        style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+
+        <Link href="/notes" className="flex items-center justify-center w-8 h-8 rounded-lg transition-all hover:bg-[var(--bg-sunken)]"
+          style={{ color: "var(--text-secondary)" }}>
+          <ArrowLeft size={16} />
+        </Link>
+
+        {/* Emoji + Title */}
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <span className="text-xl select-none">{catMeta.emoji}</span>
+          <input
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            placeholder="Note title…"
+            className="flex-1 text-base font-bold bg-transparent outline-none min-w-0 truncate"
+            style={{ color: "var(--text-primary)" }}
+          />
+        </div>
+
+        {/* Category picker */}
+        <div className="relative">
+          <button onClick={() => setShowCatMenu(v => !v)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all hover:bg-[var(--bg-sunken)]"
+            style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}>
+            {catMeta.emoji} {catMeta.label} <ChevronDown size={12} />
+          </button>
+          {showCatMenu && (
+            <div className="absolute top-10 right-0 rounded-2xl border shadow-xl z-50 py-1.5 overflow-y-auto"
+              style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", width: 200, maxHeight: 320 }}>
+              {ALL_NOTE_CATEGORIES.map(c => (
+                <button key={c.value} onClick={() => { setCategory(c.value); setShowCatMenu(false); }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-[var(--bg-sunken)] transition-colors text-left"
+                  style={{ background: category === c.value ? "var(--green-50)" : "transparent" }}>
+                  <span>{c.emoji}</span>
+                  <span className="text-xs font-medium" style={{ color: "var(--text-primary)" }}>{c.label}</span>
+                  {category === c.value && <Check size={11} style={{ color: "var(--green-600)", marginLeft: "auto" }} />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Save status */}
+        <div className="flex items-center gap-1 text-[10px]" style={{ color: "var(--text-muted)" }}>
+          {saving ? (
+            <><div className="w-3 h-3 border-2 rounded-full animate-spin" style={{ borderColor: "var(--green-400)", borderTopColor: "transparent" }} /> Saving…</>
+          ) : savedAt ? (
+            <><Clock size={11} /> Saved {savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</>
+          ) : null}
+        </div>
+
+        {/* Publish toggle */}
+        <button onClick={togglePublish}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all"
+          title={published ? "Published — click to make private" : "Private — click to publish"}
+          style={published
+            ? { background: "#E8F5E9", borderColor: "#4CAF50", color: "#2E7D32" }
+            : { background: "var(--bg-sunken)", borderColor: "var(--border-subtle)", color: "var(--text-muted)" }
+          }>
+          {published ? <><Globe size={12} /> Published</> : <><Lock size={12} /> Private</>}
+        </button>
+
+        {/* Open in new tab (Studio link) */}
+        <Link href="/studio" target="_blank"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all hover:bg-[var(--bg-sunken)]"
+          title="Open Figure Studio"
+          style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}>
+          <ImageIcon size={13} /> Studio
+        </Link>
+
+        {/* Delete */}
+        <button onClick={handleDelete}
+          className="flex items-center justify-center w-8 h-8 rounded-lg transition-all hover:bg-red-50 hover:text-red-500"
+          style={{ color: "var(--text-muted)" }} title="Delete note">
+          <Trash2 size={15} />
+        </button>
+      </div>
+
+      {/* ── Tag bar ─────────────────────────────────────────── */}
+      <div className="px-4 py-2 border-b flex items-center gap-2 flex-shrink-0"
+        style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+        <Hash size={12} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
+        <TagInput tags={tags} onChange={setTags} />
+        {wordCount > 0 && (
+          <span className="text-[10px] flex-shrink-0 ml-2" style={{ color: "var(--text-muted)" }}>
+            {wordCount} words
+          </span>
+        )}
+      </div>
+
+      {/* ── Editor ──────────────────────────────────────────── */}
+      <div className="flex-1 overflow-hidden flex flex-col">
+        <NoteEditor
+          content={content}
+          onChange={handleContentChange}
+        />
+      </div>
+    </div>
+  );
+}
