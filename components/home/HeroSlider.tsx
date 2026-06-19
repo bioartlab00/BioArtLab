@@ -16,23 +16,25 @@ const stagger = {
 };
 
 const Polaroid = ({ src, label, Icon, className, rotate, delay }: any) => (
-  <motion.div
-    initial={{ opacity: 0, scale: 0.8, y: 20 }}
-    animate={{ opacity: 1, scale: 1, y: 0 }}
-    transition={{ delay, duration: 0.8, ease: "easeOut", type: "spring" }}
-    className={`hidden lg:flex absolute bg-white p-3 pb-8 shadow-2xl rounded-sm border border-gray-200 flex-col items-center z-20 ${className}`}
-    style={{ transform: `rotate(${rotate}deg)` }}
-  >
-    <div className="relative w-32 h-32 mb-3 bg-gray-50 border border-gray-100 overflow-hidden rounded-sm">
-      <Image src={src} alt={label} fill sizes="(max-width: 768px) 30vw, 15vw" className="object-contain p-2" />
-    </div>
-    <div className="flex items-center gap-1.5">
-      {Icon && <Icon size={14} className="text-green-600" />}
-      <p className="text-xs font-extrabold text-gray-800 tracking-tight">
-        {label}
-      </p>
-    </div>
-  </motion.div>
+  <div className={`absolute z-20 animate-float ${className}`}>
+    <motion.div
+      initial={{ opacity: 0, scale: 0.8, y: 20 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ delay, duration: 0.8, ease: "easeOut", type: "spring" }}
+      className="flex bg-white p-2 md:p-3 pb-6 md:pb-8 shadow-2xl rounded-sm border border-gray-200 flex-col items-center"
+      style={{ transform: `rotate(${rotate}deg)` }}
+    >
+      <div className="relative w-24 h-24 md:w-32 md:h-32 mb-2 md:mb-3 bg-gray-50 border border-gray-100 overflow-hidden rounded-sm">
+        <Image src={src} alt={label} fill sizes="(max-width: 768px) 30vw, 15vw" className="object-contain p-2" />
+      </div>
+      <div className="flex items-center gap-1.5">
+        {Icon && <Icon size={14} className="text-green-600 hidden md:block" />}
+        <p className="text-[10px] md:text-xs font-extrabold text-gray-800 tracking-tight">
+          {label}
+        </p>
+      </div>
+    </motion.div>
+  </div>
 );
 
 export function HeroSlider() {
@@ -52,7 +54,7 @@ export function HeroSlider() {
         src="/bento/light_cell.png"
         label="Cell Biology"
         Icon={Microscope}
-        className="top-[15%] left-[10%] rotate-12d"
+        className="top-[10%] left-[-5%] sm:left-[2%] md:left-[5%] rotate-12d opacity-40 md:opacity-100 scale-75 md:scale-100"
         delay={0.2}
         rotate={-12}
       />
@@ -61,7 +63,7 @@ export function HeroSlider() {
         src="/bento/plant_cell.png"
         label="Plant Sciences"
         Icon={Leaf}
-        className="bottom-[15%] left-[5%] rotate-[8deg]"
+        className="bottom-[10%] left-[-5%] sm:left-[2%] md:left-[5%] rotate-[8deg] opacity-40 md:opacity-100 scale-75 md:scale-100"
         delay={0.4}
         rotate={8}
       />
@@ -70,16 +72,16 @@ export function HeroSlider() {
         src="/bento/heart.png"
         label="Biomedical"
         Icon={Heart}
-        className="top-[18%] right-[15%] rotate-[15deg]"
+        className="top-[15%] right-[-5%] sm:right-[2%] md:right-[5%] rotate-[15deg] opacity-40 md:opacity-100 scale-75 md:scale-100"
         delay={0.3}
         rotate={15}
       />
 
       <Polaroid
         src="/bento/diagram.png"
-        label="Phylogenetic Tree"
+        label="Phylogenetics"
         Icon={Network}
-        className="bottom-[20%] right-[5%] rotate-[-8deg]"
+        className="bottom-[15%] right-[-5%] sm:right-[2%] md:right-[5%] rotate-[-8deg] opacity-40 md:opacity-100 scale-75 md:scale-100"
         delay={0.5}
         rotate={-8}
       />
@@ -91,7 +93,7 @@ export function HeroSlider() {
       <div className="relative z-40 w-full flex flex-col items-center justify-center min-h-screen pt-32 pb-20 container-base gap-6">
 
         <motion.div
-          className="w-full max-w-4xl text-center mx-auto flex flex-col items-center"
+          className="w-full max-w-5xl text-center mx-auto flex flex-col items-center"
           variants={stagger}
           initial="hidden"
           animate="show"
@@ -99,26 +101,25 @@ export function HeroSlider() {
           {/* Headline */}
           <motion.h1
             variants={fadeUp}
-            className="font-bold mb-8"
+            className="font-bold mb-16"
             style={{
               color: "var(--text-primary)",
-              fontSize: "clamp(2.5rem, 5vw, 4rem)",
+              fontSize: "clamp(2rem, 4vw, 3rem)",
               lineHeight: 1.1,
               letterSpacing: "-0.02em",
               fontFamily: "var(--font-sans)"
             }}
           >
-            Scientific figures <br className="hidden md:block" />
-            for every <br className="" />
-            <span className="text-[var(--green-800)] font-serif italic font-black text-[110%] tracking-tight">
-              [paper and presentation]
+            Interactive notes & perfect diagrams <br />
+            <span className="text-[var(--green-800)]  font-serif tracking-tighter">
+              for biology students
             </span>
           </motion.h1>
 
           {/* CTA Button */}
           <motion.div
             variants={fadeUp}
-            className="flex justify-center mt-2 mb-10"
+            className="flex justify-center mt-20 mb-20 relative z-50"
           >
             <PlantButton />
           </motion.div>
@@ -126,7 +127,7 @@ export function HeroSlider() {
           {/* Subtitle */}
           <motion.p
             variants={fadeUp}
-            className="text-[var(--text-primary)] font-extrabold text-lg md:text-xl leading-relaxed max-w-2xl text-center"
+            className="text-[var(--text-primary)] font-semibold text-base md:text-lg leading-relaxed max-w-xl text-center opacity-80"
             style={{ fontFamily: "var(--font-sans)" }}
           >
             Turn basic concepts into beautiful, <br className="hidden md:block" />

@@ -49,7 +49,7 @@ export function JobFeedPreview() {
                 <Link
                   href={job.url}
                   className={`group relative block h-full rounded-[20px] border border-[var(--border-subtle)] overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
-                    isHero ? "bg-gradient-to-br from-[var(--bg-surface)] to-[var(--green-50)]" : "bg-[var(--bg-surface)]"
+                    isHero ? "bg-gradient-to-br from-[var(--bg-surface)] to-[var(--green-50)] dark:to-[var(--green-900)]" : "bg-[var(--bg-surface)]"
                   }`}
                 >
                   {/* Hover gradient glow */}
@@ -61,22 +61,22 @@ export function JobFeedPreview() {
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
                           <span className={`text-[10px] md:text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wide ${
-                            isHero ? "text-[var(--green-800)] bg-white/80 backdrop-blur" : "text-[var(--text-secondary)] bg-[var(--bg-panel)]"
+                            isHero ? "text-[var(--green-800)] dark:text-[var(--green-200)] bg-white/80 dark:bg-black/40 backdrop-blur" : "text-[var(--text-secondary)] bg-[var(--bg-panel)]"
                           }`}>
                             {job.category}
                           </span>
                           {job.featured && (
-                            <span className="text-[10px] md:text-xs font-bold text-[#92400E] bg-[var(--amber-100)] px-2.5 py-1 rounded-md uppercase tracking-wide">
+                            <span className="text-[10px] md:text-xs font-bold text-[#92400E] dark:text-[#FBBF24] bg-[var(--amber-100)] dark:bg-[var(--amber-500)]/20 px-2.5 py-1 rounded-md uppercase tracking-wide">
                               Featured
                             </span>
                           )}
                         </div>
-                        <div className="w-8 h-8 rounded-full bg-white/50 backdrop-blur border border-[var(--border-subtle)] flex items-center justify-center group-hover:bg-[var(--green-50)] group-hover:text-[var(--green-800)] group-hover:border-[var(--green-200)] transition-colors">
+                        <div className="w-8 h-8 rounded-full bg-white/50 dark:bg-black/30 backdrop-blur border border-[var(--border-subtle)] flex items-center justify-center group-hover:bg-[var(--green-50)] dark:group-hover:bg-[var(--green-900)] group-hover:text-[var(--green-800)] dark:group-hover:text-[var(--green-200)] group-hover:border-[var(--green-200)] dark:group-hover:border-[var(--green-600)] transition-colors">
                           <ArrowUpRight size={16} />
                         </div>
                       </div>
 
-                      <h3 className={`font-bold text-[var(--text-primary)] group-hover:text-[var(--green-800)] transition-colors ${
+                      <h3 className={`font-bold text-[var(--text-primary)] group-hover:text-[var(--green-800)] dark:group-hover:text-[var(--green-400)] transition-colors ${
                         isHero ? "text-2xl md:text-4xl mb-4 leading-tight" : "text-lg mb-3 leading-snug"
                       }`}>
                         {job.title}

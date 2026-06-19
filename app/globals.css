@@ -599,6 +599,18 @@ ul, ol {
 .delay-400 { animation-delay: 400ms; }
 .delay-500 { animation-delay: 500ms; }
 
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-15px);
+  }
+}
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
 /* ------------------------------------------------------------
    8. SCROLLBAR STYLING — subtle, premium
    ------------------------------------------------------------ */

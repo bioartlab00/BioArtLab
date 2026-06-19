@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HeroSlider } from "@/components/home/HeroSlider";
-import { SocialProofStrip } from "@/components/home/SocialProofStrip";
+import { UseCaseTabs } from "@/components/home/UseCaseTabs";
 import { CategoryGrid } from "@/components/home/CategoryGrid";
 import { JobFeedPreview } from "@/components/home/JobFeedPreview";
 import { FinalCTA } from "@/components/home/FinalCTA";
@@ -87,8 +87,8 @@ export default function HomePage() {
         {/* 1. Hero — dark, full-viewport */}
         <HeroSlider />
 
-        {/* 2. Social Proof Strip — animated stats + trusted-by */}
-        <SocialProofStrip />
+        {/* 2. Use-Case Tabs — Premium SaaS Workflow alternative */}
+        <UseCaseTabs />
 
         {/* 4. Category Grid — 11 biology disciplines */}
         <CategoryGrid />
