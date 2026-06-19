@@ -52,8 +52,8 @@ export function JobFeedPreview() {
                     isHero ? "bg-gradient-to-br from-[var(--bg-surface)] to-[var(--green-50)] dark:to-[var(--green-900)]" : "bg-[var(--bg-surface)]"
                   }`}
                 >
-                  {/* Hover gradient glow */}
-                  <div className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-300 bg-gradient-to-tr from-[var(--green-400)] to-[var(--amber-300)]" />
+                  {/* Premium Hover gradient glow */}
+                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-tr from-transparent via-transparent to-[var(--green-50)] dark:to-[var(--green-900)/40]" />
 
                   <div className={`flex flex-col h-full justify-between z-10 relative ${isHero ? "p-8 md:p-10" : "p-6"}`}>
                     
@@ -71,12 +71,12 @@ export function JobFeedPreview() {
                             </span>
                           )}
                         </div>
-                        <div className="w-8 h-8 rounded-full bg-white/50 dark:bg-black/30 backdrop-blur border border-[var(--border-subtle)] flex items-center justify-center group-hover:bg-[var(--green-50)] dark:group-hover:bg-[var(--green-900)] group-hover:text-[var(--green-800)] dark:group-hover:text-[var(--green-200)] group-hover:border-[var(--green-200)] dark:group-hover:border-[var(--green-600)] transition-colors">
+                        <div className="w-8 h-8 rounded-full bg-white/50 dark:bg-black/30 backdrop-blur border border-[var(--border-subtle)] flex items-center justify-center group-hover:bg-[var(--green-600)] group-hover:text-white group-hover:border-[var(--green-600)] transition-colors shadow-sm">
                           <ArrowUpRight size={16} />
                         </div>
                       </div>
 
-                      <h3 className={`font-bold text-[var(--text-primary)] group-hover:text-[var(--green-800)] dark:group-hover:text-[var(--green-400)] transition-colors ${
+                      <h3 className={`font-bold text-[var(--text-primary)] group-hover:text-[var(--green-600)] dark:group-hover:text-[var(--green-400)] transition-colors ${
                         isHero ? "text-2xl md:text-4xl mb-4 leading-tight" : "text-lg mb-3 leading-snug"
                       }`}>
                         {job.title}

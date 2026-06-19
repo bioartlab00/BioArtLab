@@ -173,8 +173,15 @@ export function SocialWidget() {
         </a>
 
         {/* Floating text */}
-        <p className={styles.text}>
+        <p className={`${styles.text} hidden md:block`}>
           HOVER
+          <br />
+          FOR
+          <br />
+          SOCIAL
+        </p>
+        <p className={`${styles.text} block md:hidden`}>
+          TAP
           <br />
           FOR
           <br />

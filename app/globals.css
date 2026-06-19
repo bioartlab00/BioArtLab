@@ -101,14 +101,14 @@
 .dark {
   /* Dark mode backgrounds — deep green/black */
   --bg-base:       #0A0D0B;
-  --bg-surface:    #111512;
-  --bg-panel:      #181D1A;
+  --bg-surface:    #161A18; /* Lightened for better contrast */
+  --bg-panel:      #1A201D; /* Lightened for better contrast */
   --bg-sunken:     #050605;
   --bg-overlay:    rgba(0, 0, 0, 0.7);
 
   /* Dark mode borders */
-  --border-subtle: #1A221E;
-  --border-muted:  #2D3A33;
+  --border-subtle: #242E29; /* Lightened to make borders visible */
+  --border-muted:  #33423B; /* Lightened to make strong borders visible */
   --border-focus:  #52B788;
 
   /* Dark mode typography */
@@ -598,6 +598,21 @@ ul, ol {
 .delay-300 { animation-delay: 300ms; }
 .delay-400 { animation-delay: 400ms; }
 .delay-500 { animation-delay: 500ms; }
+
+@keyframes jello-vertical {
+  0% { transform: scale3d(1, 1, 1); }
+  30% { transform: scale3d(0.75, 1.25, 1); }
+  40% { transform: scale3d(1.25, 0.75, 1); }
+  50% { transform: scale3d(0.85, 1.15, 1); }
+  65% { transform: scale3d(1.05, 0.95, 1); }
+  75% { transform: scale3d(0.95, 1.05, 1); }
+  100% { transform: scale3d(1, 1, 1); }
+}
+
+.animate-jello-vertical {
+  animation: jello-vertical 0.9s both;
+  transform-origin: left;
+}
 
 @keyframes float {
   0%, 100% {

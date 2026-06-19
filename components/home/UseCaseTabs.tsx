@@ -56,8 +56,10 @@ export function UseCaseTabs() {
                 key={useCase.id}
                 onMouseEnter={() => setActiveTab(useCase.id)}
                 onClick={() => setActiveTab(useCase.id)}
-                className={`relative rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg overflow-hidden transition-all duration-700 ease-[var(--ease-bounce)] cursor-pointer group ${
-                  isActive ? "h-[400px] lg:h-full lg:flex-[6]" : "h-[64px] lg:h-full lg:flex-1 lg:hover:flex-[1.2]"
+                className={`relative rounded-[24px] border bg-[var(--bg-surface)] overflow-hidden transition-all duration-700 ease-[var(--ease-bounce)] cursor-pointer group ${
+                  isActive 
+                    ? "h-[400px] lg:h-full lg:flex-[6] border-[var(--green-600)] shadow-[0_10px_40px_-10px_rgba(82,183,136,0.2)]" 
+                    : "h-[64px] lg:h-full lg:flex-1 lg:hover:flex-[1.2] border-[var(--border-muted)] hover:border-[var(--green-800)] shadow-lg"
                 }`}
               >
                 {/* 
@@ -139,6 +141,7 @@ export function UseCaseTabs() {
                           src={useCase.image}
                           alt={useCase.title}
                           fill
+                          sizes="(max-width: 768px) 100vw, 50vw"
                           className="object-contain p-2 md:p-4"
                           priority
                         />
