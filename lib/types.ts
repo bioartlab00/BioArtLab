@@ -37,14 +37,18 @@ export interface NoteMeta {
   featured?: boolean;
 }
 
-// --- Science Jobs ---
+export type JobLevel = "Entry" | "Mid-Level" | "Senior" | "Principal" | "Academic";
+
 export interface JobListing {
   id: string;
   title: string;
   organization: string;
   location: string;
   type: "Full-time" | "Part-time" | "Contract" | "Internship" | "Fellowship";
+  level: JobLevel;
   category: BioCategory;
+  salary: string;
+  tags: string[];
   postedAt: string;
   expiresAt?: string;
   url: string;

@@ -35,9 +35,8 @@
   border: 1px solid var(--muted);
   border-radius: calc(var(--round) - var(--p-y));
   margin-left: calc(var(--p-x) * 2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   padding: 5px;
   transition: background-color 0.25s linear;
 }
@@ -56,24 +55,35 @@
   border: none;
   outline: none;
   background-color: transparent;
-  padding: 0.125rem;
+  padding: 0;
   border-radius: 9999px;
   align-items: center;
   justify-content: center;
-}
-.mode:checked + .container .theme span.light,
-.mode + .container .theme span.dark {
-  display: none;
-}
-.mode + .container .theme span.light,
-.mode:checked + .container .theme span.dark {
+  grid-column: 1 / 1;
+  grid-row: 1 / 1;
   display: flex;
+  transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
 }
+
+.container .theme span.dark {
+  transition-delay: 200ms;
+}
+
+.container .theme span.light {
+  transform: scale(0);
+}
+
+.mode:checked + .container .theme span.dark {
+  transform: rotate(360deg) scale(0);
+  transition-delay: 0ms;
+}
+
+.mode:checked + .container .theme span.light {
+  transition-delay: 200ms;
+  transform: scale(1) rotate(360deg);
+}
+
 .container .theme svg {
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  stroke: currentColor;
-  fill: none;
   height: 22px;
   width: 22px;
 }

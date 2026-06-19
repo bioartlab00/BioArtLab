@@ -7,6 +7,7 @@ import { Menu, X, LogOut, AlertCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { ThemeNavTabs } from "@/components/ui/ThemeNavTabs";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { createClient } from "@/utils/supabase/client";
 
 export function Navbar() {
@@ -70,6 +71,32 @@ export function Navbar() {
 
         .force-dark-logo .show-on-dark { display: block !important; }
         .force-dark-logo .show-on-light { display: none !important; }
+
+        /* Animated Hamburger CSS */
+        .hamburger-nav { cursor: pointer; }
+        .hamburger-nav input { display: none; }
+        .hamburger-nav svg {
+          height: 40px;
+          transition: transform 600ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hamburger-nav .line {
+          fill: none;
+          stroke: var(--text-primary);
+          stroke-linecap: round;
+          stroke-linejoin: round;
+          stroke-width: 2.5;
+          transition: stroke-dasharray 600ms cubic-bezier(0.4, 0, 0.2, 1), stroke-dashoffset 600ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hamburger-nav .line-top-bottom {
+          stroke-dasharray: 12 63;
+        }
+        .hamburger-nav input:checked + svg {
+          transform: rotate(-45deg);
+        }
+        .hamburger-nav input:checked + svg .line-top-bottom {
+          stroke-dasharray: 20 300;
+          stroke-dashoffset: -32.42;
+        }
       `}} />
       <nav
         className="container-base flex items-center justify-between"
@@ -101,6 +128,7 @@ export function Navbar() {
           <ThemeNavTabs />
         </div>
 
+        {/* Right side (Auth/CTA) */}
         <div className="hidden md:flex items-center gap-2 min-w-[160px] justify-end">
           {user ? (
             <>
@@ -137,15 +165,17 @@ export function Navbar() {
         </div>
 
         {/* Hamburger */}
-        <button
-          className="md:hidden p-2 rounded-lg transition-colors"
-          style={{ color: "var(--text-primary)" }}
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen(v => !v)}
-        >
-          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
+        <label className="md:hidden flex items-center justify-center hamburger-nav">
+          <input 
+            type="checkbox" 
+            checked={mobileOpen} 
+            onChange={(e) => setMobileOpen(e.target.checked)} 
+          />
+          <svg viewBox="0 0 32 32">
+            <path className="line line-top-bottom" d="M27 10 13 10C10.8 10 9 8.2 9 6 9 3.5 10.8 2 13 2 15.2 2 17 3.8 17 6L17 26C17 28.2 18.8 30 21 30 23.2 30 25 28.2 25 26 25 23.8 23.2 22 21 22L7 22"></path>
+            <path className="line" d="M7 16 27 16"></path>
+          </svg>
+        </label>
       </nav>
 
       {/* Mobile menu */}
@@ -189,6 +219,11 @@ export function Navbar() {
                 Dashboard
               </Link>
             )}
+
+            <div className="flex items-center justify-between px-4 py-3 rounded-xl border mt-2" style={{ background: "var(--bg-sunken)", borderColor: "var(--border-subtle)" }}>
+              <span className="font-medium" style={{ color: "var(--text-primary)" }}>Theme</span>
+              <ThemeToggle />
+            </div>
 
             <div className="h-px w-full my-2" style={{ background: "var(--border-subtle)" }} />
             {user ? (

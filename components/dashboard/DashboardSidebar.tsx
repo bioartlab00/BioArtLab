@@ -21,6 +21,7 @@ import {
 import { createClient } from "@/utils/supabase/client";
 import { useFolderStore, Folder } from "@/store/folders";
 import { CreateFolderModal } from "@/components/dashboard/CreateFolderModal";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 interface DashboardSidebarProps {
   user: {
@@ -263,6 +264,9 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold truncate" style={{ color: "var(--text-primary)" }}>{displayName}</p>
               <p className="text-[10px] truncate" style={{ color: "var(--text-muted)" }}>{user?.email}</p>
+            </div>
+            <div className="flex-shrink-0 scale-75 origin-right">
+              <ThemeToggle />
             </div>
           </div>
 
