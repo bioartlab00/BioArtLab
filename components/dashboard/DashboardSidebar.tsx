@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import {
   LayoutDashboard,
@@ -16,7 +16,9 @@ import {
   Home,
   Pencil,
   Trash2,
-  Microscope
+  Microscope,
+  ChevronDown,
+  ChevronRight
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { useFolderStore, Folder } from "@/store/folders";
@@ -47,6 +49,7 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
   const [hoveredFolder, setHoveredFolder] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
+  const [isFoldersExpanded, setIsFoldersExpanded] = useState(true);
 
   const folders = useFolderStore((s) => s.folders);
   const deleteFolder = useFolderStore((s) => s.deleteFolder);
@@ -156,7 +159,7 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
       />
 
       <aside
-        className="hidden md:flex flex-col w-[260px] fixed top-0 left-0 bottom-0 z-40 border-r"
+        className="hidden md:flex flex-col w-[240px] fixed top-0 left-0 bottom-0 z-40 border-r"
         style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
       >
         {/* Brand & Logo */}
@@ -164,16 +167,6 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
           <Link href="/" className="flex items-center group w-full mb-8 justify-center">
             <Image src="/Logo/logo-lit.png" alt="BioArtLab Logo" width={140} height={32} className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-light" />
             <Image src="/Logo/logo-drk.png" alt="BioArtLab Logo" width={140} height={32} className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-dark" />
-          </Link>
-
-          {/* New Project CTA */}
-          <Link
-            href="/studio"
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all hover:scale-[1.02]"
-            style={{ background: "var(--green-800)", color: "#FFFFFF" }}
-          >
-            <Plus size={16} />
-            <span className="whitespace-nowrap">New Project</span>
           </Link>
         </div>
 
@@ -214,12 +207,25 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
           })}
 
           {/* Folders Section */}
-          <div className="flex items-center justify-between mt-6 mb-2 px-2">
-            <p className="text-[10px] font-bold uppercase tracking-widest whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
-              Folders
-            </p>
+          <div 
+            className="flex items-center justify-between mt-6 mb-2 px-2 cursor-pointer group"
+            onClick={() => setIsFoldersExpanded(!isFoldersExpanded)}
+          >
+            <div className="flex items-center gap-1">
+              {isFoldersExpanded ? (
+                <ChevronDown size={14} className="text-gray-400 group-hover:text-gray-600 transition-colors" />
+              ) : (
+                <ChevronRight size={14} className="text-gray-400 group-hover:text-gray-600 transition-colors" />
+              )}
+              <p className="text-[10px] font-bold uppercase tracking-widest whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
+                Folders
+              </p>
+            </div>
             <button
-              onClick={() => setIsFolderModalOpen(true)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsFolderModalOpen(true);
+              }}
               className="p-1 rounded-md transition-colors hover:text-[var(--green-600)] hover:bg-[var(--green-50)]"
               style={{ color: "var(--text-muted)" }}
               title="Create folder"
@@ -228,20 +234,31 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
             </button>
           </div>
 
-          {folders.length === 0 ? (
-            <button
-              onClick={() => setIsFolderModalOpen(true)}
-              className="flex flex-col items-center gap-2 py-6 px-3 rounded-xl border-2 border-dashed transition-colors hover:border-[var(--green-400)] hover:bg-[var(--green-50)] text-center"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              <FolderOpen size={24} style={{ color: "var(--text-muted)" }} />
-              <span className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
-                No folders yet. Create one!
-              </span>
-            </button>
-          ) : (
-            rootFolders.map((folder) => <FolderItem key={folder.id} folder={folder} />)
-          )}
+          <AnimatePresence initial={false}>
+            {isFoldersExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="overflow-hidden"
+              >
+                {folders.length === 0 ? (
+                  <button
+                    onClick={() => setIsFolderModalOpen(true)}
+                    className="flex flex-col items-center gap-2 py-6 px-3 rounded-xl border-2 border-dashed transition-colors hover:border-[var(--green-400)] hover:bg-[var(--green-50)] text-center w-full"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
+                    <FolderOpen size={24} style={{ color: "var(--text-muted)" }} />
+                    <span className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                      No folders yet. Create one!
+                    </span>
+                  </button>
+                ) : (
+                  rootFolders.map((folder) => <FolderItem key={folder.id} folder={folder} />)
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* User Footer */}

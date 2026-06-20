@@ -24,6 +24,7 @@ import { createClient } from "@/utils/supabase/client";
 import { useCanvasStore } from "@/store/canvas";
 import { useFolderStore } from "@/store/folders";
 import { CreateFolderModal } from "@/components/dashboard/CreateFolderModal";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 interface DashboardMobileNavProps {
   user: {
@@ -40,7 +41,6 @@ const NAV_ITEMS = [
   { label: "Home", href: "/", icon: Home, exact: true },
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard, exact: true },
   { label: "Notes", href: "/notes", icon: BookOpen },
-  { label: "Jobs", href: "/jobs", icon: Microscope },
 ];
 
 export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
@@ -182,6 +182,29 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
                   New Project
                 </Link>
 
+                {/* Additional Navigation */}
+                <div>
+                  <div className="flex items-center justify-between mb-2 px-1">
+                    <p
+                      className="text-[10px] font-bold uppercase tracking-widest"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Navigation
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Link
+                      href="/jobs"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors active:bg-[var(--bg-sunken)]"
+                      style={{ color: pathname.startsWith("/jobs") ? "var(--green-800)" : "var(--text-secondary)", background: pathname.startsWith("/jobs") ? "var(--green-50)" : "transparent" }}
+                    >
+                      <Microscope size={18} style={{ color: pathname.startsWith("/jobs") ? "var(--green-600)" : "var(--text-muted)" }} />
+                      <span className="flex-1 truncate">Careers & Jobs</span>
+                    </Link>
+                  </div>
+                </div>
+
 
 
                 {/* Folders Section */}
@@ -271,7 +294,7 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
 
                 <div className="flex items-center gap-2">
                   <Link href="/dashboard/settings"
-                    className="flex-1 flex items-center justify-center py-2.5 rounded-xl text-sm font-semibold border transition-colors"
+                    className="flex items-center justify-center p-2.5 rounded-xl text-sm font-semibold border transition-colors"
                     style={{
                       color: "var(--text-secondary)",
                       borderColor: "var(--border-subtle)",
@@ -280,9 +303,12 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
                   >
                     <Settings size={16} />
                   </Link>
+                  <div className="flex items-center justify-center bg-white border rounded-xl" style={{ borderColor: "var(--border-subtle)", padding: "4px" }}>
+                    <ThemeToggle />
+                  </div>
                   <button
                     onClick={handleLogout}
-                    className="flex-[2] flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border text-red-600 border-red-200 transition-colors active:bg-red-50"
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border text-red-600 border-red-200 transition-colors active:bg-red-50"
                     style={{ background: "white" }}
                   >
                     <LogOut size={16} />

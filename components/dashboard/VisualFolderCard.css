@@ -2,6 +2,7 @@
   width: 170px; height: 130px; perspective: 1200px; cursor: pointer;
   display: flex; align-items: center; justify-content: center; position: relative;
   -webkit-tap-highlight-color: transparent; margin: auto;
+  transform: scale(0.90);
 }
 .folder-toggle { display: none; }
 .folder-container {

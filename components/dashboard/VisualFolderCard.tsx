@@ -155,10 +155,6 @@ export function VisualFolderCard({
               <path d="M0 4C0 1.79086 1.79086 0 4 0H46C48.2091 0 50 1.79086 50 4V30C50 32.2091 48.2091 34 46 34H4C1.79086 34 0 32.2091 0 30V4Z" fill={accent.front}></path>
             </svg>
             <div className="folder-label"></div>
-            
-            <div className="counter" onClick={handleOpenFolder} title="Open Folder">
-              <span className="counter-label" style={{ margin: "0 auto", fontSize: "10px", letterSpacing: "1px" }}>OPEN</span>
-            </div>
           </div>
         </div>
       </label>
@@ -186,7 +182,10 @@ export function VisualFolderCard({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1 text-left animate-in fade-in zoom-in-95 duration-200">
-            <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={(e) => { e.preventDefault(); onMenuLeave(); const name = window.prompt("Rename:", folder.name); if(name) onRenameFolder(name); }}>
+            <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={(e) => { e.preventDefault(); onMenuLeave(); handleOpenFolder(e); }}>
+              <ExternalLink size={14} className="text-gray-400" /> Open Folder
+            </button>
+            <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700 border-t border-gray-100" onClick={(e) => { e.preventDefault(); onMenuLeave(); const name = window.prompt("Rename:", folder.name); if(name) onRenameFolder(name); }}>
               <Pencil size={14} className="text-gray-400" /> Rename Folder
             </button>
             <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={(e) => { e.preventDefault(); onMenuLeave(); onTogglePin(); }}>
