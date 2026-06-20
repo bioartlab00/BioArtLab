@@ -12,6 +12,8 @@ import { useNotesStore } from "@/store/notes";
 import type { Folder as FolderType, Project } from "@/store/folders";
 import type { UserNote } from "@/store/notes";
 import { VisualFolderCard, folderAccent } from "./VisualFolderCard";
+import { CanvasCard, NoteCard } from "./ItemCards";
+import { CreateFolderModal } from "./CreateFolderModal";
 
 // ─────────────────────────────────────────────────────────────
 // Types & Accents
@@ -239,6 +241,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
   const { notes, createNote, deleteNote, updateNote } = useNotesStore();
   const [search, setSearch] = useState("");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const menuCloseTimeout = useRef<NodeJS.Timeout | null>(null);
 
   const handleMenuEnter = (id: string) => {
@@ -278,14 +281,12 @@ export function DashboardClient({ user }: DashboardClientProps) {
   };
 
   const handleNewFolder = () => {
-    const name = window.prompt("Enter folder name:");
-    if (name && name.trim()) {
-      addFolder(name.trim());
-    }
+    setIsCreateModalOpen(true);
   };
 
   return (
     <div className="min-h-screen pb-20 pt-10 md:pt-16 w-full max-w-[1200px] mx-auto overflow-x-hidden relative">
+      <CreateFolderModal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} parentId={null} />
 
       {/* ── Background Decals ── */}
       <div className="fixed top-[-10%] left-[-5%] w-[40vw] h-[40vw] rounded-full opacity-30 blur-[100px] pointer-events-none" style={{ background: "var(--green-200)" }} />
@@ -338,6 +339,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
                   notes={folderNotes}
                   allFolders={folders}
                   onMoveProject={moveProjectToFolder}
+                  onMoveNote={(nid: string, fid: string | null) => updateNote(nid, { folderId: fid })}
                   onDeleteProject={pid => useFolderStore.setState(s => ({ projects: s.projects.filter(x => x.id !== pid) }))}
                   onDeleteNote={deleteNote}
                   onTogglePublish={nid => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { published: !n.published }); }}
@@ -371,27 +373,34 @@ export function DashboardClient({ user }: DashboardClientProps) {
             <div className="h-px bg-gray-200 flex-1" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {unfiledProjects.map(p => (
-              <Link key={p.id} href="/studio" className="flex items-center gap-3 p-3 rounded-2xl border bg-white hover:shadow-md transition-all group">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-gray-50 text-gray-400 group-hover:bg-green-50 group-hover:text-green-600 transition-colors">
-                  <Layers size={18} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-gray-800 truncate">{p.title}</p>
-                  <p className="text-[10px] text-gray-400">canvas · {relTime(p.lastEdited)}</p>
-                </div>
-              </Link>
+            {unfiledProjects.map(proj => (
+              <motion.div key={proj.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex justify-center">
+                <CanvasCard 
+                  proj={proj}
+                  isOpenMenu={openMenuId === proj.id}
+                  onMenuEnter={() => handleMenuEnter(proj.id)}
+                  onMenuLeave={handleMenuLeave}
+                  onMoveProject={moveProjectToFolder}
+                  onDeleteProject={(pid: string) => useFolderStore.setState(s => ({ projects: s.projects.filter(x => x.id !== pid) }))}
+                  allFolders={folders}
+                  currentFolderId={null}
+                />
+              </motion.div>
             ))}
-            {unfiledNotes.map(n => (
-              <Link key={n.id} href={`/notes/create?id=${n.id}`} className="flex items-center gap-3 p-3 rounded-2xl border bg-white hover:shadow-md transition-all group">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-gray-50 text-xl group-hover:bg-orange-50 transition-colors">
-                  {n.coverEmoji}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-gray-800 truncate">{n.title}</p>
-                  <p className="text-[10px] text-gray-400">note · {relTime(n.updatedAt)}</p>
-                </div>
-              </Link>
+            {unfiledNotes.map(note => (
+              <motion.div key={note.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex justify-center">
+                <NoteCard 
+                  note={note}
+                  isOpenMenu={openMenuId === note.id}
+                  onMenuEnter={() => handleMenuEnter(note.id)}
+                  onMenuLeave={handleMenuLeave}
+                  onTogglePublish={(nid: string) => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { published: !n.published }); }}
+                  onMoveNote={(nid: string, fid: string | null) => updateNote(nid, { folderId: fid })}
+                  onDeleteNote={deleteNote}
+                  allFolders={folders}
+                  currentFolderId={null}
+                />
+              </motion.div>
             ))}
           </div>
         </motion.div>

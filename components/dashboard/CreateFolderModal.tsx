@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, FolderPlus, Loader2 } from "lucide-react";
 import { useFolderStore } from "@/store/folders";
@@ -25,8 +26,13 @@ export function CreateFolderModal({ isOpen, onClose, parentId = null }: CreateFo
   const [name, setName] = useState("");
   const [colorId, setColorId] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const addFolder = useFolderStore((s) => s.addFolder);
   const router = useRouter();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const slug = name
     .toLowerCase()
@@ -54,7 +60,7 @@ export function CreateFolderModal({ isOpen, onClose, parentId = null }: CreateFo
     onClose();
   };
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       {isOpen && (
         <>
@@ -186,4 +192,7 @@ export function CreateFolderModal({ isOpen, onClose, parentId = null }: CreateFo
       )}
     </AnimatePresence>
   );
+
+  if (!mounted) return null;
+  return createPortal(modalContent, document.body);
 }

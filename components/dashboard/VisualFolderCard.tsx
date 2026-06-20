@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Search, MoreVertical, Layers, StickyNote, Star, Pencil, ExternalLink, Trash2 } from "lucide-react";
 import type { Folder as FolderType, Project } from "@/store/folders";
 import type { UserNote } from "@/store/notes";
+import { DeleteFolderModal } from "./DeleteFolderModal";
+import { RenameFolderModal } from "./RenameFolderModal";
 import "./VisualFolderCard.css";
 
 export const FOLDER_ACCENTS = [
@@ -27,6 +29,7 @@ export function VisualFolderCard({
   notes, 
   allFolders, 
   onMoveProject, 
+  onMoveNote,
   onDeleteProject, 
   onDeleteNote, 
   onTogglePublish, 
@@ -41,6 +44,7 @@ export function VisualFolderCard({
   folder: FolderType; accent: typeof FOLDER_ACCENTS[0];
   projects: Project[]; notes: UserNote[]; allFolders: FolderType[];
   onMoveProject: (pid: string, fid: string | null) => void;
+  onMoveNote?: (nid: string, fid: string | null) => void;
   onDeleteProject: (pid: string) => void;
   onDeleteNote: (nid: string) => void;
   onTogglePublish: (nid: string) => void;
@@ -53,6 +57,8 @@ export function VisualFolderCard({
   onMenuLeave: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isRenameModalOpen, setIsRenameModalOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState("");
   const router = useRouter();
 
@@ -84,8 +90,29 @@ export function VisualFolderCard({
     router.push(`/dashboard/folders/${folder.slug}`);
   };
 
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const type = e.dataTransfer.getData("type");
+    const id = e.dataTransfer.getData("id");
+    
+    if (type === "canvas" && id) {
+      onMoveProject(id, folder.id);
+    } else if (type === "note" && id) {
+      if (onMoveNote) onMoveNote(id, folder.id);
+    }
+  };
+
   return (
-    <div className={`group relative flex flex-col items-center w-[170px] select-none ${isOpenMenu || isOpen ? 'z-[60]' : 'z-10'}`}>
+    <div 
+      className={`group relative flex flex-col items-center w-[170px] select-none ${isOpenMenu || isOpen ? 'z-[60]' : 'z-10'}`}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
       {/* 3D Folder Card */}
       <label className="folder-card">
         <input 
@@ -185,7 +212,7 @@ export function VisualFolderCard({
             <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={(e) => { e.preventDefault(); onMenuLeave(); handleOpenFolder(e); }}>
               <ExternalLink size={14} className="text-gray-400" /> Open Folder
             </button>
-            <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700 border-t border-gray-100" onClick={(e) => { e.preventDefault(); onMenuLeave(); const name = window.prompt("Rename:", folder.name); if(name) onRenameFolder(name); }}>
+            <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700 border-t border-gray-100" onClick={(e) => { e.preventDefault(); onMenuLeave(); setIsRenameModalOpen(true); }}>
               <Pencil size={14} className="text-gray-400" /> Rename Folder
             </button>
             <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={(e) => { e.preventDefault(); onMenuLeave(); onTogglePin(); }}>
@@ -194,12 +221,26 @@ export function VisualFolderCard({
             <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={(e) => { e.preventDefault(); onMenuLeave(); window.open(`/dashboard/folders/${folder.slug}`, "_blank"); }}>
               <ExternalLink size={14} className="text-gray-400" /> Open in New Tab
             </button>
-            <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-red-50 text-red-600 font-medium border-t border-gray-100" onClick={(e) => { e.preventDefault(); onMenuLeave(); if(confirm("Delete folder?")) onDeleteFolder(); }}>
+            <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-red-50 text-red-600 font-medium border-t border-gray-100" onClick={(e) => { e.preventDefault(); onMenuLeave(); setIsDeleteModalOpen(true); }}>
               <Trash2 size={14} /> Delete
             </button>
           </div>
         </div>
       )}
+
+      <DeleteFolderModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        folderName={folder.name}
+        onConfirm={onDeleteFolder}
+      />
+
+      <RenameFolderModal
+        isOpen={isRenameModalOpen}
+        onClose={() => setIsRenameModalOpen(false)}
+        currentName={folder.name}
+        onConfirm={onRenameFolder}
+      />
     </div>
   );
 }
