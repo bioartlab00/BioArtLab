@@ -1,0 +1,92 @@
+/* From Uiverse.io by satyamchaudharydev */ 
+.uiverse-card {
+ --primary-clr: #1C204B;
+ --dot-clr: #BBC0FF;
+ --top-clr: hsl(195, 74%, 62%);
+ width: 170px;
+ height: 180px;
+ border-radius: 10px;
+ font-family: "Inter", "Arial", sans-serif;
+ color: #fff;
+ display: grid;
+ cursor: pointer;
+ grid-template-rows: 60px 1fr;
+ transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.uiverse-card:hover {
+ transform: scale(1.02);
+}
+
+.uiverse-card:hover .img-section {
+ transform: translateY(1em);
+}
+
+.uiverse-card .card-desc {
+ border-radius: 10px;
+ padding: 15px;
+ position: relative;
+ top: -10px;
+ display: grid;
+ gap: 8px;
+ background: var(--primary-clr);
+ box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+ z-index: 2;
+}
+
+.uiverse-card .card-time {
+ font-size: 1.5em;
+ font-weight: 600;
+ letter-spacing: -0.5px;
+ color: #fff;
+}
+
+.uiverse-card .img-section {
+ transition: 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+ border-top-left-radius: 10px;
+ border-top-right-radius: 10px;
+ background: var(--top-clr);
+ z-index: 1;
+}
+
+.uiverse-card .card-header {
+ display: flex;
+ align-items: center;
+ width: 100%;
+}
+
+.uiverse-card .card-title {
+ flex: 1;
+ font-size: 0.9em;
+ font-weight: 600;
+ color: #e2e8f0;
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+
+.uiverse-card .card-menu {
+ display: flex;
+ gap: 4px;
+ padding: 5px;
+ cursor: pointer;
+ transition: transform 0.2s;
+}
+
+.uiverse-card .card-menu:hover {
+ transform: scale(1.1);
+}
+
+.uiverse-card .dot {
+ width: 5px;
+ height: 5px;
+ border-radius: 50%;
+ background: var(--dot-clr);
+}
+
+.uiverse-card .recent {
+ line-height: 0;
+ font-size: 0.8em;
+ color: #94a3b8;
+ font-weight: 500;
+}

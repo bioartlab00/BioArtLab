@@ -3,16 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  FolderOpen, Plus, Clock, MoreVertical, ArrowLeft, Pencil, Trash2, FolderInput,
-  ChevronRight, Share2, History, X, Globe, Lock, Edit3, StickyNote, Layers, FolderPlus
-} from "lucide-react";
+import { Plus, MoreHorizontal, Layers, StickyNote, FolderOpen, FolderPlus, Pencil, Trash2, Lock, Globe, ArrowLeft, FolderInput, ChevronRight, Share2, History, X, Edit3 } from "lucide-react";
 import { useFolderStore } from "@/store/folders";
 import { useNotesStore } from "@/store/notes";
 import { useParams, useRouter } from "next/navigation";
 import type { UserNote } from "@/store/notes";
 import type { Project, Folder } from "@/store/folders";
 import { CreateFolderModal } from "@/components/dashboard/CreateFolderModal";
+import { VisualFolderCard, folderAccent } from "@/components/dashboard/VisualFolderCard";
 
 function relTime(iso: string) {
   const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -21,6 +19,103 @@ function relTime(iso: string) {
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
   if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
   return new Date(iso).toLocaleDateString();
+}
+
+function CanvasCard({ proj, isOpenMenu, onMenuEnter, onMenuLeave, onMoveProject, onDeleteProject }: any) {
+  return (
+    <div className={`group relative flex flex-col items-center w-[170px] select-none ${isOpenMenu ? 'z-[60]' : 'z-10'}`}>
+      <div className="relative w-[170px] h-[130px] flex items-center justify-center cursor-pointer" onClick={() => window.location.href = '/studio'}>
+        <div className="absolute w-[150px] h-[110px] bg-white rounded-2xl shadow-sm border border-gray-200 transform transition-all duration-500 group-hover:rotate-6 group-hover:scale-105 group-hover:shadow-xl group-hover:border-green-300">
+           <div className="absolute inset-1.5 bg-green-50 rounded-xl border border-green-100 flex items-center justify-center overflow-hidden">
+             <Layers className="text-green-200 opacity-60 transition-transform duration-500 group-hover:scale-125 group-hover:rotate-12" size={48} />
+             <div className="absolute -bottom-4 -right-4 w-16 h-16 bg-green-300 rounded-full blur-2xl opacity-40"></div>
+           </div>
+           {/* Top Binder */}
+           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-16 h-1.5 bg-gray-200 rounded-b-md"></div>
+        </div>
+        
+        <div 
+          className="absolute top-[14px] right-[14px] z-20 cursor-pointer"
+          onMouseEnter={onMenuEnter}
+          onMouseLeave={onMenuLeave}
+        >
+          <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onMenuEnter(); }} className="p-1.5 rounded-full bg-white/60 shadow-sm backdrop-blur-md border border-white/40 transition-all text-gray-600 hover:text-gray-900 hover:bg-white hover:scale-105 cursor-pointer">
+            <MoreHorizontal size={16} />
+          </button>
+          
+          {isOpenMenu && (
+            <div className="absolute top-6 right-[-10px] z-[100]" onClick={(e) => e.stopPropagation()}>
+              <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1 animate-in fade-in zoom-in-95 duration-200 text-left">
+                <button onClick={(e) => { e.stopPropagation(); onMoveProject(proj.id, null); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer">
+                  <FolderOpen size={14} className="text-gray-400" /> Move to Root
+                </button>
+                <button onClick={(e) => { e.stopPropagation(); if(confirm("Delete canvas?")) onDeleteProject(proj.id); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-red-50 text-red-600 font-medium cursor-pointer">
+                  <Trash2 size={14} /> Delete
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      
+      <div className="mt-6 text-center cursor-pointer" onClick={() => window.location.href = '/studio'}>
+        <p className="text-sm font-extrabold tracking-tight truncate w-[160px]" style={{ color: "var(--text-primary)" }}>{proj.title}</p>
+        <p className="text-[10px] font-medium mt-0.5 flex items-center justify-center gap-1 text-gray-500">
+          <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span> Canvas • <span suppressHydrationWarning>{relTime(proj.lastEdited)}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function NoteCard({ note, isOpenMenu, onMenuEnter, onMenuLeave, onTogglePublish, onMoveNote, onDeleteNote }: any) {
+  return (
+    <div className={`group relative flex flex-col items-center w-[170px] select-none ${isOpenMenu ? 'z-[60]' : 'z-10'}`}>
+      <div className="relative w-[170px] h-[130px] flex items-center justify-center cursor-pointer" onClick={() => window.location.href = `/notes/create?id=${note.id}`}>
+        <div className="absolute w-[120px] h-[130px] bg-white rounded-r-2xl rounded-l-md shadow-sm border border-gray-200 transform transition-all duration-500 group-hover:-rotate-6 group-hover:scale-105 group-hover:shadow-xl group-hover:border-orange-300">
+           {/* Binding */}
+           <div className="absolute left-0 top-0 bottom-0 w-3 bg-gradient-to-b from-orange-400 to-red-500 rounded-l-md border-r border-orange-200"></div>
+           
+           <div className="absolute inset-0 flex items-center justify-center text-4xl transition-transform duration-500 group-hover:scale-110 ml-2">
+             {note.coverEmoji}
+           </div>
+        </div>
+        
+        <div 
+          className="absolute top-[8px] right-[30px] z-20 cursor-pointer"
+          onMouseEnter={onMenuEnter}
+          onMouseLeave={onMenuLeave}
+        >
+          <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onMenuEnter(); }} className="p-1.5 rounded-full bg-white/60 shadow-sm backdrop-blur-md border border-white/40 transition-all text-gray-600 hover:text-gray-900 hover:bg-white hover:scale-105 cursor-pointer">
+            <MoreHorizontal size={16} />
+          </button>
+          
+          {isOpenMenu && (
+            <div className="absolute top-6 right-[-10px] z-[100]" onClick={(e) => e.stopPropagation()}>
+              <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1 animate-in fade-in zoom-in-95 duration-200 text-left">
+                <button onClick={(e) => { e.stopPropagation(); onTogglePublish(note.id); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer">
+                  {note.published ? <><Lock size={14} className="text-gray-400" /> Make Private</> : <><Globe size={14} className="text-green-600" /> Publish Note</>}
+                </button>
+                <button onClick={(e) => { e.stopPropagation(); onMoveNote(note.id, null); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer">
+                  <FolderOpen size={14} className="text-gray-400" /> Move to Root
+                </button>
+                <button onClick={(e) => { e.stopPropagation(); if(confirm("Delete note?")) onDeleteNote(note.id); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-red-50 text-red-600 font-medium cursor-pointer">
+                  <Trash2 size={14} /> Delete
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      
+      <div className="mt-6 text-center cursor-pointer" onClick={() => window.location.href = `/notes/create?id=${note.id}`}>
+        <p className="text-sm font-extrabold tracking-tight truncate w-[160px]" style={{ color: "var(--text-primary)" }}>{note.title}</p>
+        <p className="text-[10px] font-medium mt-0.5 flex items-center justify-center gap-1 text-gray-500">
+          <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Note • <span suppressHydrationWarning>{relTime(note.updatedAt)}</span>
+        </p>
+      </div>
+    </div>
+  );
 }
 
 export default function FolderDetailPage() {
@@ -179,146 +274,82 @@ export default function FolderDetailPage() {
             <p className="text-sm max-w-sm mx-auto" style={{ color: "var(--text-muted)" }}>Start a new folder, canvas or note inside here.</p>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
-            <button onClick={() => setIsCreateModalOpen(true)} className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold shadow-sm border transition-all hover:bg-gray-50 text-gray-700">
+            <button onClick={() => setIsCreateModalOpen(true)} className="flex items-center gap-2 px-6 py-3 rounded-full font-bold shadow-sm border transition-all hover:bg-gray-50 text-gray-700 hover:scale-105 cursor-pointer">
               <FolderPlus size={18} /> Add Folder
             </button>
-            <button onClick={handleNewNote} className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold shadow-sm border transition-all hover:bg-gray-50 text-gray-700">
+            <button onClick={handleNewNote} className="flex items-center gap-2 px-6 py-3 rounded-full font-bold shadow-sm border transition-all hover:bg-gray-50 text-gray-700 hover:scale-105 cursor-pointer">
               <StickyNote size={18} /> Add Note
             </button>
-            <Link href="/studio" className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold shadow-sm transition-all hover:opacity-90" style={{ background: "var(--green-800)", color: "#FFFFFF" }}>
+            <Link href="/studio" className="flex items-center gap-2 px-6 py-3 rounded-full font-bold shadow-sm transition-all hover:scale-105 cursor-pointer" style={{ background: "var(--green-800)", color: "#FFFFFF" }}>
               <Layers size={18} /> Add Canvas
             </Link>
           </div>
         </motion.div>
       ) : (
         <>
-          <div className="flex gap-3 mb-8">
-            <Link href="/studio" className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm shadow-sm transition-all hover:opacity-90" style={{ background: "var(--green-800)", color: "#FFFFFF" }}>
-              <Plus size={16} /> New Canvas
+          <div className="flex flex-wrap gap-4 mb-10">
+            <Link href="/studio" className="flex items-center gap-2 px-6 py-2.5 rounded-full font-bold text-sm shadow-sm transition-all hover:scale-105 cursor-pointer" style={{ background: "var(--green-800)", color: "#FFFFFF" }}>
+              <Plus size={18} /> New Canvas
             </Link>
-            <button onClick={handleNewNote} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border bg-white hover:bg-gray-50 transition-colors">
-              <Plus size={16} /> New Note
+            <button onClick={handleNewNote} className="flex items-center gap-2 px-6 py-2.5 rounded-full font-bold text-sm bg-white text-gray-800 border transition-all hover:scale-105 hover:border-orange-300 hover:text-orange-600 shadow-sm cursor-pointer">
+              <Plus size={18} /> New Note
             </button>
-            <button onClick={() => setIsCreateModalOpen(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border bg-white hover:bg-gray-50 transition-colors">
-              <FolderPlus size={16} /> New Folder
+            <button onClick={() => setIsCreateModalOpen(true)} className="flex items-center gap-2 px-6 py-2.5 rounded-full font-bold text-sm bg-white text-gray-800 border transition-all hover:scale-105 hover:border-blue-300 hover:text-blue-600 shadow-sm cursor-pointer">
+              <FolderPlus size={18} /> New Folder
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-16 justify-items-center">
             {/* SUBFOLDERS */}
             {subfolders.map((f, i) => (
-              <motion.div key={f.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: i * 0.05 }}>
-                <div className="group relative flex items-center justify-between p-3.5 rounded-2xl border bg-white hover:shadow-md transition-all z-10" style={{ borderColor: "var(--border-subtle)" }}>
-                  <Link href={`/dashboard/folders/${f.slug}`} className="flex items-center gap-4 flex-1 min-w-0">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-blue-50 text-blue-500">
-                      <FolderOpen size={20} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-sm text-gray-800 truncate">{f.name}</h3>
-                      <p className="text-[10px] text-gray-400 mt-0.5">{relTime(f.createdAt)}</p>
-                    </div>
-                  </Link>
-                  <div 
-                    className="relative flex-shrink-0 ml-2"
-                    onMouseEnter={() => setOpenMenuId(f.id)}
-                    onMouseLeave={() => setOpenMenuId(null)}
-                  >
-                    <button onClick={(e) => { e.preventDefault(); setOpenMenuId(openMenuId === f.id ? null : f.id); }} className="p-1.5 rounded-lg transition-all hover:bg-gray-100 text-gray-400">
-                      <MoreVertical size={16} />
-                    </button>
-                    {openMenuId === f.id && (
-                      <div className="absolute top-4 right-[-10px] pt-3 z-[100]" onClick={(e) => e.stopPropagation()}>
-                        <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1">
-                          <button onClick={() => { setOpenMenuId(null); const name = window.prompt("Rename:", f.name); if(name) renameFolder(f.id, name); }} className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700">
-                            <Pencil size={14} className="text-gray-400" /> Rename
-                          </button>
-                          <button onClick={() => { setOpenMenuId(null); handleDeleteFolder(f); }} className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-red-50 text-red-600 font-medium">
-                            <Trash2 size={14} /> Delete
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
+              <motion.div key={f.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, delay: i * 0.05 }} className="w-full flex justify-center">
+                <VisualFolderCard 
+                  folder={f} 
+                  accent={folderAccent(f.colorId ?? i)}
+                  projects={projects.filter(p => p.folderId === f.id)}
+                  notes={notes.filter(n => n.folderId === f.id)}
+                  allFolders={folders}
+                  onMoveProject={moveProjectToFolder}
+                  onDeleteProject={pid => useFolderStore.setState(s => ({ projects: s.projects.filter(x => x.id !== pid) }))}
+                  onDeleteNote={deleteNote}
+                  onTogglePublish={nid => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { published: !n.published }); }}
+                  onDeleteFolder={() => deleteFolder(f.id)}
+                  onRenameFolder={(n) => renameFolder(f.id, n)}
+                  onTogglePin={() => useFolderStore.getState().toggleFolderPin(f.id)}
+                  isOpenMenu={openMenuId === f.id}
+                  searchQuery={""}
+                  onMenuEnter={() => setOpenMenuId(f.id)}
+                  onMenuLeave={() => setOpenMenuId(null)}
+                />
               </motion.div>
             ))}
 
             {/* CANVASES */}
             {folderProjects.map((proj, i) => (
-              <motion.div key={proj.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: (subfolders.length + i) * 0.05 }}>
-                <div className="group relative flex items-center justify-between p-3.5 rounded-2xl border bg-white hover:shadow-md transition-all z-10" style={{ borderColor: "var(--border-subtle)" }}>
-                  <Link href="/studio" className="flex items-center gap-4 flex-1 min-w-0">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center relative overflow-hidden bg-gray-50 text-gray-400 group-hover:bg-green-50 group-hover:text-green-600 transition-colors">
-                      <Layers size={18} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-sm text-gray-800 truncate">{proj.title}</h3>
-                      <p className="text-[10px] text-gray-400 mt-0.5">Canvas • {relTime(proj.lastEdited)}</p>
-                    </div>
-                  </Link>
-                  <div 
-                    className="relative flex-shrink-0 ml-2"
-                    onMouseEnter={() => setOpenMenuId(proj.id)}
-                    onMouseLeave={() => setOpenMenuId(null)}
-                  >
-                    <button onClick={(e) => { e.preventDefault(); setOpenMenuId(openMenuId === proj.id ? null : proj.id); }} className="p-1.5 rounded-lg transition-all hover:bg-gray-100 text-gray-400">
-                      <MoreVertical size={16} />
-                    </button>
-                    {openMenuId === proj.id && (
-                      <div className="absolute top-4 right-[-10px] pt-3 z-[100]" onClick={(e) => e.stopPropagation()}>
-                        <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1">
-                          <button onClick={() => { moveProjectToFolder(proj.id, null); setOpenMenuId(null); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700">
-                            <FolderOpen size={14} className="text-gray-400" /> Move to Root
-                          </button>
-                          <button onClick={() => { if(confirm("Delete canvas?")) useFolderStore.setState(s => ({ projects: s.projects.filter(p => p.id !== proj.id) })); setOpenMenuId(null); }} className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-red-50 text-red-600 font-medium">
-                            <Trash2 size={14} /> Delete
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
+              <motion.div key={proj.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, delay: (subfolders.length + i) * 0.05 }} className="w-full flex justify-center">
+                <CanvasCard 
+                  proj={proj}
+                  isOpenMenu={openMenuId === proj.id}
+                  onMenuEnter={() => setOpenMenuId(proj.id)}
+                  onMenuLeave={() => setOpenMenuId(null)}
+                  onMoveProject={moveProjectToFolder}
+                  onDeleteProject={(pid: string) => useFolderStore.setState(s => ({ projects: s.projects.filter(x => x.id !== pid) }))}
+                />
               </motion.div>
             ))}
 
             {/* NOTES */}
             {folderNotes.map((note, i) => (
-              <motion.div key={note.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: (subfolders.length + folderProjects.length + i) * 0.05 }}>
-                <div className="group relative flex items-center justify-between p-3.5 rounded-2xl border bg-white hover:shadow-md transition-all z-10" style={{ borderColor: "var(--border-subtle)" }}>
-                  <Link href={`/notes/create?id=${note.id}`} className="flex items-center gap-4 flex-1 min-w-0">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-orange-50 text-xl group-hover:bg-orange-100 transition-colors">
-                      {note.coverEmoji}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-sm text-gray-800 truncate">{note.title}</h3>
-                      <p className="text-[10px] text-gray-400 mt-0.5">Note • {relTime(note.updatedAt)}</p>
-                    </div>
-                  </Link>
-                  <div 
-                    className="relative flex-shrink-0 ml-2"
-                    onMouseEnter={() => setOpenMenuId(note.id)}
-                    onMouseLeave={() => setOpenMenuId(null)}
-                  >
-                    <button onClick={(e) => { e.preventDefault(); setOpenMenuId(openMenuId === note.id ? null : note.id); }} className="p-1.5 rounded-lg transition-all hover:bg-gray-100 text-gray-400">
-                      <MoreVertical size={16} />
-                    </button>
-                    {openMenuId === note.id && (
-                      <div className="absolute top-4 right-[-10px] pt-3 z-[100]" onClick={(e) => e.stopPropagation()}>
-                        <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1">
-                          <button onClick={() => { toggleNotePublish(note.id, note.published); setOpenMenuId(null); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700">
-                            {note.published ? <><Lock size={14} className="text-gray-400" /> Make Private</> : <><Globe size={14} className="text-green-600" /> Publish Note</>}
-                          </button>
-                          <button onClick={() => { handleMoveNote(note.id, null); setOpenMenuId(null); }} className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-                            <FolderOpen size={14} className="text-gray-400" /> Move to Root
-                          </button>
-                          <button onClick={() => { if(confirm("Delete note?")) deleteNote(note.id); setOpenMenuId(null); }} className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-red-50 text-red-600 font-medium">
-                            <Trash2 size={14} /> Delete
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
+              <motion.div key={note.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, delay: (subfolders.length + folderProjects.length + i) * 0.05 }} className="w-full flex justify-center">
+                <NoteCard 
+                  note={note}
+                  isOpenMenu={openMenuId === note.id}
+                  onMenuEnter={() => setOpenMenuId(note.id)}
+                  onMenuLeave={() => setOpenMenuId(null)}
+                  onTogglePublish={(nid: string) => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { published: !n.published }); }}
+                  onMoveNote={handleMoveNote}
+                  onDeleteNote={deleteNote}
+                />
               </motion.div>
             ))}
 
