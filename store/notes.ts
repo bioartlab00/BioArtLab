@@ -50,52 +50,12 @@ const CATEGORY_EMOJI: Record<string, string> = {
 
 // ─── Seed notes ───────────────────────────────────────────────
 const SEED: UserNote[] = [
-  {
-    id: "demo-note-1",
-    title: "Mitochondrial Function & Cellular Respiration",
-    category: "cell-biology",
-    tags: ["mitochondria", "respiration", "ATP", "krebs-cycle"],
-    coverEmoji: "🔬",
-    published: true,
-    folderId: "f1",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    wordCount: 150,
-    content: JSON.stringify({
-      type: "doc",
-      content: [
-        { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mitochondrial Function" }] },
-        { type: "paragraph", content: [{ type: "text", text: "The mitochondria are double-membrane-bound organelles found in most eukaryotic organisms. They generate most of the cell's supply of adenosine triphosphate (ATP), used as a source of chemical energy." }] },
-        {
-          type: "callout",
-          attrs: { label: "KEY INSIGHT" },
-          content: [{ type: "paragraph", content: [{ type: "text", text: "Mitochondria have their own independent genome that shows substantial similarity to bacterial genomes, supporting the endosymbiotic theory." }] }]
-        },
-        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Stages of Respiration" }] },
-        {
-          type: "bulletList",
-          content: [
-            { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Glycolysis (in cytoplasm)" }] }] },
-            { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Krebs Cycle / Citric Acid Cycle (in matrix)" }] }] },
-            { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Electron Transport Chain (on inner membrane)" }] }] },
-          ]
-        },
-        {
-          type: "keyTerms",
-          attrs: {
-            terms: [
-              { term: "ATP", definition: "Adenosine triphosphate, the primary energy currency of the cell." },
-              { term: "Cristae", definition: "Folds of the inner mitochondrial membrane that increase surface area." }
-            ]
-          }
-        },
-        {
-          type: "summary",
-          content: [{ type: "paragraph", content: [{ type: "text", text: "In summary, mitochondria are the powerhouses of the cell, orchestrating cellular respiration through a highly organized membrane structure." }] }]
-        }
-      ],
-    }),
-  }
+  { id: "n1", title: "Mendelian Inheritance", category: "genetics", tags: [], coverEmoji: "🧬", published: true, folderId: "f1", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), wordCount: 200, content: "{}" },
+  { id: "n2", title: "Gene Expression", category: "genetics", tags: [], coverEmoji: "🧬", published: false, folderId: "f1", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), wordCount: 150, content: "{}" },
+  { id: "n3", title: "Cellular Respiration", category: "cell-biology", tags: [], coverEmoji: "🔬", published: true, folderId: "f2", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), wordCount: 300, content: "{}" },
+  { id: "n4", title: "Antibiotic Resistance", category: "microbiology", tags: [], coverEmoji: "🦠", published: false, folderId: "f3", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), wordCount: 250, content: "{}" },
+  { id: "n5", title: "Photosynthesis Process", category: "botany", tags: [], coverEmoji: "🌿", published: true, folderId: "f4", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), wordCount: 180, content: "{}" },
+  { id: "n6", title: "Cardiovascular System", category: "anatomy", tags: [], coverEmoji: "🫀", published: true, folderId: "f5", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), wordCount: 400, content: "{}" },
 ];
 
 // ─── Store ───────────────────────────────────────────────────
@@ -140,7 +100,7 @@ export const useNotesStore = create<NotesStore>()(
       getNote: (id) => get().notes.find(n => n.id === id),
     }),
     {
-      name: "bioartlab-notes-v2",
+      name: "bioartlab-notes-v3",
       partialize: (s) => ({ notes: s.notes }),
     }
   )

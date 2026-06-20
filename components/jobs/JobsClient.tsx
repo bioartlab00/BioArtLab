@@ -211,7 +211,7 @@ export function JobsClient() {
           {filteredJobs.length > 0 ? (
             <div className="flex flex-col gap-4">
               {filteredJobs.map((job, index) => (
-                <ScrollReveal key={job.id} delay={index * 0.05} yOffset={20}>
+                <ScrollReveal key={job.id} delay={index * 0.05}>
                   <Link 
                     href={job.url}
                     className="group block bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 transition-all duration-300 hover:shadow-lg hover:border-[var(--green-400)] hover:-translate-y-1"

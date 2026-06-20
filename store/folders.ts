@@ -23,6 +23,7 @@ export interface Folder {
   createdAt: string;
   isPinned?: boolean;
   parentId?: string | null;
+  colorId?: number;
 }
 
 interface FolderStore {
@@ -30,7 +31,7 @@ interface FolderStore {
   projects: Project[];
 
   // Folder actions
-  addFolder: (name: string, parentId?: string | null) => Folder;
+  addFolder: (name: string, parentId?: string | null, colorId?: number) => Folder;
   deleteFolder: (id: string) => void;
   renameFolder: (id: string, newName: string) => void;
   toggleFolderPin: (id: string) => void;
@@ -55,10 +56,23 @@ function toSlug(name: string): string {
 // Seed Data
 // ============================================================
 const SEED_FOLDERS: Folder[] = [
-  { id: "f1", name: "Demo Workspace", slug: "demo-workspace", createdAt: new Date().toISOString(), isPinned: true, parentId: null },
+  { id: "f1", name: "Genetics Lab", slug: "genetics-lab", createdAt: new Date().toISOString(), isPinned: true, parentId: null, colorId: 0 },
+  { id: "f2", name: "Cell Structure", slug: "cell-structure", createdAt: new Date().toISOString(), isPinned: false, parentId: null, colorId: 1 },
+  { id: "f3", name: "Microbiology", slug: "microbiology", createdAt: new Date().toISOString(), isPinned: true, parentId: null, colorId: 2 },
+  { id: "f4", name: "Plant Biology", slug: "plant-biology", createdAt: new Date().toISOString(), isPinned: false, parentId: null, colorId: 3 },
+  { id: "f5", name: "Human Anatomy", slug: "human-anatomy", createdAt: new Date().toISOString(), isPinned: false, parentId: null, colorId: 4 },
 ];
 
-const SEED_PROJECTS: Project[] = [];
+const SEED_PROJECTS: Project[] = [
+  { id: "p1", title: "DNA Double Helix", category: "genetics", lastEdited: new Date().toISOString(), thumbnail: "", accent: "#ff5f6d", folderId: "f1" },
+  { id: "p2", title: "CRISPR Diagram", category: "genetics", lastEdited: new Date().toISOString(), thumbnail: "", accent: "#ffc371", folderId: "f1" },
+  { id: "p3", title: "Mitochondria Cross Section", category: "cell-biology", lastEdited: new Date().toISOString(), thumbnail: "", accent: "#4facfe", folderId: "f2" },
+  { id: "p4", title: "Chloroplast", category: "cell-biology", lastEdited: new Date().toISOString(), thumbnail: "", accent: "#00f2fe", folderId: "f2" },
+  { id: "p5", title: "Virus Structure", category: "microbiology", lastEdited: new Date().toISOString(), thumbnail: "", accent: "#a18cd1", folderId: "f3" },
+  { id: "p6", title: "Bacteria Growth", category: "microbiology", lastEdited: new Date().toISOString(), thumbnail: "", accent: "#ff5f6d", folderId: "f3" },
+  { id: "p7", title: "Leaf Anatomy", category: "botany", lastEdited: new Date().toISOString(), thumbnail: "", accent: "#ffc371", folderId: "f4" },
+  { id: "p8", title: "Heart Chambers", category: "anatomy", lastEdited: new Date().toISOString(), thumbnail: "", accent: "#4facfe", folderId: "f5" },
+];
 
 // ============================================================
 // Zustand Store
@@ -69,7 +83,7 @@ export const useFolderStore = create<FolderStore>()(
       folders: SEED_FOLDERS,
       projects: SEED_PROJECTS,
 
-      addFolder: (name: string, parentId: string | null = null) => {
+      addFolder: (name: string, parentId: string | null = null, colorId: number = 0) => {
         const slug = toSlug(name);
         const folder: Folder = {
           id: crypto.randomUUID(),
@@ -77,6 +91,7 @@ export const useFolderStore = create<FolderStore>()(
           slug,
           createdAt: new Date().toISOString(),
           parentId,
+          colorId,
         };
         set((s) => ({ folders: [...s.folders, folder] }));
         return folder;
@@ -134,7 +149,7 @@ export const useFolderStore = create<FolderStore>()(
       },
     }),
     {
-      name: "bioartlab-folders-v2",
+      name: "bioartlab-folders-v4",
       storage: createJSONStorage(() => localStorage),
     }
   )

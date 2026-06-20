@@ -137,7 +137,7 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
             </motion.div>
           )}
         </div>
-        
+
         {/* Render children recursively */}
         {children.length > 0 && (
           <div className="flex flex-col">
@@ -249,10 +249,10 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
           <div className="flex items-center gap-3 mb-4 px-2">
             <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden bg-gray-100" style={{ background: "var(--border-subtle)" }} title={displayName}>
               {user?.user_metadata?.avatar_url && !imgError ? (
-                <img 
-                  src={user.user_metadata.avatar_url} 
-                  alt="Avatar" 
-                  className="w-full h-full rounded-full object-cover" 
+                <img
+                  src={user.user_metadata.avatar_url}
+                  alt="Avatar"
+                  className="w-full h-full rounded-full object-cover"
                   onError={() => setImgError(true)}
                 />
               ) : (

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Plus, Folder, Layers, StickyNote, MoreVertical, Edit3, Trash2, Globe, Lock, Search, BookOpen, Clock, Activity, FileText, UploadCloud, Library, Notebook, Star, Share2, ExternalLink, DownloadCloud, Pencil
+  Plus, Folder, Layers, StickyNote, MoreVertical, Edit3, Trash2, Globe, Lock, Search, BookOpen, Clock, Activity, FileText, UploadCloud, Library, Notebook, Star, Share2, ExternalLink, DownloadCloud, Pencil, Palette
 } from "lucide-react";
 import { useFolderStore } from "@/store/folders";
 import { useNotesStore } from "@/store/notes";
@@ -113,6 +113,183 @@ function DashboardSearchBar({ value, onChange }: { value: string; onChange: (v: 
           transition: all 0.2s ease;
         }
         .uiverse-search__icon path { fill: white; }
+
+        /* ── Hover Tooltip CSS ── */
+        .hover-tooltip-container {
+          position: relative;
+          cursor: pointer;
+        }
+        .hover-tooltip {
+          position: absolute;
+          top: -20px;
+          left: 50%;
+          width: max-content;
+          min-width: 140px;
+          transform: translateX(-50%);
+          padding: 0.5em 1em;
+          opacity: 0;
+          pointer-events: none;
+          transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+          background: radial-gradient(circle at 20% 30%, rgba(255,255,255,0.15) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(0,0,0,0.1) 0%, transparent 50%), var(--btn-color);
+          border-radius: 20px;
+          box-shadow: inset 0px 4px 6px rgba(255,255,255,0.3), 0px 10px 20px rgba(0,0,0,0.2);
+          border: 4px solid rgba(255,255,255,0.6);
+          backdrop-filter: blur(8px);
+          z-index: 50;
+        }
+        .hover-tooltip::before {
+          position: absolute;
+          content: "";
+          height: 16px;
+          width: 16px;
+          bottom: -10px;
+          left: 50%;
+          transform: translate(-50%) rotate(45deg);
+          background: var(--btn-color);
+          border: 4px solid rgba(255,255,255,0.6);
+          border-left: none;
+          border-top: none;
+          border-radius: 4px;
+          box-shadow: 4px 4px 0px rgba(0,0,0,0.1);
+        }
+        .hover-tooltip-container:hover .hover-tooltip {
+          top: -90px;
+          opacity: 1;
+          visibility: visible;
+        }
+        .hover-tooltip-cell {
+          position: absolute;
+          border-radius: 50%;
+          background-color: var(--btn-color);
+          box-shadow: inset -2px -2px 6px rgba(0,0,0,0.2), inset 2px 2px 6px rgba(255,255,255,0.6);
+          opacity: 0.9;
+          transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+          z-index: 51;
+        }
+        .hover-tooltip-cell1 { width: 14px; height: 14px; top: 10px; left: 15%; transform: scale(0); }
+        .hover-tooltip-cell2 { width: 22px; height: 22px; top: 10px; left: 35%; transform: scale(0); }
+        .hover-tooltip-cell3 { width: 10px; height: 10px; top: 10px; left: 65%; transform: scale(0); }
+        .hover-tooltip-cell4 { width: 18px; height: 18px; top: 10px; left: 85%; transform: scale(0); }
+        
+        .hover-tooltip-container:hover .hover-tooltip-cell1 { transform: translate(-10px, -35px) scale(1); }
+        .hover-tooltip-container:hover .hover-tooltip-cell2 { transform: translate(10px, -45px) scale(1); }
+        .hover-tooltip-container:hover .hover-tooltip-cell3 { transform: translate(-15px, -25px) scale(1); }
+        .hover-tooltip-container:hover .hover-tooltip-cell4 { transform: translate(20px, -40px) scale(1); }
+        .hover-tooltip .text {
+          z-index: 52;
+          position: relative;
+          font-size: 16px;
+          color: #fff;
+          font-weight: 800;
+          letter-spacing: 0.5px;
+          margin: auto;
+          text-align: center;
+          padding: 8px 4px;
+          text-shadow: 0px 2px 4px rgba(0,0,0,0.8), 0px 0px 8px rgba(0,0,0,0.6);
+        }
+
+        /* ── 3D Folder Card CSS ── */
+        .folder-card {
+          width: 170px; height: 130px; perspective: 1200px; cursor: pointer;
+          display: flex; align-items: center; justify-content: center; position: relative;
+          -webkit-tap-highlight-color: transparent; margin: auto;
+        }
+        .folder-toggle { display: none; }
+        .folder-container {
+          position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+          transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1); backface-visibility: hidden; will-change: transform;
+        }
+        .folder-toggle:checked ~ .folder-container { transform: rotateX(10deg) rotateY(-5deg); }
+        .folder-back { position: absolute; bottom: 0; width: 100%; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.4)); }
+        .folder-front-wrapper {
+          position: absolute; bottom: -7px; width: 100%; z-index: 90;
+          transform-origin: bottom; transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); border-radius: 12px;
+        }
+        .folder-label { position: absolute; top: 10px; left: 10px; width: 30px; height: 4px; background: rgba(255, 255, 255, 0.5); border-radius: 10px; }
+        .counter {
+          position: absolute; top: -95px; right: -50px; background-color: var(--green-600);
+          padding: 4px 8px; border-radius: 50px; display: flex; align-items: center; gap: 8px;
+          box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+          transform: scale(0) translateY(20px); opacity: 0; transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+          z-index: 100; pointer-events: auto;
+        }
+        .folder-toggle:checked ~ .folder-container .counter { transform: scale(1) translateY(0); opacity: 1; transition-delay: 0.2s; }
+        .status-dot { width: 6px; height: 6px; background: #34d399; border-radius: 50%; position: relative; box-shadow: 0 0 10px #34d399; }
+        .status-dot::after {
+          content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #34d399; border-radius: 50%; animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(3); opacity: 0; } }
+        .counter-label { font-family: "Inter", sans-serif; font-size: 8px; font-weight: 800; color: black; text-transform: capitalize; }
+        .counter-number { font-family: "Inter", sans-serif; font-size: 12px; font-weight: 900; color: #ffffff; text-shadow: 0 0 10px rgba(255, 255, 255, 0.5); }
+        .counter:hover { background: rgba(255, 255, 255, 0.2); transform: scale(1.1) translateY(-5px) !important; cursor: help; }
+        
+        .file {
+          position: absolute; bottom: 5px; left: 10%; width: 80%; height: 85px; border-radius: 6px; overflow: hidden;
+          box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 4px 12px rgba(0, 0, 0, 0.3);
+          transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55); z-index: 0;
+        }
+        .file-1 { background: #ff5f6d; z-index: 25; transition-delay: 0.15s; }
+        .file-2 { background: #ffc371; z-index: 24; transition-delay: 0.1s; }
+        .file-3 { background: #4facfe; z-index: 23; transition-delay: 0.05s; }
+        .file-4 { background: #00f2fe; z-index: 22; transition-delay: 0.02s; }
+        .file-5 { background: #a18cd1; z-index: 21; transition-delay: 0s; }
+        
+        .shine {
+          position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+          background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+          transform: skewX(-20deg); transition: none;
+        }
+        .folder-toggle:checked ~ .folder-container .shine { left: 150%; transition: left 0.8s ease-in-out; transition-delay: 0.3s; }
+        .file-text {
+          font-family: "Inter", sans-serif; font-size: 9px; color: white; padding: 12px; font-weight: 800;
+          text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); opacity: 0; transform: translateY(5px); transition: all 0.3s ease 0.4s;
+        }
+        .folder-toggle:checked ~ .folder-container .file-text { opacity: 1; transform: translateY(0); }
+        .folder-toggle:checked ~ .folder-container .folder-front-wrapper { transform: rotateX(-50deg); }
+        .folder-toggle:checked ~ .folder-container .file-1 { transform: translateY(-70px) rotate(-10deg) translateX(-15px) translateZ(20px); }
+        .folder-toggle:checked ~ .folder-container .file-2 { transform: translateY(-55px) rotate(8deg) translateX(18px) translateZ(10px); }
+        .folder-toggle:checked ~ .folder-container .file-3 { transform: translateY(-40px) rotate(-15deg) translateX(-8px); }
+        .folder-toggle:checked ~ .folder-container .file-4 { transform: translateY(-25px) rotate(12deg) translateX(12px); }
+        .folder-toggle:checked ~ .folder-container .file-5 { transform: translateY(-10px) rotate(-5deg); }
+        .folder-toggle:checked ~ .folder-container .file:hover { cursor: pointer; filter: brightness(1.1); }
+        .folder-toggle:checked ~ .folder-container .file-1:hover { transform: translateY(-80px) rotate(-10deg) translateX(-15px) translateZ(20px); }
+        .folder-toggle:checked ~ .folder-container .file-2:hover { transform: translateY(-65px) rotate(8deg) translateX(18px) translateZ(10px); }
+        .folder-toggle:checked ~ .folder-container .file-3:hover { transform: translateY(-50px) rotate(-15deg) translateX(-8px); }
+        .folder-toggle:checked ~ .folder-container .file-4:hover { transform: translateY(-35px) rotate(12deg) translateX(12px); }
+        .folder-toggle:checked ~ .folder-container .file-5:hover { transform: translateY(-20px) rotate(-5deg); }
+        
+        .file-icon { position: absolute; top: 10px; right: 10px; width: 14px; height: 14px; color: rgba(255, 255, 255, 0.4); transition: color 0.3s ease; }
+        .file-tag {
+          position: absolute; bottom: 10px; right: 10px; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px);
+          color: rgba(255, 255, 255, 0.9); font-size: 7px; font-weight: 700; padding: 3px 6px; border-radius: 4px;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2); opacity: 0; transform: translateX(10px); transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: none;
+        }
+        .folder-toggle:checked ~ .folder-container .file:hover .file-icon { color: rgba(255, 255, 255, 0.9); }
+        .folder-toggle:checked ~ .folder-container .file-tag { opacity: 1; }
+
+        .folder-actions-wrapper {
+          position: absolute; top: -40px; left: 5%; width: 90%; height: 25px;
+          display: flex; align-items: center; justify-content: space-between; gap: 8px;
+          transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55); opacity: 0; z-index: 100; pointer-events: none;
+        }
+        .folder-toggle:checked ~ .folder-container .folder-actions-wrapper { opacity: 1; top: -80px; pointer-events: auto; }
+        
+        .folder-search {
+          position: relative; flex-grow: 1; height: 25px; background-color: rgba(0,0,0,0.4);
+          backdrop-filter: blur(10px); border-radius: 20px; display: flex; align-items: center; padding: 0 8px;
+          border: 1px solid rgba(255, 255, 255, 0.2); transition: all 0.4s ease;
+        }
+        .folder-search:focus-within { background-color: rgba(0,0,0,0.6); }
+        .search-icon { width: 12px; height: 12px; flex-shrink: 0; }
+        .search-input { background: transparent; border: none; color: #ffffff; font-size: 9px; margin-left: 8px; outline: none; width: 100%; }
+        .search-input::placeholder { color: rgba(255,255,255,0.7); }
+        
+        .folder-more-btn {
+          width: 25px; height: 25px; border-radius: 50%; background-color: rgba(255,255,255,0.9); flex-shrink: 0;
+          display: flex; align-items: center; justify-content: center; cursor: pointer;
+          box-shadow: 0 2px 5px rgba(0,0,0,0.2); transition: all 0.2s;
+        }
+        .folder-more-btn:hover { background-color: white; transform: scale(1.1); }
       `}} />
       <div className="uiverse-container shadow-md">
         <div className="uiverse-search-container">
@@ -139,17 +316,22 @@ function DashboardSearchBar({ value, onChange }: { value: string; onChange: (v: 
 // ─────────────────────────────────────────────────────────────
 function ActionButton({ icon: Icon, label, color, onClick, href }: { icon: any, label: string, color: string, onClick?: () => void, href?: string }) {
   const content = (
-    <div className="group relative flex flex-col items-center gap-2 z-10">
+    <div className="hover-tooltip-container flex flex-col items-center z-10" style={{ '--btn-color': color } as React.CSSProperties}>
       <div 
         className="w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer relative"
         style={{ background: color, border: "4px solid rgba(255,255,255,0.4)" }}>
         <Icon size={32} color="white" />
         <div className="absolute inset-0 rounded-full shadow-inner opacity-20 pointer-events-none" style={{ boxShadow: "inset 0 4px 6px rgba(0,0,0,0.3)" }} />
       </div>
+      
       {/* Tooltip */}
-      <span className="absolute top-[105%] px-2 py-1 bg-gray-800 text-white text-[10px] font-bold rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-        {label}
-      </span>
+      <div className="hover-tooltip">
+        <div className="text">{label}</div>
+        <div className="hover-tooltip-cell hover-tooltip-cell1"></div>
+        <div className="hover-tooltip-cell hover-tooltip-cell2"></div>
+        <div className="hover-tooltip-cell hover-tooltip-cell3"></div>
+        <div className="hover-tooltip-cell hover-tooltip-cell4"></div>
+      </div>
     </div>
   );
   if (href) return <Link href={href}>{content}</Link>;
@@ -172,7 +354,10 @@ function VisualFolderCard({
   onDeleteFolder, 
   onRenameFolder, 
   onTogglePin,
-  isLast 
+  isOpenMenu,
+  searchQuery,
+  onMenuEnter,
+  onMenuLeave
 }: {
   folder: FolderType; accent: typeof FOLDER_ACCENTS[0];
   projects: Project[]; notes: UserNote[]; allFolders: FolderType[];
@@ -183,166 +368,163 @@ function VisualFolderCard({
   onDeleteFolder: () => void;
   onRenameFolder: (name: string) => void;
   onTogglePin: () => void;
-  isLast: boolean;
+  isOpenMenu: boolean;
+  searchQuery: string;
+  onMenuEnter: () => void;
+  onMenuLeave: () => void;
 }) {
-  const [hovered, setHovered] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [localSearch, setLocalSearch] = useState("");
   const router = useRouter();
 
-  // Determine contents text
-  const total = projects.length + notes.length;
-  const pCount = projects.length;
-  const nCount = notes.length;
-  let summary = "empty";
-  if (total > 0) {
-    const parts = [];
-    if (nCount > 0) parts.push(`${nCount} note${nCount>1?"s":""}`);
-    if (pCount > 0) parts.push(`${pCount} img${pCount>1?"s":""}`);
-    summary = parts.join(" ");
-  }
+  const allItems = [...projects, ...notes]
+    .filter((item) => {
+      if (!localSearch) return true;
+      return item.title.toLowerCase().includes(localSearch.toLowerCase());
+    })
+    .sort((a, b) => {
+      const q = localSearch.toLowerCase() || searchQuery;
+      if (q) {
+        const aMatch = a.title.toLowerCase().includes(q);
+        const bMatch = b.title.toLowerCase().includes(q);
+        if (aMatch && !bMatch) return -1;
+        if (!aMatch && bMatch) return 1;
+      }
+      const aTime = 'lastEdited' in a ? new Date(a.lastEdited).getTime() : 0;
+      const bTime = 'lastEdited' in b ? new Date(b.lastEdited).getTime() : 0;
+      return bTime - aTime;
+    });
+  
+  const total = allItems.length;
+  // The first item in topItems gets mapped to .file-1 which has z-index 25 (front-most)
+  // We want the most relevant item at the front.
+  const topItems = allItems.slice(0, 5);
 
-  // Count public notes
-  const publicCount = notes.filter(n => n.published).length;
-  const statusText = publicCount > 0 ? "public" : (total > 0 ? "private" : "empty");
-
-  const handleClick = () => {
+  const handleOpenFolder = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     router.push(`/dashboard/folders/${folder.slug}`);
   };
 
   return (
-    <div 
-      className={`group relative flex flex-col items-center w-[160px] select-none ${menuOpen || hovered ? 'z-[60]' : 'z-10'}`} 
-      onMouseEnter={() => setHovered(true)} 
-      onMouseLeave={() => setHovered(false)}
-    >
-      {/* The Folder Visual */}
-      <div 
-        className="w-[140px] h-[105px] md:w-[180px] md:h-[135px] relative cursor-pointer transition-transform duration-300 group-hover:-translate-y-2"
-        onClick={handleClick}
-      >
-        {/* Back Tab */}
-        <div 
-          className="absolute top-0 left-0 w-[45%] h-[20%] rounded-t-lg flex items-center px-2"
-          style={{ background: accent.bg }}
-        >
-          {folder.isPinned && <Star size={10} color={accent.text} fill={accent.text} className="opacity-50" />}
-        </div>
-        {/* Paper sheets inside */}
-        <div 
-          className="absolute top-[10%] left-[5%] right-[5%] bottom-[10%] bg-white rounded shadow-sm opacity-80"
-          style={{ transform: hovered ? "translateY(-15px) rotate(-2deg)" : "none", transition: "transform 0.3s" }}
+    <div className={`group relative flex flex-col items-center w-[170px] select-none ${isOpenMenu || isOpen ? 'z-[60]' : 'z-10'}`}>
+      
+      {/* 3D Folder Card */}
+      <label className="folder-card">
+        <input 
+          type="checkbox" 
+          className="folder-toggle" 
+          checked={isOpen}
+          onChange={(e) => setIsOpen(e.target.checked)}
         />
-        <div 
-          className="absolute top-[12%] left-[8%] right-[8%] bottom-[10%] bg-pink-100 rounded shadow-sm opacity-80"
-          style={{ transform: hovered ? "translateY(-8px) rotate(2deg)" : "none", transition: "transform 0.3s" }}
-        />
-        {/* Front Cover */}
-        <div 
-          className="absolute top-[15%] left-0 right-0 bottom-0 rounded-xl rounded-tl-none shadow-md"
-          style={{ background: accent.front }}
-        >
-          {/* Status watermark */}
-          <span className="absolute bottom-2 right-3 text-[10px] md:text-xs font-bold opacity-30 uppercase tracking-widest" style={{ color: accent.text }}>
-            {statusText}
-          </span>
-          {/* Top right icons on hover */}
-          <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
-            {folder.isPinned ? (
-              <Star size={14} color={accent.text} fill={accent.text} className="cursor-pointer hover:opacity-70" onClick={(e) => { e.stopPropagation(); onTogglePin(); }} />
-            ) : (
-              <Star size={14} color={accent.text} className="cursor-pointer hover:opacity-70" onClick={(e) => { e.stopPropagation(); onTogglePin(); }} />
-            )}
+        
+        <div className="folder-container">
+          <svg className="folder-back" viewBox="0 0 50 40" fill="none">
+            <path d="M0 4C0 1.79086 1.79086 0 4 0H16.524C17.721 0 18.8415 0.54051 19.574 1.4673L22.426 5.0654C23.1585 5.99219 24.279 6.5327 25.476 6.5327H46C48.2091 6.5327 50 8.32356 50 10.5327V36C50 38.2091 48.2091 40 46 40H4C1.79086 40 0 38.2091 0 36V4Z" fill={accent.bg}></path>
+          </svg>
+
+          {/* Search & Actions Bar */}
+          <div className="folder-actions-wrapper" onClick={e => e.preventDefault()}>
+            <div className="folder-search">
+              <Search className="search-icon text-white" size={12} />
+              <input 
+                type="text" 
+                placeholder="Search..." 
+                className="search-input" 
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+              />
+            </div>
             
-            {/* 3 Dots Menu Container (Hover on Desktop, Click on Mobile) */}
             <div 
               className="relative"
-              onMouseEnter={() => setMenuOpen(true)}
-              onMouseLeave={() => setMenuOpen(false)}
+              onMouseEnter={onMenuEnter}
+              onMouseLeave={onMenuLeave}
             >
-              <MoreVertical size={14} color={accent.text} className="cursor-pointer hover:opacity-70" onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }} />
-              
-              {/* 3 Dots Dropdown Menu */}
-              {menuOpen && (
-                <>
-                  {/* Invisible overlay to close menu on click outside (mostly for mobile) */}
-                  <div 
-                    className="fixed inset-0 z-[90] md:hidden" 
-                    onClick={(e) => { e.stopPropagation(); setMenuOpen(false); }} 
-                  />
-                  <div 
-                    className="absolute top-3 right-[-10px] pt-3 z-[100]"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1">
-                      <button className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={() => { setMenuOpen(false); const name = window.prompt("Rename:", folder.name); if(name) onRenameFolder(name); }}>
-                        <Pencil size={14} className="text-gray-400" /> Rename Folder
-                      </button>
-                      <button className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={() => { setMenuOpen(false); window.alert("Share link copied to clipboard!"); }}>
-                        <Share2 size={14} className="text-gray-400" /> Share Folder
-                      </button>
-                      <button className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={() => { setMenuOpen(false); window.open(`/dashboard/folders/${folder.slug}`, "_blank"); }}>
-                        <ExternalLink size={14} className="text-gray-400" /> Open in New Tab
-                      </button>
-                      <button className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={() => { setMenuOpen(false); window.alert("Folder is now available offline!"); }}>
-                        <DownloadCloud size={14} className="text-gray-400" /> Make Available Offline
-                      </button>
-                      <button className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700 border-b border-gray-100" onClick={() => { setMenuOpen(false); window.alert("Visibility changed!"); }}>
-                        {statusText === "private" ? <Globe size={14} className="text-gray-400" /> : <Lock size={14} className="text-gray-400" />} 
-                        {statusText === "private" ? "Make Public" : "Make Private"}
-                      </button>
-                      <button className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-red-50 text-red-600 font-medium" onClick={() => { setMenuOpen(false); if(confirm("Delete folder?")) onDeleteFolder(); }}>
-                        <Trash2 size={14} /> Delete
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
+              <div className="folder-more-btn">
+                <MoreVertical size={14} color="#000" />
+              </div>
+            </div>
+          </div>
+
+          {/* Files */}
+          {topItems.map((item, idx) => {
+            const isProject = 'folderId' in item && !('content' in item);
+            const title = item.title;
+            const tag = isProject ? "Canvas" : "Note";
+            const Icon = isProject ? Layers : StickyNote;
+            
+            return (
+              <div 
+                key={item.id} 
+                className={`file file-${idx + 1}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  router.push(isProject ? "/studio" : `/notes/create?id=${item.id}`);
+                }}
+              >
+                <div className="shine"></div>
+                <Icon className="file-icon" />
+                <div className="file-text truncate pr-6">{title}</div>
+                <div className="file-tag">{tag}</div>
+              </div>
+            );
+          })}
+
+          {/* Folder Front & Counter */}
+          <div className="folder-front-wrapper">
+            <svg className="folder-front" viewBox="0 0 50 34" fill="none">
+              <path d="M0 4C0 1.79086 1.79086 0 4 0H46C48.2091 0 50 1.79086 50 4V30C50 32.2091 48.2091 34 46 34H4C1.79086 34 0 32.2091 0 30V4Z" fill={accent.front}></path>
+            </svg>
+            <div className="folder-label"></div>
+            
+            <div className="counter" onClick={handleOpenFolder} title="Open Folder">
+              <span className="counter-label" style={{ margin: "0 auto", fontSize: "10px", letterSpacing: "1px" }}>OPEN</span>
             </div>
           </div>
         </div>
+      </label>
+
+      {/* Label under folder */}
+      <div className="mt-8 text-center cursor-pointer" onClick={handleOpenFolder}>
+        <p className="text-sm font-extrabold tracking-tight" style={{ color: "var(--text-primary)" }}>
+          {folder.name}
+          {folder.isPinned && <Star size={10} color={accent.text} fill={accent.text} className="inline ml-1 mb-0.5 opacity-60" />}
+        </p>
+        <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>
+          {total} file{total !== 1 ? 's' : ''}
+          {allFolders.filter(f => f.parentId === folder.id).length > 0 && 
+            `, ${allFolders.filter(f => f.parentId === folder.id).length} folder${allFolders.filter(f => f.parentId === folder.id).length !== 1 ? 's' : ''}`
+          }
+        </p>
       </div>
 
-      {/* Label */}
-      <div className="mt-3 text-center cursor-pointer" onClick={handleClick}>
-        <p className="text-sm font-extrabold tracking-tight" style={{ color: "var(--text-primary)" }}>{folder.name}</p>
-        <p className="text-[10px] font-medium mt-0.5" style={{ color: "var(--text-muted)" }}>{summary}</p>
-      </div>
+      {/* 3-Dot Dropdown Menu (Moved outside 3D context) */}
+      {isOpenMenu && (
+        <div 
+          className="absolute top-5 right-[-20px] z-[160]" 
+          onMouseEnter={onMenuEnter}
+          onMouseLeave={onMenuLeave}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1 text-left animate-in fade-in zoom-in-95 duration-200">
+            <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={(e) => { e.preventDefault(); onMenuLeave(); const name = window.prompt("Rename:", folder.name); if(name) onRenameFolder(name); }}>
+              <Pencil size={14} className="text-gray-400" /> Rename Folder
+            </button>
+            <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={(e) => { e.preventDefault(); onMenuLeave(); onTogglePin(); }}>
+              <Star size={14} className="text-gray-400" /> {folder.isPinned ? "Unpin Folder" : "Pin Folder"}
+            </button>
+            <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700" onClick={(e) => { e.preventDefault(); onMenuLeave(); window.open(`/dashboard/folders/${folder.slug}`, "_blank"); }}>
+              <ExternalLink size={14} className="text-gray-400" /> Open in New Tab
+            </button>
+            <button className="cursor-pointer w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-red-50 text-red-600 font-medium border-t border-gray-100" onClick={(e) => { e.preventDefault(); onMenuLeave(); if(confirm("Delete folder?")) onDeleteFolder(); }}>
+              <Trash2 size={14} /> Delete
+            </button>
+          </div>
+        </div>
+      )}
 
-      {/* Popover on Hover (Desktop only) */}
-      <AnimatePresence>
-        {hovered && !menuOpen && total > 0 && (
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95, x: isLast ? 10 : -10 }}
-            animate={{ opacity: 1, scale: 1, x: 0 }}
-            exit={{ opacity: 0, scale: 0.95, pointerEvents: "none" }}
-            className={`hidden md:flex absolute top-0 z-[80] w-[240px] flex-col gap-1 p-3 rounded-2xl shadow-xl border ${isLast ? 'right-[105%]' : 'left-[105%]'}`}
-            style={{ background: accent.bg, borderColor: accent.front }}
-          >
-            {projects.map(p => (
-              <Link key={p.id} href="/studio" className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-white/40 transition-colors group/item">
-                <div className="w-6 h-6 rounded flex items-center justify-center bg-white/60">
-                  <Layers size={12} style={{ color: p.accent }} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[10px] font-bold truncate" style={{ color: accent.text }}>{p.title}</p>
-                  <p className="text-[8px] opacity-70" style={{ color: accent.text }}>canvas</p>
-                </div>
-              </Link>
-            ))}
-            {notes.map(n => (
-              <Link key={n.id} href={`/notes/create?id=${n.id}`} className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-white/40 transition-colors group/item">
-                <div className="w-6 h-6 rounded flex items-center justify-center bg-white/60 text-[10px]">
-                  {n.coverEmoji}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[10px] font-bold truncate" style={{ color: accent.text }}>{n.title}</p>
-                  <p className="text-[8px] opacity-70" style={{ color: accent.text }}>note {n.published ? "· public" : ""}</p>
-                </div>
-              </Link>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -356,12 +538,30 @@ export function DashboardClient({ user }: DashboardClientProps) {
   const { folders, projects, addFolder, deleteFolder, renameFolder, moveProjectToFolder, toggleFolderPin } = useFolderStore();
   const { notes, createNote, deleteNote, updateNote } = useNotesStore();
   const [search, setSearch] = useState("");
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const menuCloseTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  const handleMenuEnter = (id: string) => {
+    if (menuCloseTimeout.current) clearTimeout(menuCloseTimeout.current);
+    setOpenMenuId(id);
+  };
+
+  const handleMenuLeave = () => {
+    menuCloseTimeout.current = setTimeout(() => {
+      setOpenMenuId(null);
+    }, 150);
+  };
 
   const q = search.toLowerCase();
   
   // Only show root folders on the main dashboard, unless actively searching
-  const baseFolders = q ? folders : folders.filter(f => !f.parentId);
-  const filteredFolders  = baseFolders.filter(f  => f.name.toLowerCase().includes(q));
+  const filteredFolders = search 
+    ? folders.filter(f => 
+        f.name.toLowerCase().includes(q) || 
+        projects.some(p => p.folderId === f.id && p.title.toLowerCase().includes(q)) ||
+        notes.some(n => n.folderId === f.id && n.title.toLowerCase().includes(q))
+      )
+    : folders.filter(f => !f.parentId);
   
   // Sort pinned folders to the front
   filteredFolders.sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
@@ -402,11 +602,10 @@ export function DashboardClient({ user }: DashboardClientProps) {
       </motion.div>
 
       {/* ── Action Buttons ── */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }} className="flex justify-center flex-wrap gap-6 md:gap-10 mb-16 px-4">
-        <ActionButton icon={Plus} label="New Canvas" color="#79A384" href="/studio" />
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }} className="flex justify-center flex-wrap gap-6 md:gap-10 mb-24 px-4 relative z-30">
+        <ActionButton icon={Palette} label="New Canvas" color="#79A384" href="/studio" />
         <ActionButton icon={Folder} label="New Folder" color="#5CBAE6" onClick={handleNewFolder} />
         <ActionButton icon={FileText} label="New Note" color="#F2BC5E" onClick={handleNewNote} />
-        <ActionButton icon={Notebook} label="My Notes" color="#CE93D8" href="/dashboard" onClick={() => window.alert("My Notes view coming in next sprint!")} />
         <ActionButton 
           icon={UploadCloud} 
           label="Upload Media" 
@@ -422,10 +621,10 @@ export function DashboardClient({ user }: DashboardClientProps) {
       </motion.div>
 
       {/* ── Visual Folder Grid ── */}
-      <div className="px-6 md:px-10 relative z-20">
+      <div className="px-6 md:px-10 relative z-20 mt-16">
         {filteredFolders.length > 0 ? (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: 0.2 }}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-12 justify-items-center">
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-16 justify-items-center">
             
             {filteredFolders.map((folder, i) => {
               const folderProjects = projects.filter(p => p.folderId === folder.id);
@@ -434,7 +633,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
                 <VisualFolderCard 
                   key={folder.id} 
                   folder={folder} 
-                  accent={folderAccent(i)}
+                  accent={folderAccent(folder.colorId ?? i)}
                   projects={folderProjects}
                   notes={folderNotes}
                   allFolders={folders}
@@ -445,7 +644,10 @@ export function DashboardClient({ user }: DashboardClientProps) {
                   onDeleteFolder={() => deleteFolder(folder.id)}
                   onRenameFolder={(n) => renameFolder(folder.id, n)}
                   onTogglePin={() => toggleFolderPin(folder.id)}
-                  isLast={i === filteredFolders.length - 1 || i % 3 === 2}
+                  isOpenMenu={openMenuId === folder.id}
+                  searchQuery={q}
+                  onMenuEnter={() => handleMenuEnter(folder.id)}
+                  onMenuLeave={handleMenuLeave}
                 />
               );
             })}
