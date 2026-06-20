@@ -163,7 +163,7 @@ function Sep() {
 // ─────────────────────────────────────────────────────────────
 interface NoteEditorProps {
   content: string;
-  onChange: (json: string, wordCount: number) => void;
+  onChange?: (json: string, wordCount: number) => void;
   editable?: boolean;
   children?: React.ReactNode;
 }
@@ -171,6 +171,8 @@ interface NoteEditorProps {
 export function NoteEditor({ content, onChange, editable = true, children }: NoteEditorProps) {
   const [isDiagramModalOpen, setIsDiagramModalOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [showLinkInput, setShowLinkInput] = useState(false);
+  const [, forceUpdate] = useState({});
 
   const editor = useEditor({
     extensions: [
@@ -195,10 +197,18 @@ export function NoteEditor({ content, onChange, editable = true, children }: Not
     })(),
     editable,
     onUpdate: ({ editor }) => {
-      const json = JSON.stringify(editor.getJSON());
-      const text = editor.getText();
-      const wc = text.trim() ? text.trim().split(/\s+/).length : 0;
-      onChange(json, wc);
+      if (onChange) {
+        const json = JSON.stringify(editor.getJSON());
+        const text = editor.getText();
+        const wc = text.trim() ? text.trim().split(/\s+/).length : 0;
+        onChange(json, wc);
+      }
+    },
+    onTransaction: () => {
+      forceUpdate({});
+    },
+    onSelectionUpdate: () => {
+      forceUpdate({});
     },
   });
 
@@ -305,21 +315,64 @@ export function NoteEditor({ content, onChange, editable = true, children }: Not
           <Sep />
 
           {/* Link */}
-          <TB
-            onClick={() => {
-              if (can.link) { editor.chain().focus().unsetLink().run(); return; }
-              const url = window.prompt("Enter URL:");
-              if (url) editor.chain().focus().setLink({ href: url }).run();
-            }}
-            active={can.link} title="Link">
-            <Link2 size={13} />
-          </TB>
+          <div className="relative flex items-center">
+            <TB
+              onClick={() => {
+                if (can.link) { editor.chain().focus().unsetLink().run(); return; }
+                setShowLinkInput(true);
+              }}
+              active={can.link} title="Link">
+              <Link2 size={13} />
+            </TB>
+
+            {showLinkInput && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setShowLinkInput(false)} />
+                <div
+                  className="absolute top-8 left-0 rounded-xl border shadow-xl z-50 p-2 flex items-center gap-2"
+                  style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", width: 260 }}
+                >
+                  <input
+                    type="url"
+                    placeholder="https://..."
+                    className="flex-1 text-xs px-2 py-1.5 rounded border focus:outline-none"
+                    style={{ background: "var(--bg-base)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    autoFocus
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        const val = e.currentTarget.value;
+                        if (val) editor.chain().focus().setLink({ href: val }).run();
+                        setShowLinkInput(false);
+                      } else if (e.key === "Escape") {
+                        setShowLinkInput(false);
+                      }
+                    }}
+                  />
+                  <button
+                    onClick={(e) => {
+                      const input = e.currentTarget.previousElementSibling as HTMLInputElement;
+                      const val = input.value;
+                      if (val) editor.chain().focus().setLink({ href: val }).run();
+                      setShowLinkInput(false);
+                    }}
+                    className="px-3 py-1.5 rounded text-xs font-semibold text-white transition-all hover:opacity-90"
+                    style={{ background: "var(--green-600)" }}
+                  >
+                    Add
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
 
           <Sep />
 
           {/* Scientific Blocks */}
           <TB
-            onClick={() => editor.chain().focus().insertContent({ type: "callout" }).run()}
+            onClick={() => editor.chain().focus().insertContent({ 
+              type: "callout",
+              content: [{ type: "paragraph" }]
+            }).run()}
             active={can.callout}
             title="💡 Key Insight"
           >
@@ -328,7 +381,10 @@ export function NoteEditor({ content, onChange, editable = true, children }: Not
           </TB>
 
           <TB
-            onClick={() => editor.chain().focus().insertContent({ type: "summary" }).run()}
+            onClick={() => editor.chain().focus().insertContent({ 
+              type: "summary",
+              content: [{ type: "text", text: " " }] // Needs some text or TipTap throws if empty sometimes
+            }).run()}
             active={can.summary}
             title="📖 Summary"
           >

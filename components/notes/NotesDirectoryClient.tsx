@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Search, ArrowUpRight, BookOpen } from "lucide-react";
+import { Search, ArrowUpRight, BookOpen, Plus, Clock } from "lucide-react";
 import { CATEGORIES, SAMPLE_NOTES } from "@/lib/notes-data";
 import type { CategoryMeta } from "@/lib/types";
+import { useNotesStore } from "@/store/notes";
+import { useMounted } from "@/hooks/use-mounted";
 
 // ─── Animation ────────────────────────────────────────────────
 
@@ -37,7 +39,13 @@ const CAT_STYLES: Record<string, { bg: string; accent: string; border: string; g
 // ─── Category Card ────────────────────────────────────────────
 
 function CategoryCard({ cat }: { cat: CategoryMeta }) {
-  const noteCount = SAMPLE_NOTES.filter((n) => n.category === cat.slug).length;
+  // We'll calculate noteCount on mount to include both sample and user notes.
+  const isMounted = useMounted();
+  const store = useNotesStore();
+  const userNotesCount = isMounted ? store.notes.filter(n => n.category === cat.slug).length : 0;
+  const sampleNotesCount = SAMPLE_NOTES.filter((n) => n.category === cat.slug).length;
+  const noteCount = sampleNotesCount + userNotesCount;
+  
   const style = CAT_STYLES[cat.slug] ?? { bg: "#E8F5ED", accent: "#2D6A4F", border: "#B7DFC8", glow: "#52B788" };
 
   return (
@@ -114,12 +122,36 @@ function CategoryCard({ cat }: { cat: CategoryMeta }) {
 
 export function NotesDirectoryClient() {
   const [query, setQuery] = useState("");
+  const [user, setUser] = useState<any>(null);
+  const isMounted = useMounted();
+  const store = useNotesStore();
+
+  useEffect(() => {
+    // Import dynamically to avoid SSR issues if needed, but it's a client component
+    import("@/utils/supabase/client").then(({ createClient }) => {
+      const supabase = createClient();
+      supabase.auth.getUser().then(({ data: { user } }) => {
+        setUser(user);
+      });
+
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        setUser(session?.user ?? null);
+      });
+
+      return () => subscription.unsubscribe();
+    });
+  }, []);
 
   const filteredCats = CATEGORIES.filter((c) =>
     query.trim() === "" ||
     c.label.toLowerCase().includes(query.toLowerCase()) ||
     c.description.toLowerCase().includes(query.toLowerCase())
   );
+  
+  // Sort notes by updated at descending
+  const recentNotes = isMounted 
+    ? [...store.notes].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 3)
+    : [];
 
   return (
     <>
@@ -296,8 +328,83 @@ export function NotesDirectoryClient() {
         </div>
       </div>
 
+      {/* ── Recent Notes & CTA ── */}
+      <section style={{ background: "var(--bg-base)", paddingTop: "var(--space-8)" }}>
+        <div className="container-base">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+            <h2 className="font-heading font-bold text-xl sm:text-2xl" style={{ color: "var(--text-primary)" }}>
+              {recentNotes.length > 0 ? "Recent Notes" : "Your Notes"}
+            </h2>
+            <Link
+              href={user ? "/notes/create" : "/login?redirect=/notes/create"}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-semibold transition-all hover:-translate-y-0.5"
+              style={{
+                background: "var(--green-600)",
+                color: "white",
+                boxShadow: "0 4px 14px rgba(45, 106, 79, 0.25)",
+              }}
+            >
+              <Plus size={18} />
+              Create New Note
+            </Link>
+          </div>
+
+          {recentNotes.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-12">
+              {recentNotes.map((note) => (
+                <Link
+                  key={note.id}
+                  href={`/notes/${note.category || 'general'}/${note.id}`}
+                  className="group flex flex-col p-5 rounded-2xl border transition-all hover:shadow-lg"
+                  style={{
+                    background: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = "var(--green-400)";
+                    e.currentTarget.style.transform = "translateY(-2px)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = "var(--border-subtle)";
+                    e.currentTarget.style.transform = "";
+                  }}
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <span className="text-3xl bg-[var(--bg-panel)] w-12 h-12 flex items-center justify-center rounded-xl">
+                      {note.coverEmoji || '📓'}
+                    </span>
+                    <ArrowUpRight
+                      size={18}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity"
+                      style={{ color: "var(--green-600)" }}
+                    />
+                  </div>
+                  <h3 className="font-heading font-bold text-lg mb-1 truncate" style={{ color: "var(--text-primary)" }}>
+                    {note.title || "Untitled Note"}
+                  </h3>
+                  <div className="flex items-center gap-3 text-sm" style={{ color: "var(--text-muted)" }}>
+                    <span className="flex items-center gap-1.5 border px-2 py-0.5 rounded-full" style={{ borderColor: "var(--border-subtle)" }}>
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--green-500)" }} />
+                      {CATEGORIES.find(c => c.slug === note.category)?.label || 'General'}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Clock size={12} />
+                      {new Date(note.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+          
+          <h2 className="font-heading font-bold text-xl sm:text-2xl mb-6" style={{ color: "var(--text-primary)" }}>
+            Explore Disciplines
+          </h2>
+        </div>
+      </section>
+
       {/* ── Category Grid ── */}
-      <section className="flex-1" style={{ background: "var(--bg-base)", paddingBlock: "var(--space-8)" }}>
+      <section className="flex-1" style={{ background: "var(--bg-base)", paddingBottom: "var(--space-8)" }}>
         <div className="container-base">
           {filteredCats.length === 0 ? (
             <div className="flex flex-col items-center text-center py-20 gap-4">

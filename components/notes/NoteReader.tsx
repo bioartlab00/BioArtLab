@@ -12,9 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { CATEGORIES, SAMPLE_NOTES } from "@/lib/notes-data";
-import { getNoteContent } from "@/lib/note-content";
 import type { NoteMeta } from "@/lib/types";
-import type { NoteSection } from "@/lib/note-content";
 
 // ─── Animation Variants ───────────────────────────────────────
 
@@ -53,194 +51,7 @@ const TAG_COLORS: Record<string, { bg: string; text: string; border: string }> =
 };
 
 // ─── Content Block Renderers ─────────────────────────────────
-
-function renderSection(section: NoteSection, index: number) {
-  switch (section.type) {
-    case "heading":
-      return (
-        <motion.h2
-          key={index}
-          variants={fadeUp}
-          className="font-heading font-bold mt-10 mb-4"
-          style={{
-            fontSize: "clamp(1.25rem, 2.5vw, 1.5rem)",
-            color: "var(--green-900)",
-            lineHeight: 1.25,
-            letterSpacing: "-0.01em",
-            borderBottom: "2px solid var(--green-100)",
-            paddingBottom: "0.5rem",
-          }}
-        >
-          {section.content}
-        </motion.h2>
-      );
-
-    case "subheading":
-      return (
-        <motion.h3
-          key={index}
-          variants={fadeUp}
-          className="font-heading font-semibold mt-7 mb-3"
-          style={{
-            fontSize: "clamp(1.05rem, 2vw, 1.2rem)",
-            color: "var(--green-800)",
-            lineHeight: 1.3,
-          }}
-        >
-          {section.content}
-        </motion.h3>
-      );
-
-    case "paragraph":
-      return (
-        <motion.p
-          key={index}
-          variants={fadeUp}
-          className="leading-relaxed mb-5"
-          style={{
-            fontSize: "clamp(0.9375rem, 1.6vw, 1.0625rem)",
-            color: "var(--text-primary)",
-            lineHeight: 1.85,
-          }}
-        >
-          {section.content}
-        </motion.p>
-      );
-
-    case "callout":
-      return (
-        <motion.div
-          key={index}
-          variants={fadeUp}
-          className="my-6 rounded-xl border-l-4 p-5"
-          style={{
-            background: "var(--green-50)",
-            borderColor: "var(--green-400)",
-            borderLeft: "4px solid var(--green-400)",
-          }}
-        >
-          <p
-            className="font-semibold mb-1.5 flex items-center gap-2 text-sm uppercase tracking-wider"
-            style={{ color: "var(--green-800)" }}
-          >
-            <Sparkles size={14} />
-            {section.label}
-          </p>
-          <p
-            className="leading-relaxed"
-            style={{
-              fontSize: "0.9375rem",
-              color: "var(--text-secondary)",
-              lineHeight: 1.75,
-            }}
-          >
-            {section.content}
-          </p>
-        </motion.div>
-      );
-
-    case "list":
-      return (
-        <motion.div key={index} variants={fadeUp} className="my-5">
-          {section.content && (
-            <p
-              className="font-semibold mb-3"
-              style={{ fontSize: "0.9375rem", color: "var(--text-primary)" }}
-            >
-              {section.content}
-            </p>
-          )}
-          <ul className="space-y-3">
-            {section.items?.map((item, i) => (
-              <li
-                key={i}
-                className="flex gap-3 leading-relaxed"
-                style={{ fontSize: "0.9375rem", color: "var(--text-primary)", lineHeight: 1.75 }}
-              >
-                <span
-                  className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold mt-0.5"
-                  style={{ background: "var(--green-100)", color: "var(--green-800)" }}
-                >
-                  {i + 1}
-                </span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </motion.div>
-      );
-
-    case "summary":
-      return (
-        <motion.div
-          key={index}
-          variants={fadeUp}
-          className="my-8 rounded-2xl p-6 border"
-          style={{
-            background: "var(--green-900)",
-            borderColor: "var(--green-800)",
-          }}
-        >
-          <p
-            className="font-heading font-bold mb-3 flex items-center gap-2"
-            style={{ color: "var(--green-200)", fontSize: "0.875rem", textTransform: "uppercase", letterSpacing: "0.08em" }}
-          >
-            <BookOpen size={14} />
-            Summary
-          </p>
-          <p
-            className="leading-relaxed"
-            style={{
-              fontSize: "0.9375rem",
-              color: "var(--text-inverse)",
-              lineHeight: 1.8,
-              opacity: 0.92,
-            }}
-          >
-            {section.content}
-          </p>
-        </motion.div>
-      );
-
-    case "keyterms":
-      return (
-        <motion.div key={index} variants={fadeUp} className="my-8">
-          <p
-            className="font-heading font-bold mb-4 flex items-center gap-2"
-            style={{ color: "var(--green-900)", fontSize: "1rem", textTransform: "uppercase", letterSpacing: "0.06em" }}
-          >
-            <Tag size={14} />
-            Key Terms
-          </p>
-          <dl className="space-y-3">
-            {section.terms?.map((t, i) => (
-              <div
-                key={i}
-                className="flex gap-3 rounded-xl p-4 border"
-                style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-              >
-                <dt
-                  className="font-semibold flex-shrink-0 w-40 md:w-48"
-                  style={{ fontSize: "0.875rem", color: "var(--green-800)" }}
-                >
-                  {t.term}
-                </dt>
-                <dd
-                  className="leading-relaxed"
-                  style={{ fontSize: "0.875rem", color: "var(--text-secondary)", lineHeight: 1.7 }}
-                >
-                  {t.definition}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </motion.div>
-      );
-
-    default:
-      return null;
-  }
-}
+// (Removed renderSection as we now use TipTap NoteEditor for all rendering)
 
 // ─── Related Note Card ────────────────────────────────────────
 
@@ -303,23 +114,75 @@ function RelatedNoteCard({ note }: { note: NoteMeta }) {
 
 // ─── Main NoteReader Component ────────────────────────────────
 
+import { useNotesStore } from "@/store/notes";
+import { NOTE_CONTENT } from "@/lib/note-content";
+import dynamic from "next/dynamic";
+import { useMounted } from "@/hooks/use-mounted";
+
+// Dynamically import the NoteEditor to avoid SSR issues with TipTap
+const NoteEditor = dynamic(
+  () => import("@/components/notes/NoteEditor").then((mod) => mod.NoteEditor),
+  { ssr: false }
+);
+
 interface NoteReaderProps {
-  note: NoteMeta;
+  initialNote: NoteMeta | null;
+  slug: string;
+  category: string;
 }
 
-export function NoteReader({ note }: NoteReaderProps) {
-  const cat = CATEGORIES.find((c) => c.slug === note.category);
-  const colors = TAG_COLORS[note.category] ?? {
+export function NoteReader({ initialNote, slug, category }: NoteReaderProps) {
+  const isMounted = useMounted();
+  const store = useNotesStore();
+  
+  // Find note from store if not provided via initialNote
+  const userNote = store.notes.find((n) => n.id === slug);
+  
+  // Determine if it's a sample note or user note
+  const isSample = !!initialNote;
+  const activeNote = initialNote || userNote;
+
+  if (isMounted && !activeNote) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-base)]">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[var(--green-900)] mb-2">Note Not Found</h1>
+          <p className="text-[var(--text-secondary)] mb-6">The note you are looking for does not exist.</p>
+          <Link href="/notes" className="px-4 py-2 bg-[var(--green-600)] text-white rounded-lg font-medium">
+            Back to Notes
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Prevent hydration mismatch
+  if (!activeNote) return null;
+
+  // Extract common properties
+  const title = isSample ? initialNote.title : userNote?.title;
+  const excerpt = isSample ? initialNote.excerpt : "";
+  const readingTimeMin = isSample ? initialNote.readingTimeMin : userNote?.wordCount ? Math.max(1, Math.ceil(userNote.wordCount / 200)) : 1;
+  const publishedAt = isSample ? initialNote.publishedAt : userNote?.createdAt;
+  const tags = isSample ? initialNote.tags : userNote?.tags || [];
+  const isFeatured = isSample ? initialNote.featured : false;
+  
+  const contentJSON = isSample 
+    ? NOTE_CONTENT[initialNote.slug]?.content 
+    : userNote?.content;
+
+  const cat = CATEGORIES.find((c) => c.slug === category);
+  const colors = TAG_COLORS[category] ?? {
     bg: "var(--green-100)",
     text: "var(--green-900)",
     border: "var(--green-200)",
   };
-  const content = getNoteContent(note.slug);
+
   const relatedNotes = SAMPLE_NOTES.filter(
-    (n) => n.category === note.category && n.slug !== note.slug
+    (n) => n.category === category && n.slug !== slug
   ).slice(0, 3);
   const otherNotes = SAMPLE_NOTES.filter(
-    (n) => n.category !== note.category
+    (n) => n.category !== category
   ).slice(0, 3);
 
   return (
@@ -345,13 +208,13 @@ export function NoteReader({ note }: NoteReaderProps) {
               Notes
             </Link>
             <span>/</span>
-            <span style={{ color: TAG_COLORS[note.category]?.text || "var(--green-400)" }}>{cat?.label}</span>
+            <span style={{ color: TAG_COLORS[category]?.text || "var(--green-400)" }}>{cat?.label || 'General'}</span>
             <span>/</span>
             <span
               className="truncate max-w-[200px] md:max-w-none"
               style={{ color: "var(--text-primary)" }}
             >
-              {note.title}
+              {title}
             </span>
           </nav>
         </div>
@@ -361,7 +224,7 @@ export function NoteReader({ note }: NoteReaderProps) {
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-start">
 
           {/* ── Main Content ── */}
-          <main className="flex-1 min-w-0">
+          <main className="flex-1 min-w-0 w-full max-w-4xl">
             {/* Back link */}
             <Link
               href="/notes"
@@ -394,9 +257,9 @@ export function NoteReader({ note }: NoteReaderProps) {
                     borderColor: colors.border,
                   }}
                 >
-                  <span>{cat?.emoji}</span>
-                  {cat?.label}
-                  {note.featured && (
+                  <span>{cat?.emoji || '📓'}</span>
+                  {cat?.label || 'General'}
+                  {isFeatured && (
                     <span
                       className="ml-1 flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full"
                       style={{ background: "var(--amber-100)", color: "#92400E" }}
@@ -418,7 +281,7 @@ export function NoteReader({ note }: NoteReaderProps) {
                   lineHeight: 1.15,
                 }}
               >
-                {note.title}
+                {title}
               </motion.h1>
 
               {/* Meta row */}
@@ -432,17 +295,17 @@ export function NoteReader({ note }: NoteReaderProps) {
                   style={{ color: "var(--text-muted)" }}
                 >
                   <Clock size={14} />
-                  <span>{note.readingTimeMin} min read</span>
+                  <span>{readingTimeMin} min read</span>
                 </div>
                 <div
                   className="flex items-center gap-1.5 text-sm"
                   style={{ color: "var(--text-muted)" }}
                 >
                   <Calendar size={14} />
-                  <span>{formatDate(note.publishedAt)}</span>
+                  <span>{publishedAt ? formatDate(publishedAt) : "Recently"}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {note.tags.map((tag) => (
+                  {tags.map((tag) => (
                     <span
                       key={tag}
                       className="text-xs px-2.5 py-0.5 rounded-full border"
@@ -459,28 +322,31 @@ export function NoteReader({ note }: NoteReaderProps) {
               </motion.div>
 
               {/* Excerpt */}
-              <motion.p
-                variants={fadeUp}
-                className="mt-5 leading-relaxed"
-                style={{
-                  fontSize: "clamp(1rem, 1.8vw, 1.125rem)",
-                  color: "var(--text-secondary)",
-                  lineHeight: 1.8,
-                  fontStyle: "italic",
-                }}
-              >
-                {note.excerpt}
-              </motion.p>
+              {excerpt && (
+                <motion.p
+                  variants={fadeUp}
+                  className="mt-5 leading-relaxed"
+                  style={{
+                    fontSize: "clamp(1rem, 1.8vw, 1.125rem)",
+                    color: "var(--text-secondary)",
+                    lineHeight: 1.8,
+                    fontStyle: "italic",
+                  }}
+                >
+                  {excerpt}
+                </motion.p>
+              )}
             </motion.header>
 
             {/* Article body */}
-            {content ? (
+            {contentJSON ? (
               <motion.article
                 variants={stagger}
                 initial="hidden"
                 animate="show"
+                className="note-reader-content"
               >
-                {content.sections.map((section, i) => renderSection(section, i))}
+                <NoteEditor editable={false} content={contentJSON} />
               </motion.article>
             ) : (
               <div

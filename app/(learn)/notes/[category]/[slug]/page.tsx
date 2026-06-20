@@ -66,22 +66,19 @@ export default async function NoteDetailPage({
 }) {
   const { category, slug } = await params;
 
-  const note = SAMPLE_NOTES.find(
+  // Try to find the note in the statically generated sample notes
+  const initialNote = SAMPLE_NOTES.find(
     (n) => n.category === category && n.slug === slug
-  );
+  ) || null;
 
-  if (!note) {
-    notFound();
-  }
-
-  // JSON-LD structured data for the article
-  const jsonLd = {
+  // JSON-LD structured data for the article (only for sample notes)
+  const jsonLd = initialNote ? {
     "@context": "https://schema.org",
     "@type": "Article",
-    headline: note.title,
-    description: note.excerpt,
-    keywords: note.tags.join(", "),
-    datePublished: note.publishedAt,
+    headline: initialNote.title,
+    description: initialNote.excerpt,
+    keywords: initialNote.tags.join(", "),
+    datePublished: initialNote.publishedAt,
     publisher: {
       "@type": "Organization",
       name: "BioArtLab",
@@ -89,17 +86,19 @@ export default async function NoteDetailPage({
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `https://bioartlab.com/notes/${note.category}/${note.slug}`,
+      "@id": `https://bioartlab.com/notes/${initialNote.category}/${initialNote.slug}`,
     },
-  };
+  } : null;
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <NoteReader note={note} />
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
+      <NoteReader initialNote={initialNote} slug={slug} category={category} />
     </>
   );
 }

@@ -22,7 +22,7 @@ export const CalloutExtension = Node.create({
         tag: 'div[data-type="callout"]',
         getAttrs: (dom) => {
           return {
-            label: dom.getAttribute("data-label") || "Key Insight",
+            label: dom.getAttribute("data-label") ?? "Key Insight",
           };
         },
       },
@@ -30,7 +30,7 @@ export const CalloutExtension = Node.create({
   },
 
   renderHTML({ HTMLAttributes }) {
-    return ['div', mergeAttributes(HTMLAttributes, { 'data-type': 'callout', 'data-label': HTMLAttributes.label || 'Key Insight' }), 0];
+    return ['div', mergeAttributes(HTMLAttributes, { 'data-type': 'callout', 'data-label': HTMLAttributes.label ?? 'Key Insight' }), 0];
   },
 
   addNodeView() {
@@ -40,7 +40,7 @@ export const CalloutExtension = Node.create({
 
 function CalloutNodeView(props: any) {
   const { node, updateAttributes, editor } = props;
-  const label = node.attrs.label || "Key Insight";
+  const label = node.attrs.label ?? "Key Insight";
   const isEditable = editor.isEditable;
 
   return (
