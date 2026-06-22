@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { Layers, MoreHorizontal, FolderOpen, Trash2, Lock, Globe } from "lucide-react";
+import { DeleteNoteModal } from "./DeleteNoteModal";
 
 export function relTime(iso: string) {
   const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -74,6 +75,8 @@ export function CanvasCard({ proj, isOpenMenu, onMenuEnter, onMenuLeave, onMoveP
 }
 
 export function NoteCard({ note, isOpenMenu, onMenuEnter, onMenuLeave, onTogglePublish, onMoveNote, onDeleteNote, allFolders, currentFolderId }: any) {
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
   return (
     <div 
       className={`group relative flex flex-col items-center w-[170px] select-none ${isOpenMenu ? 'z-[60]' : 'z-10'}`}
@@ -106,7 +109,7 @@ export function NoteCard({ note, isOpenMenu, onMenuEnter, onMenuLeave, onToggleP
             <div className="absolute top-6 right-[-10px] z-[100]" onClick={(e) => e.stopPropagation()}>
               <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1 animate-in fade-in zoom-in-95 duration-200 text-left">
                 <button onClick={(e) => { e.stopPropagation(); onTogglePublish(note.id); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer border-b border-gray-50">
-                  {note.published ? <><Lock size={14} className="text-gray-400" /> Make Private</> : <><Globe size={14} className="text-green-600" /> Publish Note</>}
+                  {note.publishStatus === 'published' ? <><Lock size={14} className="text-gray-400" /> Make Private</> : <><Globe size={14} className="text-green-600" /> Publish Note</>}
                 </button>
                 <div className="max-h-48 overflow-y-auto">
                   <div className="px-4 py-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50/50">Move to</div>
@@ -120,7 +123,7 @@ export function NoteCard({ note, isOpenMenu, onMenuEnter, onMenuLeave, onToggleP
                   ))}
                 </div>
                 <div className="h-px bg-gray-100 my-1"></div>
-                <button onClick={(e) => { e.stopPropagation(); if(confirm("Delete note?")) onDeleteNote(note.id); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-red-50 text-red-600 font-medium cursor-pointer">
+                <button onClick={(e) => { e.stopPropagation(); setIsDeleteModalOpen(true); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 hover:bg-red-50 text-red-600 font-medium cursor-pointer">
                   <Trash2 size={14} /> Delete
                 </button>
               </div>
@@ -135,6 +138,12 @@ export function NoteCard({ note, isOpenMenu, onMenuEnter, onMenuLeave, onToggleP
           <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Note • <span suppressHydrationWarning>{relTime(note.updatedAt)}</span>
         </p>
       </div>
+
+      <DeleteNoteModal 
+        isOpen={isDeleteModalOpen} 
+        onClose={() => setIsDeleteModalOpen(false)} 
+        onConfirm={() => onDeleteNote(note.id)} 
+      />
     </div>
   );
 }

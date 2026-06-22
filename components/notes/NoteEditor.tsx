@@ -19,7 +19,7 @@ import {
   Highlighter, Image as ImageIcon, Subscript as SubIcon, Superscript as SupIcon,
   Sparkles, BookOpen, Tag, ChevronDown
 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useMemo } from "react";
 import "./editor.css";
 
 // Import custom extensions
@@ -174,24 +174,27 @@ export function NoteEditor({ content, onChange, editable = true, children }: Not
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [, forceUpdate] = useState({});
 
+  const extensions = useMemo(() => [
+    StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] } }),
+    UnderlineExt,
+    Subscript,
+    Superscript,
+    TextStyle,
+    Color,
+    Highlight.configure({ multicolor: true }),
+    TextAlign.configure({ types: ["heading", "paragraph"] }),
+    Placeholder.configure({ placeholder: "Start writing your research note…" }),
+    Link.configure({ openOnClick: false, autolink: true }),
+    ImageExt.configure({ inline: false, allowBase64: true }),
+    CalloutExtension,
+    SummaryExtension,
+    KeyTermsExtension,
+    DiagramExtension,
+  ], []);
+
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] } }),
-      UnderlineExt,
-      Subscript,
-      Superscript,
-      TextStyle,
-      Color,
-      Highlight.configure({ multicolor: true }),
-      TextAlign.configure({ types: ["heading", "paragraph"] }),
-      Placeholder.configure({ placeholder: "Start writing your research note…" }),
-      Link.configure({ openOnClick: false, autolink: true }),
-      ImageExt.configure({ inline: false, allowBase64: true }),
-      CalloutExtension,
-      SummaryExtension,
-      KeyTermsExtension,
-      DiagramExtension,
-    ],
+    immediatelyRender: false,
+    extensions,
     content: (() => {
       try { return JSON.parse(content); } catch { return content || "<p></p>"; }
     })(),

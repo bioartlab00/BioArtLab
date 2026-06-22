@@ -46,7 +46,7 @@ export function CreateFolderModal({ isOpen, onClose, parentId = null }: CreateFo
 
     // Small delay for UX polish
     await new Promise((r) => setTimeout(r, 300));
-    const folder = addFolder(name.trim(), parentId, colorId);
+    const folder = await addFolder(name.trim(), parentId, colorId);
     setIsLoading(false);
     setName("");
     setColorId(0);

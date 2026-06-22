@@ -1,5 +1,6 @@
 import { ConditionalShell } from "@/components/ui/ConditionalShell";
 import { Footer } from "@/components/ui/Footer";
+import { SupabaseDataInitializer } from "@/components/dashboard/SupabaseDataInitializer";
 
 export default function LearnLayout({
   children,
@@ -8,6 +9,7 @@ export default function LearnLayout({
 }) {
   return (
     <>
+      <SupabaseDataInitializer />
       {children}
       <ConditionalShell>
         <Footer />

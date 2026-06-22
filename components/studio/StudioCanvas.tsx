@@ -562,6 +562,75 @@ export function StudioCanvas() {
         backgroundImage: "radial-gradient(#9C9289 1.2px, transparent 1.2px)",
         backgroundSize: "24px 24px",
       }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        // 1. Try files first
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          const file = e.dataTransfer.files[0];
+          if (file.type.startsWith("image/")) {
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+              if (evt.target?.result) {
+                const pos = toSlide(e.clientX, e.clientY);
+                addShape({
+                  type: "image",
+                  x: pos.x,
+                  y: pos.y,
+                  width: 200,
+                  height: 200,
+                  rotation: 0,
+                  opacity: 1,
+                  fill: "transparent",
+                  stroke: "transparent",
+                  strokeWidth: 0,
+                  src: evt.target.result as string,
+                });
+                useStudioStore.getState().addToUploadHistory({ src: evt.target.result as string, name: file.name });
+              }
+            };
+            reader.readAsDataURL(file);
+            return;
+          }
+        }
+        // 2. Try URL
+        const html = e.dataTransfer.getData("text/html");
+        const url = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain");
+        
+        let imgSrc = "";
+        if (html) {
+          const match = html.match(/src="([^"]+)"/);
+          if (match) imgSrc = match[1];
+        }
+        if (!imgSrc && url && url.match(/\.(jpeg|jpg|gif|png|svg|webp)$/i)) {
+          imgSrc = url;
+        }
+        if (!imgSrc && url && url.startsWith("http")) {
+          // If it's a URL but doesn't have image extension, we can try to use it
+          imgSrc = url;
+        }
+
+        if (imgSrc) {
+          const pos = toSlide(e.clientX, e.clientY);
+          addShape({
+            type: "image",
+            x: pos.x,
+            y: pos.y,
+            width: 200,
+            height: 200,
+            rotation: 0,
+            opacity: 1,
+            fill: "transparent",
+            stroke: "transparent",
+            strokeWidth: 0,
+            src: imgSrc,
+          });
+          useStudioStore.getState().addToUploadHistory({ src: imgSrc, name: "Dropped Image" });
+        }
+      }}
     >
       {/* Slide */}
       <div

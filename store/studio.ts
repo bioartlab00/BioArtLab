@@ -102,6 +102,11 @@ interface StudioStore {
   uploadHistory: { id: string; src: string; name: string }[];
   addToUploadHistory: (img: { src: string; name: string }) => void;
   clearUploadHistory: () => void;
+
+  // Floating PiP Mode
+  isFloating: boolean;
+  pipWindow: Window | null;
+  setIsFloating: (floating: boolean, win?: Window | null) => void;
 }
 
 // ============================================================
@@ -128,6 +133,16 @@ export const useStudioStore = create<StudioStore>()(
       canvasBackground: "#ffffff",
       slideSize: { width: 1280, height: 720, label: "16:9" },
       uploadHistory: [],
+      isFloating: false,
+      pipWindow: null,
+
+      setIsFloating: (floating, win = null) => {
+        const { pipWindow } = get();
+        if (!floating && pipWindow) {
+          try { pipWindow.close(); } catch (e) {}
+        }
+        set({ isFloating: floating, pipWindow: floating ? win : null });
+      },
 
       // ── Shape CRUD ──────────────────────────────────────────
       addShape: (shape) => {

@@ -17,6 +17,7 @@ import {
   Layers,
   Trash2,
   LayoutTemplate,
+  AppWindow,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -382,6 +383,27 @@ export function StudioToolbar() {
           <Trash2 size={15} />
         </button>
       )}
+
+      {/* Float Canvas */}
+      <button
+        onClick={async () => {
+          const s = useStudioStore.getState();
+          if (s.isFloating) {
+            s.setIsFloating(false);
+          } else {
+            const { requestFloatingWindow } = await import("@/components/studio/FloatingCanvas");
+            const win = await requestFloatingWindow();
+            if (win) {
+              s.setIsFloating(true, win);
+            }
+          }
+        }}
+        className="flex items-center justify-center w-8 h-8 rounded-lg transition-all hover:bg-[var(--bg-sunken)]"
+        style={{ color: "var(--text-secondary)" }}
+        title="Float Canvas (Picture-in-Picture)"
+      >
+        <AppWindow size={15} />
+      </button>
 
       {/* Export */}
       <div className="relative">

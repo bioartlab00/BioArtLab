@@ -342,7 +342,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
                   onMoveNote={(nid: string, fid: string | null) => updateNote(nid, { folderId: fid })}
                   onDeleteProject={pid => useFolderStore.setState(s => ({ projects: s.projects.filter(x => x.id !== pid) }))}
                   onDeleteNote={deleteNote}
-                  onTogglePublish={nid => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { published: !n.published }); }}
+                  onTogglePublish={nid => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : 'published' }); }}
                   onDeleteFolder={() => deleteFolder(folder.id)}
                   onRenameFolder={(n) => renameFolder(folder.id, n)}
                   onTogglePin={() => toggleFolderPin(folder.id)}
@@ -394,7 +394,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
                   isOpenMenu={openMenuId === note.id}
                   onMenuEnter={() => handleMenuEnter(note.id)}
                   onMenuLeave={handleMenuLeave}
-                  onTogglePublish={(nid: string) => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { published: !n.published }); }}
+                  onTogglePublish={(nid: string) => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : 'published' }); }}
                   onMoveNote={(nid: string, fid: string | null) => updateNote(nid, { folderId: fid })}
                   onDeleteNote={deleteNote}
                   allFolders={folders}

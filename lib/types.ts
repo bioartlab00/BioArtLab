@@ -14,7 +14,8 @@ export type BioCategory =
   | "physiology"
   | "anatomy"
   | "evolutionary-biology"
-  | "bioinformatics";
+  | "bioinformatics"
+  | "immunology";
 
 export interface CategoryMeta {
   slug: BioCategory;

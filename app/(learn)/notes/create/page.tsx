@@ -13,15 +13,15 @@ import { useNotesStore, ALL_NOTE_CATEGORIES, countWords } from "@/store/notes";
 import { useFolderStore } from "@/store/folders";
 import dynamic from "next/dynamic";
 
+import { CapybaraLoader } from "@/components/ui/CapybaraLoader";
+
 // Dynamically import editor to avoid SSR issues with TipTap
 const NoteEditor = dynamic(
   () => import("@/components/notes/NoteEditor").then(m => ({ default: m.NoteEditor })),
   { ssr: false, loading: () => (
-    <div className="flex-1 flex items-center justify-center">
-      <div className="flex flex-col items-center gap-3">
-        <div className="w-8 h-8 border-2 rounded-full animate-spin" style={{ borderColor: "var(--green-400)", borderTopColor: "transparent" }} />
-        <p className="text-sm" style={{ color: "var(--text-muted)" }}>Loading editor…</p>
-      </div>
+    <div className="flex-1 flex flex-col items-center justify-center">
+      <CapybaraLoader />
+      <p className="text-sm mt-4 font-medium" style={{ color: "var(--text-muted)" }}>Loading editor…</p>
     </div>
   )}
 );
@@ -63,9 +63,30 @@ function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) 
 }
 
 // ─────────────────────────────────────────────────────────────
-// Page
+// Page Wrapper (Fix Hydration Mismatch & Stale State)
 // ─────────────────────────────────────────────────────────────
 export default function CreateNotePage() {
+  const [isMounted, setIsMounted] = useState(false);
+  const isLoaded = useNotesStore(s => s.isLoaded);
+
+  useEffect(() => setIsMounted(true), []);
+
+  if (!isMounted || !isLoaded) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center h-screen" style={{ background: "var(--bg-base)" }}>
+        <CapybaraLoader />
+        <p className="text-sm mt-4 font-medium" style={{ color: "var(--text-muted)" }}>Loading notes...</p>
+      </div>
+    );
+  }
+
+  return <CreateNotePageInner />;
+}
+
+// ─────────────────────────────────────────────────────────────
+// Page Content
+// ─────────────────────────────────────────────────────────────
+function CreateNotePageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const existingId = searchParams.get("id");
@@ -81,11 +102,11 @@ export default function CreateNotePage() {
   const backUrl = folder ? `/dashboard/folders/${folder.slug}` : "/notes";
 
   const [title, setTitle]     = useState(existing?.title ?? "Untitled Note");
-  const [content, setContent] = useState(existing?.content ?? "");
+  const [content, setContent] = useState(existing?.content ?? '{"type":"doc","content":[{"type":"paragraph"}]}');
   const [category, setCategory] = useState(existing?.category ?? "general");
   const [tags, setTags]       = useState<string[]>(existing?.tags ?? []);
   const [wordCount, setWordCount] = useState(existing?.wordCount ?? 0);
-  const [published, setPublished] = useState(existing?.published ?? false);
+  const [publishStatus, setPublishStatus] = useState<"draft" | "in_review" | "published">(existing?.publishStatus ?? "draft");
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [saving, setSaving]   = useState(false);
   const [showCatMenu, setShowCatMenu] = useState(false);
@@ -105,7 +126,7 @@ export default function CreateNotePage() {
   }, []);
 
   const save = useCallback((c = content, wc = wordCount) => {
-    const patch = { title, content: c, category: category as any, tags, wordCount: wc, published };
+    const patch = { title, content: c, category: category as any, tags, wordCount: wc, publishStatus };
     if (noteIdRef.current) {
       updateNote(noteIdRef.current, patch);
     } else {
@@ -116,19 +137,30 @@ export default function CreateNotePage() {
     }
     setSavedAt(new Date());
     setSaving(false);
-  }, [title, content, category, tags, wordCount, createNote, updateNote]);
+  }, [title, content, category, tags, wordCount, publishStatus, createNote, updateNote]);
 
   // Save on title/category/tags/published change (debounced)
   useEffect(() => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => { if (noteIdRef.current || title !== "Untitled Note") save(); }, 800);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
-  }, [title, category, tags, published]);
+  }, [title, category, tags, publishStatus]);
 
   const togglePublish = () => {
-    const next = !published;
-    setPublished(next);
-    if (noteIdRef.current) updateNote(noteIdRef.current, { published: next });
+    let nextStatus: "draft" | "in_review" | "published" = "in_review";
+    if (publishStatus === "published" || publishStatus === "in_review") {
+      nextStatus = "draft";
+    }
+    setPublishStatus(nextStatus);
+    if (noteIdRef.current) updateNote(noteIdRef.current, { publishStatus: nextStatus });
+    
+    if (nextStatus === "in_review") {
+      alert("Note submitted for review. An admin will review it before publishing.");
+    }
+  };
+
+  const handleDownload = (format: "pdf" | "pptx") => {
+    alert(`Downloading note as ${format.toUpperCase()}... (To be connected to export API)`);
   };
 
   const handleDelete = () => {
@@ -184,15 +216,35 @@ export default function CreateNotePage() {
             )}
           </div>
 
+          {/* Download buttons */}
+          <div className="flex items-center gap-1 border-r pr-3 mr-1 border-[var(--border-subtle)]">
+            <button onClick={() => handleDownload("pdf")}
+              className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:bg-[var(--bg-sunken)]"
+              title="Download PDF"
+              style={{ color: "var(--text-secondary)", cursor: "pointer" }}>
+              PDF
+            </button>
+            <button onClick={() => handleDownload("pptx")}
+              className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:bg-[var(--bg-sunken)]"
+              title="Download PPTX"
+              style={{ color: "var(--text-secondary)", cursor: "pointer" }}>
+              PPTX
+            </button>
+          </div>
+
           {/* Publish toggle */}
           <button onClick={togglePublish}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
-            title={published ? "Published — click to make private" : "Private — click to publish"}
-            style={published
+            title={publishStatus === "published" ? "Published" : publishStatus === "in_review" ? "In Review — click to cancel" : "Draft — click to submit for review"}
+            style={publishStatus === "published"
               ? { background: "#E8F5E9", color: "#2E7D32", cursor: "pointer" }
+              : publishStatus === "in_review" 
+              ? { background: "var(--amber-100)", color: "#92400E", cursor: "pointer" }
               : { background: "var(--bg-sunken)", color: "var(--text-muted)", cursor: "pointer" }
             }>
-            {published ? <><Globe size={12} /> Published</> : <><Lock size={12} /> Private</>}
+            {publishStatus === "published" ? <><Globe size={12} /> Published</> 
+             : publishStatus === "in_review" ? <><Clock size={12} /> In Review</>
+             : <><Lock size={12} /> Submit Review</>}
           </button>
 
           {/* Open in new tab (Studio link) */}

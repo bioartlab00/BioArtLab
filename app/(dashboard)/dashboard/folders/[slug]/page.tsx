@@ -40,6 +40,7 @@ export default function FolderDetailPage() {
   const [renameName, setRenameName] = useState(folder?.name ?? "");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const handleDelete = () => {
     if (!folder) return;
@@ -48,15 +49,26 @@ export default function FolderDetailPage() {
 
   const performDelete = () => {
     if (!folder) return;
+    setIsRedirecting(true);
     deleteFolder(folder.id);
-    router.push("/dashboard");
+    router.replace("/dashboard");
   };
 
-  const handleRename = (e: React.FormEvent) => {
+  const handleRename = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!folder || !renameName.trim()) return;
-    renameFolder(folder.id, renameName.trim());
-    setIsRenaming(false);
+    
+    const newName = renameName.trim();
+    const newSlug = newName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    
+    if (newSlug !== folder.slug) {
+      setIsRedirecting(true);
+      renameFolder(folder.id, newName);
+      router.replace(`/dashboard/folders/${newSlug}`);
+    } else {
+      renameFolder(folder.id, newName);
+      setIsRenaming(false);
+    }
   };
 
   const handleNewNote = () => {
@@ -66,7 +78,7 @@ export default function FolderDetailPage() {
   };
 
   const toggleNotePublish = (id: string, current: boolean) => {
-    updateNote(id, { published: !current });
+    updateNote(id, { publishStatus: !current ? "published" : "draft" });
   };
 
   const handleMoveNote = (noteId: string, folderId: string | null) => {
@@ -74,6 +86,13 @@ export default function FolderDetailPage() {
   };
 
   if (!folder) {
+    if (isRedirecting) {
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center" style={{ background: "var(--bg-base)" }}>
+          <div className="w-8 h-8 border-2 rounded-full animate-spin" style={{ borderColor: "var(--green-400)", borderTopColor: "transparent" }} />
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-6 p-8">
         <FolderOpen size={64} style={{ color: "var(--text-muted)" }} />
@@ -209,7 +228,7 @@ export default function FolderDetailPage() {
                   onMoveNote={handleMoveNote}
                   onDeleteProject={pid => useFolderStore.setState(s => ({ projects: s.projects.filter(x => x.id !== pid) }))}
                   onDeleteNote={deleteNote}
-                  onTogglePublish={nid => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { published: !n.published }); }}
+                  onTogglePublish={nid => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : 'published' }); }}
                   onDeleteFolder={() => deleteFolder(f.id)}
                   onRenameFolder={(n) => renameFolder(f.id, n)}
                   onTogglePin={() => useFolderStore.getState().toggleFolderPin(f.id)}
@@ -245,7 +264,7 @@ export default function FolderDetailPage() {
                   isOpenMenu={openMenuId === note.id}
                   onMenuEnter={() => setOpenMenuId(note.id)}
                   onMenuLeave={() => setOpenMenuId(null)}
-                  onTogglePublish={(nid: string) => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { published: !n.published }); }}
+                  onTogglePublish={(nid: string) => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : 'published' }); }}
                   onMoveNote={handleMoveNote}
                   onDeleteNote={deleteNote}
                   allFolders={folders}

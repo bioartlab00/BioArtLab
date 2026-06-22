@@ -15,8 +15,12 @@ const stagger = {
   show: { transition: { staggerChildren: 0.1, delayChildren: 0.1 } },
 };
 
-const Polaroid = ({ src, label, Icon, className, rotate, delay }: any) => (
-  <div className={`absolute z-20 animate-float ${className}`}>
+const Polaroid = ({ src, label, Icon, className, rotate, delay, scrollSpeed }: any) => (
+  <div
+    className={`absolute z-20 animate-float ${className}`}
+    data-scroll
+    data-scroll-speed={scrollSpeed || "0.1"}
+  >
     <motion.div
       initial={{ opacity: 0, scale: 0.8, y: 20 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -55,8 +59,9 @@ export function HeroSlider() {
         label="Cell Biology"
         Icon={Microscope}
         className="top-[10%] left-[-5%] sm:left-[2%] md:left-[5%] rotate-12d opacity-40 md:opacity-100 scale-75 md:scale-100"
-        delay={0.2}
+        delay={0.02}
         rotate={-12}
+        scrollSpeed="2.5"
       />
 
       <Polaroid
@@ -64,8 +69,9 @@ export function HeroSlider() {
         label="Plant Sciences"
         Icon={Leaf}
         className="bottom-[10%] left-[-5%] sm:left-[2%] md:left-[5%] rotate-[8deg] opacity-40 md:opacity-100 scale-75 md:scale-100"
-        delay={0.4}
+        delay={0.01}
         rotate={8}
+        scrollSpeed="1.8"
       />
 
       <Polaroid
@@ -73,8 +79,9 @@ export function HeroSlider() {
         label="Biomedical"
         Icon={Heart}
         className="top-[15%] right-[-5%] sm:right-[2%] md:right-[5%] rotate-[15deg] opacity-40 md:opacity-100 scale-75 md:scale-100"
-        delay={0.3}
+        delay={0.03}
         rotate={15}
+        scrollSpeed="2.5"
       />
 
       <Polaroid
@@ -82,8 +89,9 @@ export function HeroSlider() {
         label="Phylogenetics"
         Icon={Network}
         className="bottom-[15%] right-[-5%] sm:right-[2%] md:right-[5%] rotate-[-8deg] opacity-40 md:opacity-100 scale-75 md:scale-100"
-        delay={0.5}
+        delay={0.03}
         rotate={-8}
+        scrollSpeed="2.2"
       />
 
 
@@ -99,41 +107,46 @@ export function HeroSlider() {
           animate="show"
         >
           {/* Headline */}
-          <motion.h1
-            variants={fadeUp}
-            className="font-bold mb-16"
-            style={{
-              color: "var(--text-primary)",
-              fontSize: "clamp(2rem, 4vw, 3rem)",
-              lineHeight: 1.1,
-              letterSpacing: "-0.02em",
-              fontFamily: "var(--font-sans)"
-            }}
-          >
-            Interactive notes & perfect diagrams <br />
-            <span className="text-[var(--green-800)]  font-serif tracking-tighter">
-              for biology students
-            </span>
-          </motion.h1>
+          <motion.div data-scroll data-scroll-speed="0.05">
+            <motion.h1
+              variants={fadeUp}
+              className="font-bold mb-16"
+              style={{
+                color: "var(--text-primary)",
+                fontSize: "clamp(2rem, 4vw, 3rem)",
+                lineHeight: 1.1,
+                letterSpacing: "-0.02em",
+                fontFamily: "var(--font-sans)"
+              }}
+            >
+              Interactive notes & perfect diagrams <br />
+              <span className="text-[var(--green-800)]  font-serif tracking-tighter">
+                for biology students
+              </span>
+            </motion.h1>
+          </motion.div>
 
           {/* CTA Button */}
           <motion.div
             variants={fadeUp}
             className="flex justify-center mt-20 mb-20 relative z-50"
+            data-scroll data-scroll-speed="0.1"
           >
             <PlantButton />
           </motion.div>
 
           {/* Subtitle */}
-          <motion.p
-            variants={fadeUp}
-            className="text-[var(--text-primary)] font-semibold text-base md:text-lg leading-relaxed max-w-xl text-center opacity-80"
-            style={{ fontFamily: "var(--font-sans)" }}
-          >
-            Turn basic concepts into beautiful, <br className="hidden md:block" />
-            publication-ready visuals, interactive notes, <br className="hidden md:block" />
-            and custom biological diagrams.
-          </motion.p>
+          <motion.div data-scroll data-scroll-speed="0.15">
+            <motion.p
+              variants={fadeUp}
+              className="text-[var(--text-primary)] font-semibold text-base md:text-lg leading-relaxed max-w-xl text-center opacity-80"
+              style={{ fontFamily: "var(--font-sans)" }}
+            >
+              Turn basic concepts into beautiful, <br className="hidden md:block" />
+              publication-ready visuals, interactive notes, <br className="hidden md:block" />
+              and custom biological diagrams.
+            </motion.p>
+          </motion.div>
         </motion.div>
 
       </div>

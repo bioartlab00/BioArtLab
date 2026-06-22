@@ -81,6 +81,13 @@ export const CATEGORIES: CategoryMeta[] = [
     description: "Sequence analysis, structural biology, and computational genomics.",
     color: "bg-rose-50",
   },
+  {
+    slug: "immunology",
+    label: "Immunology",
+    emoji: "🛡️",
+    description: "Immune system, antibodies, vaccines, and pathogen defense.",
+    color: "bg-green-100",
+  },
 ];
 
 export function getCategoryBySlug(slug: string): CategoryMeta | undefined {

@@ -1,12 +1,27 @@
 "use client";
 
-import { ReactLenis } from "lenis/react";
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 
 export function SmoothScroll({ children }: { children: ReactNode }) {
-  return (
-    <ReactLenis root options={{ lerp: 0.05, duration: 1.5, smoothWheel: true }}>
-      {children}
-    </ReactLenis>
-  );
+  useEffect(() => {
+    let locomotiveScroll: any;
+    
+    import("locomotive-scroll").then((LocomotiveScroll) => {
+      locomotiveScroll = new LocomotiveScroll.default({
+        lenisOptions: {
+          lerp: 0.05,
+          duration: 1.5,
+          smoothWheel: true,
+        }
+      });
+    });
+
+    return () => {
+      if (locomotiveScroll) {
+        locomotiveScroll.destroy();
+      }
+    };
+  }, []);
+
+  return <>{children}</>;
 }

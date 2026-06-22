@@ -91,7 +91,7 @@ export default function LoginPage() {
       if (error) throw error;
 
       if (data.session) {
-        router.push("/studio");
+        router.push("/dashboard");
       }
     } catch (err: any) {
       setError(err.message || "Invalid code. Please try again.");

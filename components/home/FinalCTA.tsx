@@ -11,9 +11,9 @@ export function FinalCTA() {
         <div className="relative w-full rounded-[30px] md:rounded-[40px] overflow-hidden flex flex-col md:flex-row items-stretch justify-start aspect-[3/4] min-h-[480px] md:aspect-auto md:min-h-[600px] bg-[var(--bg-panel)] border border-[var(--border-muted)] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] transition-all duration-700 hover:shadow-[0_20px_80px_-15px_rgba(82,183,136,0.15)] hover:border-[var(--green-800)]">
 
           {/* Background Images */}
-          <div className="absolute inset-0 z-0">
+          <div className="absolute inset-0 z-0 overflow-hidden" data-scroll data-scroll-speed="-0.15">
             {/* Light Mode */}
-            <div className="absolute inset-0 show-on-light">
+            <div className="absolute inset-[-10%] show-on-light scale-110">
               {/* Mobile (Portrait) */}
               <div className="absolute inset-0 block md:hidden">
                 <Image
@@ -23,6 +23,7 @@ export function FinalCTA() {
                   sizes="(max-width: 768px) 100vw, 100vw"
                   className="object-cover object-bottom"
                   priority
+                  unoptimized={true}
                 />
               </div>
               {/* Desktop (Landscape) */}
@@ -34,12 +35,13 @@ export function FinalCTA() {
                   sizes="(max-width: 768px) 100vw, 1152px"
                   className="object-cover object-right"
                   priority
+                  unoptimized={true}
                 />
               </div>
             </div>
 
             {/* Dark Mode */}
-            <div className="absolute inset-0 show-on-dark">
+            <div className="absolute inset-[-10%] show-on-dark scale-110">
               {/* Mobile (Portrait) */}
               <div className="absolute inset-0 block md:hidden">
                 <Image
@@ -49,6 +51,7 @@ export function FinalCTA() {
                   sizes="(max-width: 768px) 100vw, 100vw"
                   className="object-cover object-bottom"
                   priority
+                  unoptimized={true}
                 />
               </div>
               {/* Desktop (Landscape) */}
@@ -60,6 +63,7 @@ export function FinalCTA() {
                   sizes="(max-width: 768px) 100vw, 1152px"
                   className="object-cover object-right"
                   priority
+                  unoptimized={true}
                 />
               </div>
             </div>
