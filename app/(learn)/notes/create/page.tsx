@@ -159,8 +159,58 @@ function CreateNotePageInner() {
     }
   };
 
-  const handleDownload = (format: "pdf" | "pptx") => {
-    alert(`Downloading note as ${format.toUpperCase()}... (To be connected to export API)`);
+  const handleDownload = async (format: "pdf" | "pptx") => {
+    const element = document.querySelector(".ProseMirror") as HTMLElement;
+    if (!element) return;
+
+    if (format === "pdf") {
+      const html2pdf = (await import("html2pdf.js")).default;
+      const opt = {
+        margin: 1,
+        filename: `${title.replace(/\s+/g, '_') || 'note'}.pdf`,
+        image: { type: 'jpeg' as const, quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    } else if (format === "pptx") {
+      const pptxgen = (await import("pptxgenjs")).default;
+      const pres = new pptxgen();
+      
+      // Title Slide
+      const slide = pres.addSlide();
+      slide.addText(title || "Untitled Note", { x: 1, y: 2, w: 8, h: 1.5, fontSize: 36, bold: true, align: pres.AlignH.center });
+      slide.addText(`Category: ${category}`, { x: 1, y: 3.5, w: 8, h: 1, fontSize: 18, color: "666666", align: pres.AlignH.center });
+      
+      // Content Slides (basic extraction)
+      let currentSlide = pres.addSlide();
+      let yPos = 0.5;
+      
+      Array.from(element.children).forEach((child: any) => {
+        if (yPos > 5) {
+          currentSlide = pres.addSlide();
+          yPos = 0.5;
+        }
+        
+        const text = child.innerText;
+        if (!text) return;
+
+        if (child.tagName === "H1" || child.tagName === "H2") {
+          currentSlide = pres.addSlide();
+          yPos = 0.5;
+          currentSlide.addText(text, { x: 0.5, y: yPos, w: 9, h: 0.8, fontSize: 24, bold: true, color: "000000" });
+          yPos += 1;
+        } else if (child.tagName === "H3") {
+          currentSlide.addText(text, { x: 0.5, y: yPos, w: 9, h: 0.6, fontSize: 18, bold: true, color: "333333" });
+          yPos += 0.8;
+        } else {
+          currentSlide.addText(text, { x: 0.5, y: yPos, w: 9, h: 1, fontSize: 14, color: "666666" });
+          yPos += (text.length > 100 ? 1.5 : 1);
+        }
+      });
+      
+      pres.writeFile({ fileName: `${title.replace(/\s+/g, '_') || 'note'}.pptx` });
+    }
   };
 
   const handleDelete = () => {

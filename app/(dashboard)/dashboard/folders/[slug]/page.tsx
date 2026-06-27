@@ -78,7 +78,7 @@ export default function FolderDetailPage() {
   };
 
   const toggleNotePublish = (id: string, current: boolean) => {
-    updateNote(id, { publishStatus: !current ? "published" : "draft" });
+    updateNote(id, { publishStatus: !current ? "in_review" : "draft" });
   };
 
   const handleMoveNote = (noteId: string, folderId: string | null) => {
@@ -228,7 +228,7 @@ export default function FolderDetailPage() {
                   onMoveNote={handleMoveNote}
                   onDeleteProject={pid => useFolderStore.setState(s => ({ projects: s.projects.filter(x => x.id !== pid) }))}
                   onDeleteNote={deleteNote}
-                  onTogglePublish={nid => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : 'published' }); }}
+                  onTogglePublish={nid => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : n.publishStatus === 'in_review' ? 'draft' : 'in_review' }); }}
                   onDeleteFolder={() => deleteFolder(f.id)}
                   onRenameFolder={(n) => renameFolder(f.id, n)}
                   onTogglePin={() => useFolderStore.getState().toggleFolderPin(f.id)}
@@ -264,7 +264,7 @@ export default function FolderDetailPage() {
                   isOpenMenu={openMenuId === note.id}
                   onMenuEnter={() => setOpenMenuId(note.id)}
                   onMenuLeave={() => setOpenMenuId(null)}
-                  onTogglePublish={(nid: string) => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : 'published' }); }}
+                  onTogglePublish={(nid: string) => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : n.publishStatus === 'in_review' ? 'draft' : 'in_review' }); }}
                   onMoveNote={handleMoveNote}
                   onDeleteNote={deleteNote}
                   allFolders={folders}

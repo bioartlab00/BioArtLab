@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { SAMPLE_JOBS } from "@/lib/jobs-data";
 import { JobListing, JobLevel } from "@/lib/types";
-import { MapPin, Briefcase, Clock, ArrowUpRight, Search, Filter } from "lucide-react";
+import { MapPin, Briefcase, Clock, ArrowUpRight, Search, Filter, ExternalLink } from "lucide-react";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { createClient } from "@/utils/supabase/client";
 
 const LOCATIONS = ["All", "Remote", "Hybrid", "Onsite"];
 const JOB_TYPES = ["All", "Full-time", "Part-time", "Contract", "Internship", "Fellowship"];
@@ -101,18 +101,32 @@ function PremiumSearchBar({ value, onChange, placeholder }: { value: string; onC
 }
 
 export function JobsClient() {
+  const [jobs, setJobs] = useState<JobListing[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [locationFilter, setLocationFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
   const [levelFilter, setLevelFilter] = useState("All");
 
+  useEffect(() => {
+    async function fetchJobs() {
+      const supabase = createClient();
+      const { data, error } = await supabase.from('jobs').select('*').eq('status', 'active').order('created_at', { ascending: false });
+      if (!error && data) {
+        setJobs(data as JobListing[]);
+      }
+      setLoading(false);
+    }
+    fetchJobs();
+  }, []);
+
   const filteredJobs = useMemo(() => {
-    return SAMPLE_JOBS.filter((job) => {
+    return jobs.filter((job) => {
       // Search
       const searchMatch = 
         job.title.toLowerCase().includes(search.toLowerCase()) || 
         job.organization.toLowerCase().includes(search.toLowerCase()) ||
-        job.tags.some(tag => tag.toLowerCase().includes(search.toLowerCase()));
+        (job.tags && job.tags.some(tag => tag.toLowerCase().includes(search.toLowerCase())));
 
       // Location Filter (fuzzy match Remote/Hybrid)
       let locationMatch = true;
@@ -132,7 +146,7 @@ export function JobsClient() {
 
       return searchMatch && locationMatch && typeMatch && levelMatch;
     });
-  }, [search, locationFilter, typeFilter, levelFilter]);
+  }, [jobs, search, locationFilter, typeFilter, levelFilter]);
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)] pb-24">
@@ -203,17 +217,23 @@ export function JobsClient() {
           {/* Results Header */}
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold text-[var(--text-primary)]">
-              {filteredJobs.length} {filteredJobs.length === 1 ? 'Opportunity' : 'Opportunities'}
+              {loading ? 'Loading...' : `${filteredJobs.length} ${filteredJobs.length === 1 ? 'Opportunity' : 'Opportunities'}`}
             </h2>
           </div>
 
           {/* Jobs List */}
-          {filteredJobs.length > 0 ? (
+          {loading ? (
+             <div className="flex justify-center p-12">
+               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--green-600)]"></div>
+             </div>
+          ) : filteredJobs.length > 0 ? (
             <div className="flex flex-col gap-4">
               {filteredJobs.map((job, index) => (
                 <ScrollReveal key={job.id} delay={index * 0.05}>
-                  <Link 
-                    href={job.url}
+                  <a 
+                    href={job.apply_url && job.apply_url !== "https://" ? job.apply_url : "#"}
+                    target={job.apply_url && job.apply_url !== "https://" ? "_blank" : undefined}
+                    rel="noreferrer"
                     className="group block bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 transition-all duration-300 hover:shadow-lg hover:border-[var(--green-400)] hover:-translate-y-1"
                   >
                     <div className="flex flex-col lg:flex-row gap-6 justify-between">
@@ -236,7 +256,7 @@ export function JobsClient() {
                           <span className="text-[var(--text-primary)]">{job.salary}</span>
                         </div>
                         
-                        <div className="flex flex-wrap items-center gap-4 text-xs md:text-sm text-[var(--text-muted)] mb-5">
+                        <div className="flex flex-wrap items-center gap-4 text-xs md:text-sm text-[var(--text-muted)] mb-3">
                           <div className="flex items-center gap-1.5">
                             <MapPin size={14} />
                             {job.location}
@@ -247,9 +267,15 @@ export function JobsClient() {
                           </div>
                         </div>
 
+                        {job.description && (
+                          <p className="text-sm text-[var(--text-secondary)] line-clamp-2 mb-4 leading-relaxed">
+                            {job.description}
+                          </p>
+                        )}
+
                         {/* Tags */}
                         <div className="flex flex-wrap gap-2">
-                          {job.tags.map(tag => (
+                          {job.tags && job.tags.map(tag => (
                             <span key={tag} className="text-[10px] md:text-xs font-semibold px-2.5 py-1 rounded-md bg-[var(--bg-base)] border border-[var(--border-muted)] text-[var(--text-secondary)]">
                               {tag}
                             </span>
@@ -261,14 +287,17 @@ export function JobsClient() {
                       <div className="flex flex-row lg:flex-col justify-between items-end lg:w-48 shrink-0">
                         <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                           <Clock size={12} />
-                          {new Date(job.postedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                          {new Date(job.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                         </div>
-                        <div className="w-10 h-10 rounded-full bg-[var(--bg-base)] border border-[var(--border-subtle)] flex items-center justify-center group-hover:bg-[var(--green-600)] group-hover:text-white group-hover:border-[var(--green-600)] transition-colors mt-auto">
-                          <ArrowUpRight size={18} />
+                        <div className="flex items-center gap-3 mt-auto">
+                          <span className="text-sm font-bold text-[var(--green-600)] group-hover:underline">Apply Now</span>
+                          <div className="w-10 h-10 rounded-full bg-[var(--bg-base)] border border-[var(--border-subtle)] flex items-center justify-center group-hover:bg-[var(--green-600)] group-hover:text-white group-hover:border-[var(--green-600)] transition-colors">
+                            <ExternalLink size={16} />
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </Link>
+                  </a>
                 </ScrollReveal>
               ))}
             </div>

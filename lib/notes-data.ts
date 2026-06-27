@@ -61,6 +61,13 @@ export const CATEGORIES: CategoryMeta[] = [
     color: "bg-rose-50",
   },
   {
+    slug: "immunology",
+    label: "Immunology",
+    emoji: "🛡️",
+    description: "Immune system, antibodies, vaccines, and pathogen defense.",
+    color: "bg-green-100",
+  },
+  {
     slug: "anatomy",
     label: "Anatomy",
     emoji: "🦴",
@@ -80,13 +87,6 @@ export const CATEGORIES: CategoryMeta[] = [
     emoji: "💻",
     description: "Sequence analysis, structural biology, and computational genomics.",
     color: "bg-rose-50",
-  },
-  {
-    slug: "immunology",
-    label: "Immunology",
-    emoji: "🛡️",
-    description: "Immune system, antibodies, vaccines, and pathogen defense.",
-    color: "bg-green-100",
   },
 ];
 

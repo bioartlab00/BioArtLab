@@ -109,7 +109,7 @@ export function NoteCard({ note, isOpenMenu, onMenuEnter, onMenuLeave, onToggleP
             <div className="absolute top-6 right-[-10px] z-[100]" onClick={(e) => e.stopPropagation()}>
               <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1 animate-in fade-in zoom-in-95 duration-200 text-left">
                 <button onClick={(e) => { e.stopPropagation(); onTogglePublish(note.id); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer border-b border-gray-50">
-                  {note.publishStatus === 'published' ? <><Lock size={14} className="text-gray-400" /> Make Private</> : <><Globe size={14} className="text-green-600" /> Publish Note</>}
+                  {note.publishStatus === 'published' ? <><Lock size={14} className="text-gray-400" /> Make Private</> : note.publishStatus === 'in_review' ? <><Lock size={14} className="text-orange-400" /> Cancel Review</> : <><Globe size={14} className="text-green-600" /> Submit for Review</>}
                 </button>
                 <div className="max-h-48 overflow-y-auto">
                   <div className="px-4 py-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50/50">Move to</div>
@@ -132,11 +132,20 @@ export function NoteCard({ note, isOpenMenu, onMenuEnter, onMenuLeave, onToggleP
         </div>
       </div>
       
-      <div className="mt-6 text-center cursor-pointer" onClick={() => window.location.href = `/notes/create?id=${note.id}`}>
-        <p className="text-sm font-extrabold tracking-tight truncate w-[160px]" style={{ color: "var(--text-primary)" }}>{note.title}</p>
-        <p className="text-[10px] font-medium mt-0.5 flex items-center justify-center gap-1 text-gray-500">
-          <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Note • <span suppressHydrationWarning>{relTime(note.updatedAt)}</span>
-        </p>
+      <div className="mt-6 flex flex-col items-center justify-center cursor-pointer" onClick={() => window.location.href = `/notes/create?id=${note.id}`}>
+        <p className="text-sm font-extrabold tracking-tight truncate w-[160px] text-center" style={{ color: "var(--text-primary)" }}>{note.title}</p>
+        
+        {/* Status Badge & Meta */}
+        <div className="flex items-center gap-2 mt-1">
+          {note.publishStatus === 'published' ? (
+            <span className="px-2 py-0.5 bg-green-100 text-green-700 text-[9px] font-bold uppercase tracking-wider rounded-md">Published</span>
+          ) : note.publishStatus === 'in_review' ? (
+            <span className="px-2 py-0.5 bg-orange-100 text-orange-700 text-[9px] font-bold uppercase tracking-wider rounded-md">In Review</span>
+          ) : (
+            <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[9px] font-bold uppercase tracking-wider rounded-md">Draft</span>
+          )}
+          <span className="text-[10px] text-gray-400 font-medium whitespace-nowrap" suppressHydrationWarning>{relTime(note.updatedAt)}</span>
+        </div>
       </div>
 
       <DeleteNoteModal 

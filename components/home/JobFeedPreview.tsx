@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { getRecentJobs } from "@/lib/jobs-data";
+import { createClient } from "@/utils/supabase/server";
 import { MapPin, Briefcase, Clock, ChevronRight, ArrowUpRight } from "lucide-react";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
-export function JobFeedPreview() {
-  const jobs = getRecentJobs(5);
+export async function JobFeedPreview() {
+  const supabase = await createClient();
+  const { data: jobs } = await supabase.from('jobs').select('*').eq('status', 'active').order('created_at', { ascending: false }).limit(5);
+
+  const displayJobs = jobs || [];
 
   return (
     <section className="section bg-[var(--bg-base)] border-b border-[var(--border-subtle)]">
@@ -30,7 +33,7 @@ export function JobFeedPreview() {
 
         {/* Bento Grid */}
         <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-5 auto-rows-[minmax(180px,auto)]">
-          {jobs.map((job, i) => {
+          {displayJobs.map((job, i) => {
             // Determine bento spans based on index
             let bentoClasses = "";
             let isHero = false;
@@ -46,8 +49,10 @@ export function JobFeedPreview() {
 
             return (
               <ScrollReveal key={job.id} delay={i * 0.1} className={bentoClasses}>
-                <Link
-                  href={job.url}
+                <a
+                  href={job.apply_url && job.apply_url !== "https://" ? job.apply_url : "#"}
+                  target={job.apply_url && job.apply_url !== "https://" ? "_blank" : undefined}
+                  rel="noreferrer"
                   className={`group relative block h-full rounded-[20px] border border-[var(--border-subtle)] overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
                     isHero ? "bg-gradient-to-br from-[var(--bg-surface)] to-[var(--green-50)] dark:to-[var(--green-900)]" : "bg-[var(--bg-surface)]"
                   }`}
@@ -101,7 +106,7 @@ export function JobFeedPreview() {
                     </div>
                     
                   </div>
-                </Link>
+                </a>
               </ScrollReveal>
             );
           })}

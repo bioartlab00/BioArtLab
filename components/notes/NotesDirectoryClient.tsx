@@ -24,6 +24,7 @@ const stagger = {
 // Category card colors
 const CAT_STYLES: Record<string, { bg: string; accent: string; border: string; glow: string }> = {
   "cell-biology": { bg: "#E8F5ED", accent: "#2D6A4F", border: "#B7DFC8", glow: "#52B788" },
+  immunology: { bg: "#F3E5F5", accent: "#7B1FA2", border: "#E1BEE7", glow: "#BA68C8" },
   genetics: { bg: "#FDE8F0", accent: "#A0294C", border: "#F2B8CB", glow: "#C96A8A" },
   botany: { bg: "#EDF7EE", accent: "#276339", border: "#B5DDB9", glow: "#4A9E58" },
   microbiology: { bg: "#FEF3D6", accent: "#92400E", border: "#FDE68A", glow: "#E9C46A" },

@@ -50,10 +50,11 @@ export interface JobListing {
   category: BioCategory;
   salary: string;
   tags: string[];
-  postedAt: string;
-  expiresAt?: string;
-  url: string;
+  apply_url: string;
+  status: "active" | "draft" | "closed";
   featured?: boolean;
+  description?: string;
+  created_at: string;
 }
 
 // --- Canvas State ---

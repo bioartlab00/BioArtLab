@@ -21,7 +21,7 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-const CAT_STYLES: Record<string, { bg: string; accent: string; border: string; glow: string; lightBg: string; searchTheme: "green" | "blue" | "pink" | "brown" }> = {
+const CAT_STYLES: Record<string, { bg: string; accent: string; border: string; glow: string; lightBg: string; searchTheme: "green" | "blue" | "pink" | "brown" | "purple" | "gray" }> = {
   "cell-biology": { bg: "#1B4332", accent: "#52B788", border: "#2D6A4F", glow: "#52B78840", lightBg: "#E8F5ED", searchTheme: "green" },
   genetics: { bg: "#6D1130", accent: "#F2B8CB", border: "#A0294C", glow: "#C96A8A40", lightBg: "#FDE8F0", searchTheme: "pink" },
   botany: { bg: "#1A3D21", accent: "#4A9E58", border: "#276339", glow: "#4A9E5840", lightBg: "#EDF7EE", searchTheme: "green" },
@@ -30,6 +30,8 @@ const CAT_STYLES: Record<string, { bg: string; accent: string; border: string; g
   zoology: { bg: "#4A0D6A", accent: "#CE93D8", border: "#6A1D94", glow: "#AB47BC40", lightBg: "#F5E8FD", searchTheme: "pink" },
   biochemistry: { bg: "#7F2000", accent: "#FFCC80", border: "#BF360C", glow: "#FFA72640", lightBg: "#FFF3E0", searchTheme: "brown" },
   physiology: { bg: "#620030", accent: "#F48FB1", border: "#880E4F", glow: "#EC407A40", lightBg: "#FCE4EC", searchTheme: "pink" },
+  immunology: { bg: "#4A148C", accent: "#E1BEE7", border: "#7B1FA2", glow: "#BA68C840", lightBg: "#F3E5F5", searchTheme: "purple" },
+  general: { bg: "#1F2937", accent: "#9CA3AF", border: "#374151", glow: "#6B728040", lightBg: "#F3F4F6", searchTheme: "gray" },
   anatomy: { bg: "#062862", accent: "#90CAF9", border: "#0D47A1", glow: "#1E88E540", lightBg: "#E3F2FD", searchTheme: "blue" },
   "evolutionary-biology": { bg: "#0E3A12", accent: "#A5D6A7", border: "#1B5E20", glow: "#43A04740", lightBg: "#E8F5E9", searchTheme: "green" },
   bioinformatics: { bg: "#2D0A5E", accent: "#B39DDB", border: "#4A148C", glow: "#7E57C240", lightBg: "#EDE7F6", searchTheme: "pink" },

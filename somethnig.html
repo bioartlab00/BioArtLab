@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraSnap OS | Studio Management Platform</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --bg-color: #fcf9f2;
+            --text-main: #2c1e16;
+            --text-muted: #7a6652;
+            --accent-color: #b45309;
+            --border: #f0e6d2;
+            --card-bg: #ffffff;
+            --gradient-text: linear-gradient(135deg, #92400e 0%, #d97706 100%);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 10% 20%, rgba(217, 119, 6, 0.03), transparent 40%),
+                              radial-gradient(circle at 90% 80%, rgba(146, 64, 14, 0.03), transparent 40%);
+            color: var(--text-main);
+            line-height: 1.7;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 80px 24px;
+            animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 64px;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 3.2rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            letter-spacing: -0.04em;
+            background: var(--gradient-text);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-block;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+
+        .intro-text {
+            font-size: 1.15rem;
+            color: #5c4d42;
+            text-align: center;
+            max-width: 700px;
+            margin: 0 auto 60px auto;
+            font-weight: 300;
+            line-height: 1.8;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 32px;
+            color: var(--text-main);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .section-title::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border), transparent);
+        }
+
+        .feature-stack {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        @media (min-width: 768px) {
+            .feature-stack {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .feature-item {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(146, 64, 14, 0.03);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .feature-item::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 3px;
+            background: var(--gradient-text);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .feature-item:hover {
+            transform: translateY(-4px);
+            border-color: #e3d2b3;
+            box-shadow: 0 12px 40px rgba(146, 64, 14, 0.08);
+        }
+
+        .feature-item:hover::before {
+            opacity: 1;
+        }
+
+        .feature-item h3 {
+            margin-top: 0;
+            margin-bottom: 16px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .feature-item ul {
+            padding-left: 24px;
+            margin: 0;
+            color: var(--text-muted);
+            list-style-type: none;
+            flex-grow: 1;
+        }
+
+        .feature-item ul li {
+            margin-bottom: 12px;
+            font-size: 1rem;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        .feature-item ul li::before {
+            content: "•";
+            position: absolute;
+            left: -18px;
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        .feature-item ul li strong {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 40px 20px;
+            }
+            h1 {
+                font-size: 2.2rem;
+            }
+            .feature-item {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>AuraSnap OS</h1>
+            <p class="subtitle">Bespoke Studio Management Platform</p>
+        </header>
+
+        <p class="intro-text">
+            A premium, easy-to-use system built specifically for your photography studio. Track active shoots, and monitor payments seamlessly. It can be accessed from any device easily.
+        </p>
+
+        <h2 class="section-title">What We Are Building</h2>
+
+        <div class="feature-stack">
+            <div class="feature-item">
+                <h3>🔒 Secure System Access</h3>
+                <ul>
+                    <li><strong>Private Login:</strong> A perfectly secure authentication system to ensure your client details and financial data remain completely safe and private to you.</li>
+                </ul>
+            </div>
+
+            <div class="feature-item">
+                <h3>📊 The Main Dashboard</h3>
+                <ul>
+                    <li><strong>Studio Overview:</strong> See all active bookings, upcoming shoots, and pending client deliveries on one clear screen.</li>
+                    <li><strong>Double-Booking Protection:</strong> The system warns you instantly if you try to book two events on the exact same date.</li>
+                </ul>
+            </div>
+
+            <div class="feature-item">
+                <h3>📁 Project & Client Directory</h3>
+                <ul>
+                    <li><strong>Client Folders:</strong> Store client profiles cleanly with custom contact info, venue locations, and package details.</li>
+                    <li><strong>Multi-Event Timelines:</strong> Easily track separate sub-events under one client booking (like Haldi, Mehendi, and the main Wedding Day).</li>
+                </ul>
+            </div>
+
+            <div class="feature-item">
+                <h3>🎬 Post-Production Tracker</h3>
+                <ul>
+                    <li><strong>Step-by-Step Status:</strong> Track the exact progress of every single asset (Raw Selection, Trailer Edit, Final Film, and Album Printing).</li>
+                    <li><strong>Deadline Alerts:</strong> Clear visual markers show you which edits need to be delivered next so you never miss a client promise.</li>
+                </ul>
+            </div>
+
+            <div class="feature-item">
+                <h3>💰 Income & Expense Ledger</h3>
+                <ul>
+                    <li><strong>Payment Tracking:</strong> Clear tabs showing total deal values, advances collected, and exact remaining balances.</li>
+                    <li><strong>Wage & Cost Logging:</strong> Quickly note down payments made to freelance shooters, gear rentals, or travel costs directly from any device.</li>
+                </ul>
+            </div>
+
+            <div class="feature-item">
+                <h3>⚡ Direct Studio Utilities</h3>
+                <ul>
+                    <li><strong>Direct WhatsApp Links:</strong> Click a button next to any client's name to instantly open a chat with a quick link—making it simple to manual-send reminders or updates without typing.</li>
+                    <li><strong>One-Click PDF Invoices:</strong> Generate clean, beautifully designed digital bills and quotations featuring your studio logo instantly.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -39,6 +39,8 @@ function formatDate(iso: string) {
 const TAG_COLORS: Record<string, { bg: string; text: string; border: string }> = {
   "cell-biology": { bg: "var(--green-100)", text: "var(--green-900)", border: "var(--green-200)" },
   genetics: { bg: "var(--rose-200)", text: "#6D2A33", border: "#DEB8BC" },
+  immunology: { bg: "var(--purple-200)", text: "#4A148C", border: "#E1BEE7" },
+  general: { bg: "var(--gray-200)", text: "#374151", border: "#D1D5DB" },
   botany: { bg: "var(--green-50)", text: "var(--green-800)", border: "var(--green-200)" },
   microbiology: { bg: "var(--amber-100)", text: "#92400E", border: "#FDE68A" },
   ecology: { bg: "var(--green-50)", text: "var(--green-800)", border: "var(--green-200)" },
