@@ -280,11 +280,11 @@ function CreateNotePageInner() {
             style={{ color: "var(--text-secondary)", cursor: "pointer" }}>
             <ArrowLeft size={18} />
           </Link>
-          <div className="flex items-center gap-2 text-[10px] ml-2" style={{ color: "var(--text-muted)" }}>
+          <div className="flex items-center gap-1.5 text-[10px] ml-1 sm:ml-2" style={{ color: "var(--text-muted)" }}>
             {saving ? (
-              <><div className="w-3 h-3 border-2 rounded-full animate-spin" style={{ borderColor: "var(--green-400)", borderTopColor: "transparent" }} /> Saving…</>
+              <><div className="w-3 h-3 border-2 rounded-full animate-spin" style={{ borderColor: "var(--green-400)", borderTopColor: "transparent" }} /> <span className="hidden sm:inline">Saving…</span></>
             ) : savedAt ? (
-              <><Clock size={11} /> Saved {savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</>
+              <><Clock size={11} /> <span className="hidden sm:inline">Saved</span></>
             ) : null}
           </div>
         </div>
@@ -315,12 +315,12 @@ function CreateNotePageInner() {
           </div>
 
           {/* Download buttons */}
-          <div className="relative border-r pr-3 mr-1 border-[var(--border-subtle)]">
+          <div className="relative border-r pr-2 sm:pr-3 mr-1 border-[var(--border-subtle)]">
             <button onClick={() => setShowDownloadMenu(v => !v)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:bg-[var(--bg-sunken)]"
+              className="flex items-center justify-center w-8 h-8 rounded-lg text-[11px] font-semibold transition-all hover:bg-[var(--bg-sunken)]"
               title="Download Note"
               style={{ color: "var(--text-secondary)", cursor: "pointer" }}>
-              <Download size={14} /> Download <ChevronDown size={12} />
+              <Download size={16} />
             </button>
             {showDownloadMenu && (
               <div className="absolute top-10 right-3 rounded-xl border shadow-xl z-50 py-1.5 min-w-[140px]"

@@ -372,9 +372,13 @@ export function DashboardClient({ user }: DashboardClientProps) {
             <h2 className="text-sm font-bold uppercase tracking-widest text-gray-400">Unfiled Docs</h2>
             <div className="h-px bg-gray-200 flex-1" />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <style dangerouslySetInnerHTML={{ __html: `.hide-scroll::-webkit-scrollbar { display: none; }` }} />
+          <div 
+            className="flex overflow-x-auto gap-5 pb-6 pt-2 hide-scroll -mx-6 px-6 md:-mx-10 md:px-10" 
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', scrollSnapType: 'x mandatory' }}
+          >
             {unfiledProjects.map(proj => (
-              <motion.div key={proj.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex justify-center">
+              <motion.div key={proj.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex-none snap-start">
                 <CanvasCard 
                   proj={proj}
                   isOpenMenu={openMenuId === proj.id}
@@ -388,7 +392,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
               </motion.div>
             ))}
             {unfiledNotes.map(note => (
-              <motion.div key={note.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex justify-center">
+              <motion.div key={note.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex-none snap-start">
                 <NoteCard 
                   note={note}
                   isOpenMenu={openMenuId === note.id}

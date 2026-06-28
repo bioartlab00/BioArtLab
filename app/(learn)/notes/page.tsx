@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { NotesDirectoryClient } from "@/components/notes/NotesDirectoryClient";
 import { SAMPLE_NOTES, CATEGORIES } from "@/lib/notes-data";
+import { createClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
   title: "Biology Note Directory | BioArtLab",
@@ -40,7 +41,23 @@ const jsonLd = {
   })),
 };
 
-export default function NotesPage() {
+export default async function NotesPage() {
+  const supabase = await createClient();
+  
+  // Fetch only published notes to get accurate counts per category
+  const { data: notes } = await supabase
+    .from("notes")
+    .select("category_slug")
+    .eq("publish_status", "published");
+
+  const categoryCounts: Record<string, number> = {};
+  if (notes) {
+    notes.forEach((note) => {
+      const cat = note.category_slug || "general";
+      categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+    });
+  }
+
   return (
     <>
       <script
@@ -48,7 +65,7 @@ export default function NotesPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <main className="flex flex-col min-h-screen">
-        <NotesDirectoryClient />
+        <NotesDirectoryClient categoryCounts={categoryCounts} />
       </main>
     </>
   );

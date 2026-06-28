@@ -16,6 +16,7 @@ interface DbNote {
   readingTimeMin: number;
   featured: boolean;
   publishedAt: string;
+  authorName?: string;
 }
 
 const fadeUp = {
@@ -125,11 +126,16 @@ function NoteCard({ note, catStyle }: { note: DbNote; catStyle: typeof CAT_STYLE
           className="flex items-center justify-between pt-4 border-t"
           style={{ borderColor: "var(--border-subtle)" }}
         >
-          <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
-            <Clock size={12} />
-            <span>{note.readingTimeMin ?? 5} min read</span>
-            <span className="mx-1">·</span>
-            <span>{formatDate(note.publishedAt)}</span>
+          <div className="flex flex-col gap-1 text-xs" style={{ color: "var(--text-muted)" }}>
+            <div className="flex items-center gap-1.5 font-medium" style={{ color: "var(--green-700)" }}>
+              <BookOpen size={12} /> By {note.authorName || "BioArtLab Author"}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Clock size={12} />
+              <span>{note.readingTimeMin ?? 5} min read</span>
+              <span className="mx-1">·</span>
+              <span>{formatDate(note.publishedAt)}</span>
+            </div>
           </div>
           <ArrowUpRight
             size={15}

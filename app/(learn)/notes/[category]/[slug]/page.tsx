@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getCategoryBySlug } from "@/lib/notes-data";
 import { NoteReader } from "@/components/notes/NoteReader";
 import { createClient } from "@/utils/supabase/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
 // ─── Dynamic Metadata ─────────────────────────────────────────
 
@@ -94,6 +95,20 @@ export default async function NoteDetailPage({
   const noteSlug = rawNote.slug || rawNote.id;
   const noteCategory = rawNote.category_slug || category;
 
+  // Fetch author name using admin API
+  let authorName = "BioArtLab Author";
+  if (rawNote.user_id) {
+    try {
+      const adminClient = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+      const { data } = await adminClient.auth.admin.getUserById(rawNote.user_id);
+      if (data?.user) {
+        authorName = data.user.user_metadata?.full_name || data.user.user_metadata?.name || "BioArtLab Author";
+      }
+    } catch (e) {
+      console.error("Failed to fetch author", e);
+    }
+  }
+
   // JSON-LD structured data for the article
   const jsonLd = {
     "@context": "https://schema.org",
@@ -126,6 +141,7 @@ export default async function NoteDetailPage({
     publishedAt: rawNote.updated_at,
     slug: noteSlug,
     featured: rawNote.featured || false,
+    authorName,
   };
 
   return (

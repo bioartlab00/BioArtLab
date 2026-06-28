@@ -22,8 +22,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: "var(--bg-base)" }}>
-      {/* Admin Sidebar */}
-      <aside className="w-64 border-r flex flex-col transition-all shrink-0" style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
+      {/* Admin Sidebar (Desktop) */}
+      <aside className="hidden md:flex w-[220px] lg:w-64 border-r flex-col transition-all shrink-0 z-10" style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
         <div className="p-6">
           <div className="flex items-center gap-3 mb-8">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white shadow-sm" style={{ background: "var(--green-800)" }}>
@@ -60,9 +60,32 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </aside>
 
       {/* Admin Content */}
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 overflow-y-auto pb-20 md:pb-0 relative z-0">
         {children}
       </main>
+
+      {/* Admin Mobile Nav (Bottom) */}
+      <nav 
+        className="md:hidden fixed bottom-0 left-0 right-0 border-t flex items-center justify-around px-2 py-3 z-50 pb-safe"
+        style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+      >
+        <Link href="/admin" className="flex flex-col items-center gap-1 text-gray-500 hover:text-gray-900 transition-colors">
+          <LayoutDashboard size={20} />
+          <span className="text-[10px] font-medium">Dashboard</span>
+        </Link>
+        <Link href="/admin/reviews" className="flex flex-col items-center gap-1 text-green-700 font-bold">
+          <CheckSquare size={20} />
+          <span className="text-[10px]">Reviews</span>
+        </Link>
+        <Link href="/admin/jobs" className="flex flex-col items-center gap-1 text-gray-500 hover:text-gray-900 transition-colors">
+          <Briefcase size={20} />
+          <span className="text-[10px] font-medium">Jobs</span>
+        </Link>
+        <Link href="/dashboard" className="flex flex-col items-center gap-1 text-gray-500 hover:text-gray-900 transition-colors">
+          <Home size={20} />
+          <span className="text-[10px] font-medium">Exit Admin</span>
+        </Link>
+      </nav>
     </div>
   );
 }

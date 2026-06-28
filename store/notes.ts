@@ -120,12 +120,16 @@ export const useNotesStore = create<NotesStore>()(
     },
 
     updateNote: (id, patch) => {
+      let finalEmoji = patch.coverEmoji;
       set(s => ({
-        notes: s.notes.map(n =>
-          n.id === id
-            ? { ...n, ...patch, updatedAt: new Date().toISOString(), coverEmoji: CATEGORY_EMOJI[patch.category ?? n.category] ?? n.coverEmoji }
-            : n
-        ),
+        notes: s.notes.map(n => {
+          if (n.id === id) {
+            const calculatedEmoji = CATEGORY_EMOJI[patch.category ?? n.category] ?? n.coverEmoji;
+            finalEmoji = patch.coverEmoji ?? calculatedEmoji;
+            return { ...n, ...patch, updatedAt: new Date().toISOString(), coverEmoji: finalEmoji };
+          }
+          return n;
+        }),
       }));
 
       // Sync to Supabase
@@ -144,7 +148,7 @@ export const useNotesStore = create<NotesStore>()(
         if (patch.wordCount !== undefined) updateData.word_count = patch.wordCount;
         if (patch.publishStatus !== undefined) updateData.publish_status = patch.publishStatus;
         if (patch.folderId !== undefined) updateData.folder_id = patch.folderId;
-        if (patch.coverEmoji !== undefined) updateData.cover_emoji = patch.coverEmoji;
+        if (finalEmoji !== undefined) updateData.cover_emoji = finalEmoji;
 
         if (patch.category !== undefined) {
           updateData.category_slug = patch.category;

@@ -168,6 +168,7 @@ export function NoteReader({ initialNote, slug, category }: NoteReaderProps) {
   const publishedAt = isSample ? initialNote.publishedAt : userNote?.createdAt;
   const tags = isSample ? initialNote.tags : userNote?.tags || [];
   const isFeatured = isSample ? initialNote.featured : false;
+  const authorName = (initialNote as any)?.authorName || "BioArtLab Author";
   
   // Content priority: 1) DB content (initialNote.content), 2) static NOTE_CONTENT, 3) user store content
   // DB returns content as JSONB object — NoteEditor expects a JSON string, so stringify if needed
@@ -194,10 +195,10 @@ export function NoteReader({ initialNote, slug, category }: NoteReaderProps) {
   ).slice(0, 3) : [];
 
   return (
-    <div style={{ background: "var(--bg-base)", minHeight: "100vh", paddingTop: "64px" }}>
+    <div className="print:pt-0" style={{ background: "var(--bg-base)", minHeight: "100vh", paddingTop: "64px" }}>
       {/* ── Breadcrumb ── */}
       <div
-        className="border-b"
+        className="border-b print:hidden"
         style={{ background: "var(--bg-base)", borderColor: "var(--border-subtle)" }}
       >
         <div className="container-base py-6 pt-12">
@@ -232,11 +233,11 @@ export function NoteReader({ initialNote, slug, category }: NoteReaderProps) {
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-start">
 
           {/* ── Main Content ── */}
-          <main className="flex-1 min-w-0 w-full max-w-4xl">
+          <main className="flex-1 min-w-0 w-full max-w-4xl print:max-w-none print:w-full">
             {/* Back link */}
             <Link
               href="/notes"
-              className="inline-flex items-center gap-2 text-sm font-medium mb-8 group transition-colors"
+              className="inline-flex items-center gap-2 text-sm font-medium mb-8 group transition-colors print:hidden"
               style={{ color: "var(--text-muted)" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "var(--green-800)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
@@ -298,6 +299,13 @@ export function NoteReader({ initialNote, slug, category }: NoteReaderProps) {
                 className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-5 border-b"
                 style={{ borderColor: "var(--border-subtle)" }}
               >
+                <div
+                  className="flex items-center gap-1.5 text-sm font-semibold"
+                  style={{ color: "var(--green-700)" }}
+                >
+                  <BookOpen size={14} />
+                  <span>By {authorName}</span>
+                </div>
                 <div
                   className="flex items-center gap-1.5 text-sm"
                   style={{ color: "var(--text-muted)" }}
@@ -374,7 +382,7 @@ export function NoteReader({ initialNote, slug, category }: NoteReaderProps) {
             {/* Related notes — mobile (below article) */}
             {relatedNotes.length > 0 && (
               <section
-                className="mt-14 pt-10 border-t lg:hidden"
+                className="mt-14 pt-10 border-t lg:hidden print:hidden"
                 style={{ borderColor: "var(--border-subtle)" }}
               >
                 <p
@@ -394,7 +402,7 @@ export function NoteReader({ initialNote, slug, category }: NoteReaderProps) {
           </main>
 
           {/* ── Sidebar ── */}
-          <aside className="hidden lg:block w-[280px] flex-shrink-0 sticky top-[80px]">
+          <aside className="hidden lg:block w-[280px] flex-shrink-0 sticky top-[80px] print:hidden">
             {/* In this category */}
             {relatedNotes.length > 0 && (
               <div

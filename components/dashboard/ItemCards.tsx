@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { Layers, MoreHorizontal, FolderOpen, Trash2, Lock, Globe } from "lucide-react";
 import { DeleteNoteModal } from "./DeleteNoteModal";
 
@@ -12,6 +13,19 @@ export function relTime(iso: string) {
 }
 
 export function CanvasCard({ proj, isOpenMenu, onMenuEnter, onMenuLeave, onMoveProject, onDeleteProject, allFolders, currentFolderId }: any) {
+  const buttonRef = React.useRef<HTMLButtonElement>(null);
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
+
+  React.useEffect(() => {
+    if (isOpenMenu && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setMenuPos({
+        top: rect.bottom + window.scrollY + 4,
+        left: rect.right - 192 + window.scrollX, // 192px for w-48
+      });
+    }
+  }, [isOpenMenu]);
+
   return (
     <div 
       className={`group relative flex flex-col items-center w-[170px] select-none ${isOpenMenu ? 'z-[60]' : 'z-10'}`}
@@ -36,12 +50,18 @@ export function CanvasCard({ proj, isOpenMenu, onMenuEnter, onMenuLeave, onMoveP
           onMouseEnter={onMenuEnter}
           onMouseLeave={onMenuLeave}
         >
-          <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onMenuEnter(); }} className="p-1.5 rounded-full bg-white/60 shadow-sm backdrop-blur-md border border-white/40 transition-all text-gray-600 hover:text-gray-900 hover:bg-white hover:scale-105 cursor-pointer">
+          <button ref={buttonRef} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onMenuEnter(); }} className="p-1.5 rounded-full bg-white/60 shadow-sm backdrop-blur-md border border-white/40 transition-all text-gray-600 hover:text-gray-900 hover:bg-white hover:scale-105 cursor-pointer">
             <MoreHorizontal size={16} />
           </button>
           
-          {isOpenMenu && (
-            <div className="absolute top-6 right-[-10px] z-[100]" onClick={(e) => e.stopPropagation()}>
+          {isOpenMenu && typeof document !== 'undefined' && createPortal(
+            <div 
+              className="absolute z-[100]" 
+              style={{ top: menuPos.top, left: menuPos.left }}
+              onClick={(e) => e.stopPropagation()}
+              onMouseEnter={onMenuEnter}
+              onMouseLeave={onMenuLeave}
+            >
               <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1 animate-in fade-in zoom-in-95 duration-200 text-left">
                 <div className="max-h-48 overflow-y-auto">
                   <div className="px-4 py-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50/50">Move to</div>
@@ -59,7 +79,8 @@ export function CanvasCard({ proj, isOpenMenu, onMenuEnter, onMenuLeave, onMoveP
                   <Trash2 size={14} /> Delete
                 </button>
               </div>
-            </div>
+            </div>,
+            document.body
           )}
         </div>
       </div>
@@ -76,6 +97,18 @@ export function CanvasCard({ proj, isOpenMenu, onMenuEnter, onMenuLeave, onMoveP
 
 export function NoteCard({ note, isOpenMenu, onMenuEnter, onMenuLeave, onTogglePublish, onMoveNote, onDeleteNote, allFolders, currentFolderId }: any) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const buttonRef = React.useRef<HTMLButtonElement>(null);
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
+
+  React.useEffect(() => {
+    if (isOpenMenu && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setMenuPos({
+        top: rect.bottom + window.scrollY + 4,
+        left: rect.right - 192 + window.scrollX, // 192px for w-48
+      });
+    }
+  }, [isOpenMenu]);
 
   return (
     <div 
@@ -101,12 +134,18 @@ export function NoteCard({ note, isOpenMenu, onMenuEnter, onMenuLeave, onToggleP
           onMouseEnter={onMenuEnter}
           onMouseLeave={onMenuLeave}
         >
-          <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onMenuEnter(); }} className="p-1.5 rounded-full bg-white/60 shadow-sm backdrop-blur-md border border-white/40 transition-all text-gray-600 hover:text-gray-900 hover:bg-white hover:scale-105 cursor-pointer">
+          <button ref={buttonRef} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onMenuEnter(); }} className="p-1.5 rounded-full bg-white/60 shadow-sm backdrop-blur-md border border-white/40 transition-all text-gray-600 hover:text-gray-900 hover:bg-white hover:scale-105 cursor-pointer">
             <MoreHorizontal size={16} />
           </button>
           
-          {isOpenMenu && (
-            <div className="absolute top-6 right-[-10px] z-[100]" onClick={(e) => e.stopPropagation()}>
+          {isOpenMenu && typeof document !== 'undefined' && createPortal(
+            <div 
+              className="absolute z-[100]" 
+              style={{ top: menuPos.top, left: menuPos.left }}
+              onClick={(e) => e.stopPropagation()}
+              onMouseEnter={onMenuEnter}
+              onMouseLeave={onMenuLeave}
+            >
               <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1 animate-in fade-in zoom-in-95 duration-200 text-left">
                 <button onClick={(e) => { e.stopPropagation(); onTogglePublish(note.id); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer border-b border-gray-50">
                   {note.publishStatus === 'published' ? <><Lock size={14} className="text-gray-400" /> Make Private</> : note.publishStatus === 'in_review' ? <><Lock size={14} className="text-orange-400" /> Cancel Review</> : <><Globe size={14} className="text-green-600" /> Submit for Review</>}
@@ -127,7 +166,8 @@ export function NoteCard({ note, isOpenMenu, onMenuEnter, onMenuLeave, onToggleP
                   <Trash2 size={14} /> Delete
                 </button>
               </div>
-            </div>
+            </div>,
+            document.body
           )}
         </div>
       </div>

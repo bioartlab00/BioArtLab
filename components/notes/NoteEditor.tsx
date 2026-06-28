@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import UnderlineExt from "@tiptap/extension-underline";
@@ -12,14 +13,18 @@ import { Color } from "@tiptap/extension-color";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Placeholder from "@tiptap/extension-placeholder";
 import Link from "@tiptap/extension-link";
+import { Table as TiptapTable } from "@tiptap/extension-table";
+import { TableRow } from "@tiptap/extension-table-row";
+import { TableCell } from "@tiptap/extension-table-cell";
+import { TableHeader } from "@tiptap/extension-table-header";
 import {
   Bold, Italic, Underline, Strikethrough, Code, Link2,
   List, ListOrdered, Minus, Undo2, Redo2,
   AlignLeft, AlignCenter, AlignRight,
   Highlighter, Image as ImageIcon, Subscript as SubIcon, Superscript as SupIcon,
-  Sparkles, BookOpen, Tag, ChevronDown
+  Sparkles, BookOpen, Tag, ChevronDown, Table as TableIcon, Trash2, Type
 } from "lucide-react";
-import { useCallback, useState, useMemo } from "react";
+import { useCallback, useState, useMemo, useRef, useEffect } from "react";
 import "./editor.css";
 
 // Import custom extensions
@@ -59,6 +64,22 @@ async function compressForEditor(file: File): Promise<string> {
 // ─────────────────────────────────────────────────────────────
 function HeadingDropdown({ editor }: { editor: any }) {
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
+
+  useEffect(() => {
+    if (open && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      let left = rect.left + window.scrollX;
+      if (left + 140 > window.innerWidth - 12) {
+        left = window.innerWidth - 140 - 12;
+      }
+      setMenuPos({
+        top: rect.bottom + window.scrollY + 4,
+        left: Math.max(12, left),
+      });
+    }
+  }, [open]);
   
   const currentHeading = (() => {
     if (editor.isActive("heading", { level: 1 })) return "Heading 1";
@@ -82,6 +103,7 @@ function HeadingDropdown({ editor }: { editor: any }) {
   return (
     <div className="relative">
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen(!open)}
         className="flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-semibold hover:bg-[var(--bg-sunken)] transition-all border"
@@ -91,12 +113,15 @@ function HeadingDropdown({ editor }: { editor: any }) {
         <ChevronDown size={11} className="opacity-60" />
       </button>
 
-      {open && (
+      {open && typeof document !== 'undefined' && createPortal(
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-[90]" onClick={() => setOpen(false)} />
           <div
-            className="absolute top-8 left-0 rounded-xl border shadow-xl z-50 py-1 overflow-hidden"
-            style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", width: 140 }}
+            className="absolute rounded-xl border shadow-xl z-[100] py-1 overflow-hidden"
+            style={{ 
+              top: menuPos.top, left: menuPos.left,
+              background: "var(--bg-surface)", borderColor: "var(--border-subtle)", width: 140 
+            }}
           >
             {[
               { label: "Normal text", value: null },
@@ -122,7 +147,8 @@ function HeadingDropdown({ editor }: { editor: any }) {
               </button>
             ))}
           </div>
-        </>
+        </>,
+        document.body
       )}
     </div>
   );
@@ -172,7 +198,28 @@ export function NoteEditor({ content, onChange, editable = true, children }: Not
   const [isDiagramModalOpen, setIsDiagramModalOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [showLinkInput, setShowLinkInput] = useState(false);
+  const [linkTextVal, setLinkTextVal] = useState("");
+  const [linkUrlVal, setLinkUrlVal] = useState("");
+  const [showDownloadMenu, setShowDownloadMenu] = useState(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>(null);
+  const linkButtonRef = useRef<HTMLDivElement>(null);
+  const [linkMenuPos, setLinkMenuPos] = useState({ top: 0, left: 0 });
   const [, forceUpdate] = useState({});
+
+  useEffect(() => {
+    if (showLinkInput && linkButtonRef.current) {
+      const rect = linkButtonRef.current.getBoundingClientRect();
+      let left = rect.left + window.scrollX;
+      // Popup max-width is 340
+      if (left + 340 > window.innerWidth - 12) {
+        left = window.innerWidth - 340 - 12;
+      }
+      setLinkMenuPos({
+        top: rect.bottom + window.scrollY + 4,
+        left: Math.max(8, left),
+      });
+    }
+  }, [showLinkInput]);
 
   const extensions = useMemo(() => [
     StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] } }),
@@ -190,6 +237,10 @@ export function NoteEditor({ content, onChange, editable = true, children }: Not
     SummaryExtension,
     KeyTermsExtension,
     DiagramExtension,
+    TiptapTable.configure({ resizable: true }),
+    TableRow,
+    TableHeader,
+    TableCell,
   ], []);
 
   const editor = useEditor({
@@ -248,11 +299,12 @@ export function NoteEditor({ content, onChange, editable = true, children }: Not
   };
 
   return (
-    <div className="flex flex-col flex-grow min-h-0 overflow-hidden w-full h-full">
+    <div className="flex flex-col flex-grow min-h-0 overflow-hidden w-full h-full relative">
+      <style dangerouslySetInnerHTML={{ __html: `.hide-scroll::-webkit-scrollbar { display: none; }` }} />
       {editable && (
         <div
-          className="flex flex-wrap items-center gap-0.5 px-4 py-2 border-b flex-shrink-0 sticky top-0 z-10"
-          style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+          className="flex items-center gap-0.5 px-4 py-2 border-b flex-shrink-0 sticky top-0 z-10 overflow-x-auto whitespace-nowrap hide-scroll"
+          style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", msOverflowStyle: "none", scrollbarWidth: "none" }}
         >
           {/* Text Style Dropdown */}
           <HeadingDropdown editor={editor} />
@@ -318,53 +370,88 @@ export function NoteEditor({ content, onChange, editable = true, children }: Not
           <Sep />
 
           {/* Link */}
-          <div className="relative flex items-center">
+          <div className="relative flex items-center" ref={linkButtonRef}>
             <TB
               onClick={() => {
                 if (can.link) { editor.chain().focus().unsetLink().run(); return; }
+                const { from, to } = editor.state.selection;
+                setLinkTextVal(editor.state.doc.textBetween(from, to, ' '));
+                setLinkUrlVal("");
                 setShowLinkInput(true);
               }}
               active={can.link} title="Link">
               <Link2 size={13} />
             </TB>
 
-            {showLinkInput && (
+            {showLinkInput && typeof document !== 'undefined' && createPortal(
               <>
-                <div className="fixed inset-0 z-40" onClick={() => setShowLinkInput(false)} />
+                <div className="fixed inset-0 z-[90]" onClick={() => setShowLinkInput(false)} />
                 <div
-                  className="absolute top-8 left-0 rounded-xl border shadow-xl z-50 p-2 flex items-center gap-2"
-                  style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", width: 260 }}
+                  className="absolute rounded-2xl border shadow-2xl z-[100] flex items-center p-2 sm:p-3"
+                  style={{ 
+                    top: linkMenuPos.top, left: linkMenuPos.left,
+                    background: "var(--bg-surface)", borderColor: "var(--border-subtle)", 
+                    width: "calc(100vw - 16px)", maxWidth: 340 
+                  }}
                 >
-                  <input
-                    type="url"
-                    placeholder="https://..."
-                    className="flex-1 text-xs px-2 py-1.5 rounded border focus:outline-none"
-                    style={{ background: "var(--bg-base)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
-                    autoFocus
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        const val = e.currentTarget.value;
-                        if (val) editor.chain().focus().setLink({ href: val }).run();
-                        setShowLinkInput(false);
-                      } else if (e.key === "Escape") {
-                        setShowLinkInput(false);
-                      }
-                    }}
-                  />
+                  <div className="flex flex-col gap-2 flex-1">
+                     <div className="flex items-center gap-2 px-3 py-2 border rounded-xl" style={{ borderColor: "var(--border-subtle)" }}>
+                        <Type size={16} style={{ color: "var(--text-muted)" }} />
+                        <input
+                           type="text"
+                           placeholder="Text"
+                           value={linkTextVal}
+                           onChange={(e) => setLinkTextVal(e.target.value)}
+                           className="flex-1 text-sm focus:outline-none bg-transparent"
+                           style={{ color: "var(--text-primary)" }}
+                        />
+                     </div>
+                     <div className="flex items-center gap-2 px-3 py-2 border-2 rounded-xl" style={{ borderColor: "var(--blue-500)", color: "var(--blue-500)" }}>
+                        <Link2 size={16} />
+                        <input
+                           type="url"
+                           placeholder="Type or paste a link"
+                           value={linkUrlVal}
+                           onChange={(e) => setLinkUrlVal(e.target.value)}
+                           autoFocus
+                           className="flex-1 text-sm focus:outline-none bg-transparent"
+                           style={{ color: "var(--text-primary)" }}
+                           onKeyDown={(e) => {
+                             if (e.key === "Enter") {
+                               if (linkUrlVal) {
+                                 if (linkTextVal) {
+                                   editor.chain().focus().insertContent({ type: 'text', text: linkTextVal, marks: [{ type: 'link', attrs: { href: linkUrlVal } }] }).run();
+                                 } else {
+                                   editor.chain().focus().setLink({ href: linkUrlVal }).run();
+                                 }
+                               }
+                               setShowLinkInput(false);
+                             } else if (e.key === "Escape") {
+                               setShowLinkInput(false);
+                             }
+                           }}
+                        />
+                     </div>
+                  </div>
                   <button
-                    onClick={(e) => {
-                      const input = e.currentTarget.previousElementSibling as HTMLInputElement;
-                      const val = input.value;
-                      if (val) editor.chain().focus().setLink({ href: val }).run();
-                      setShowLinkInput(false);
+                    onClick={() => {
+                       if (linkUrlVal) {
+                         if (linkTextVal) {
+                           editor.chain().focus().insertContent({ type: 'text', text: linkTextVal, marks: [{ type: 'link', attrs: { href: linkUrlVal } }] }).run();
+                         } else {
+                           editor.chain().focus().setLink({ href: linkUrlVal }).run();
+                         }
+                       }
+                       setShowLinkInput(false);
                     }}
-                    className="px-3 py-1.5 rounded text-xs font-semibold text-white transition-all hover:opacity-90"
-                    style={{ background: "var(--green-600)" }}
+                    className="px-4 py-2 text-sm font-bold ml-2 transition-opacity hover:opacity-70"
+                    style={{ color: "var(--text-muted)" }}
                   >
-                    Add
+                    Apply
                   </button>
                 </div>
-              </>
+              </>,
+              document.body
             )}
           </div>
 
@@ -413,6 +500,32 @@ export function NoteEditor({ content, onChange, editable = true, children }: Not
             <ImageIcon size={13} />
             <span>Diagram</span>
           </TB>
+
+          <Sep />
+
+          {/* Table */}
+          <TB
+            onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+            title="Insert Table"
+            active={editor.isActive("table")}
+          >
+            <TableIcon size={13} />
+            <span>Table</span>
+          </TB>
+          
+          {editor.isActive("table") && (
+            <>
+              <TB onClick={() => editor.chain().focus().addColumnAfter().run()} title="Add Column">
+                 <span className="text-[10px]">Col+</span>
+              </TB>
+              <TB onClick={() => editor.chain().focus().addRowAfter().run()} title="Add Row">
+                 <span className="text-[10px]">Row+</span>
+              </TB>
+              <TB onClick={() => editor.chain().focus().deleteTable().run()} title="Delete Table">
+                 <Trash2 size={11} className="text-red-500" />
+              </TB>
+            </>
+          )}
 
           <Sep />
 

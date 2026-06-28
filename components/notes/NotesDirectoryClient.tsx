@@ -4,10 +4,8 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Search, ArrowUpRight, BookOpen, Plus, Clock } from "lucide-react";
-import { CATEGORIES, SAMPLE_NOTES } from "@/lib/notes-data";
+import { CATEGORIES } from "@/lib/notes-data";
 import type { CategoryMeta } from "@/lib/types";
-import { useNotesStore } from "@/store/notes";
-import { useMounted } from "@/hooks/use-mounted";
 
 // ─── Animation ────────────────────────────────────────────────
 
@@ -39,11 +37,8 @@ const CAT_STYLES: Record<string, { bg: string; accent: string; border: string; g
 
 // ─── Category Card ────────────────────────────────────────────
 
-function CategoryCard({ cat }: { cat: CategoryMeta }) {
-  // We'll calculate noteCount on mount to include both sample and user notes.
-  const isMounted = useMounted();
-  const store = useNotesStore();
-  const noteCount = isMounted ? store.notes.filter(n => n.category === cat.slug).length : 0;
+function CategoryCard({ cat, count }: { cat: CategoryMeta; count: number }) {
+  const noteCount = count || 0;
 
   const style = CAT_STYLES[cat.slug] ?? { bg: "#E8F5ED", accent: "#2D6A4F", border: "#B7DFC8", glow: "#52B788" };
 
@@ -119,11 +114,9 @@ function CategoryCard({ cat }: { cat: CategoryMeta }) {
 
 // ─── Main Component ───────────────────────────────────────────
 
-export function NotesDirectoryClient() {
+export function NotesDirectoryClient({ categoryCounts = {} }: { categoryCounts?: Record<string, number> }) {
   const [query, setQuery] = useState("");
   const [user, setUser] = useState<any>(null);
-  const isMounted = useMounted();
-  const store = useNotesStore();
 
   useEffect(() => {
     // Import dynamically to avoid SSR issues if needed, but it's a client component
@@ -146,11 +139,6 @@ export function NotesDirectoryClient() {
     c.label.toLowerCase().includes(query.toLowerCase()) ||
     c.description.toLowerCase().includes(query.toLowerCase())
   );
-
-  // Sort notes by updated at descending
-  const recentNotes = isMounted
-    ? [...store.notes].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 3)
-    : [];
 
   return (
     <>
@@ -357,7 +345,7 @@ export function NotesDirectoryClient() {
               animate="show"
             >
               {filteredCats.map((cat) => (
-                <CategoryCard key={cat.slug} cat={cat} />
+                <CategoryCard key={cat.slug} cat={cat} count={categoryCounts[cat.slug] || 0} />
               ))}
             </motion.div>
           )}
@@ -370,7 +358,7 @@ export function NotesDirectoryClient() {
             transition={{ delay: 0.6 }}
           >
             <p style={{ color: "var(--text-muted)" }}>
-              {isMounted ? store.notes.length : 0} notes published · More added regularly across all disciplines
+              {Object.values(categoryCounts).reduce((a, b) => a + b, 0)} notes published · More added regularly across all disciplines
             </p>
           </motion.div>
         </div>

@@ -172,6 +172,7 @@ export const useFolderStore = create<FolderStore>()(
         title: project.title,
         thumbnail_url: project.thumbnail,
         accent_color: project.accent,
+        category_id: project.category,
       });
     },
   })
