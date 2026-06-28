@@ -53,7 +53,7 @@ const FEATURES = [
     overline: "Smart Notes",
     title: "Curated biology notes, beautifully structured",
     description:
-      "11 disciplines, hundreds of topics — written for researchers and students who need depth and clarity, not filler.",
+      "12 disciplines, hundreds of topics — written for researchers and students who need depth and clarity, not filler.",
     cta: { label: "Browse Notes", href: "/notes" },
     badge: null,
     tall: false,

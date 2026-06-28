@@ -266,10 +266,53 @@ function DiagramNodeView(props: any) {
   const isEditable = editor.isEditable;
   const { type, src, projectName, category, shapes, canvasBackground, width, height } = node.attrs;
 
+  // READ-ONLY MODE (Clean, native image look)
+  if (!isEditable) {
+    return (
+      <NodeViewWrapper className="my-10 flex flex-col items-center justify-center diagram-block-readonly">
+        {type === "canvas" ? (
+          <div
+            className="w-full relative"
+            style={{ 
+              maxWidth: width ? `${width}px` : "100%",
+              aspectRatio: `${width}/${height}` 
+            }}
+          >
+            <svg
+              width="100%"
+              height="100%"
+              viewBox={`0 0 ${width} ${height}`}
+              style={{ display: "block" }}
+            >
+              {shapes.map((shape: any) => (
+                <StaticShapeRenderer key={shape.id} shape={shape} />
+              ))}
+            </svg>
+          </div>
+        ) : (
+          <img
+            src={src || "/Placeholder.png"}
+            alt={projectName || "Research figure"}
+            className="max-w-full object-contain rounded"
+            style={{ maxHeight: height ? `${Math.max(400, height)}px` : "600px" }}
+          />
+        )}
+        
+        {/* Simple caption (figure name) */}
+        {projectName && (
+          <span className="mt-3 text-sm text-[var(--text-muted)] italic text-center font-medium">
+            {projectName}
+          </span>
+        )}
+      </NodeViewWrapper>
+    );
+  }
+
+  // EDIT MODE (Card with UI controls)
   return (
-    <NodeViewWrapper className="my-8">
+    <NodeViewWrapper className="my-8 diagram-block-wrapper">
       <div
-        className="group relative rounded-2xl border overflow-hidden p-1 shadow-sm transition-all hover:shadow-md max-w-2xl mx-auto"
+        className="diagram-block-container group relative rounded-2xl border overflow-hidden p-1 shadow-sm transition-all hover:shadow-md max-w-2xl mx-auto"
         style={{
           background: "var(--bg-panel)",
           borderColor: "var(--border-subtle)",
@@ -277,7 +320,7 @@ function DiagramNodeView(props: any) {
       >
         {/* Caption bar / Metadata */}
         <div
-          className="flex items-center justify-between px-4 py-2 border-b select-none text-[11px] font-semibold tracking-wide"
+          className="diagram-ui-header flex items-center justify-between px-4 py-2 border-b select-none text-[11px] font-semibold tracking-wide"
           style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}
         >
           <div className="flex items-center gap-1.5 uppercase">
@@ -334,21 +377,33 @@ function DiagramNodeView(props: any) {
             />
           )}
 
-          {/* Delete button (only in edit mode) */}
-          {isEditable && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                deleteNode();
-              }}
-              className="absolute top-2 right-2 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all shadow-md bg-white hover:bg-red-50 text-gray-500 hover:text-red-500 border border-gray-100"
-              style={{ cursor: "pointer" }}
-              title="Delete diagram block"
-            >
-              <Trash2 size={15} />
-            </button>
-          )}
+          {/* Delete button */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              deleteNode();
+            }}
+            className="absolute top-2 right-2 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all shadow-md bg-white hover:bg-red-50 text-gray-500 hover:text-red-500 border border-gray-100"
+            style={{ cursor: "pointer" }}
+            title="Delete diagram block"
+          >
+            <Trash2 size={15} />
+          </button>
         </div>
+
+        {/* Edit-mode Footer (Open in Studio) */}
+        {type === "canvas" && (
+          <div className="py-2 px-4 border-t flex items-center justify-center bg-[var(--bg-base)]" style={{ borderColor: "var(--border-subtle)" }}>
+            <a 
+              href="/studio" 
+              target="_blank" 
+              className="text-[11px] text-[var(--green-600)] hover:text-[var(--green-700)] flex items-center gap-1 font-bold uppercase tracking-wider transition-colors"
+            >
+              Open in Studio
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M7 7h10v10"/></svg>
+            </a>
+          </div>
+        )}
       </div>
     </NodeViewWrapper>
   );

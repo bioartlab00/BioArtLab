@@ -5,7 +5,7 @@ import { SAMPLE_NOTES, CATEGORIES } from "@/lib/notes-data";
 export const metadata: Metadata = {
   title: "Biology Note Directory | BioArtLab",
   description:
-    "Browse 200+ curated biology notes across 11 disciplines — Cell Biology, Genetics, Biochemistry, Botany, Ecology, Physiology and more. Written for researchers and students.",
+    "Browse 200+ curated biology notes across 12 disciplines — Cell Biology, Genetics, Biochemistry, Botany, Ecology, Physiology and more. Written for researchers and students.",
   keywords: [
     "Biology Notes",
     "Cell Biology Notes",
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Biology Note Directory | BioArtLab",
     description:
-      "200+ curated biology notes across 11 disciplines — free for researchers and students.",
+      "200+ curated biology notes across 12 disciplines — free for researchers and students.",
     type: "website",
   },
 };

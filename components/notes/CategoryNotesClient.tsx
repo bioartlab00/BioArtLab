@@ -4,8 +4,19 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowLeft, Search, Clock, ArrowUpRight, Sparkles, BookOpen } from "lucide-react";
-import { CATEGORIES, SAMPLE_NOTES } from "@/lib/notes-data";
-import type { NoteMeta, CategoryMeta } from "@/lib/types";
+import { CATEGORIES } from "@/lib/notes-data";
+import type { CategoryMeta } from "@/lib/types";
+
+interface DbNote {
+  slug: string;
+  title: string;
+  category: string;
+  excerpt: string;
+  tags: string[];
+  readingTimeMin: number;
+  featured: boolean;
+  publishedAt: string;
+}
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -39,7 +50,7 @@ const CAT_STYLES: Record<string, { bg: string; accent: string; border: string; g
 
 // ─── Note Card ────────────────────────────────────────────────
 
-function NoteCard({ note, catStyle }: { note: NoteMeta; catStyle: typeof CAT_STYLES[string] }) {
+function NoteCard({ note, catStyle }: { note: DbNote; catStyle: typeof CAT_STYLES[string] }) {
   const cat = CATEGORIES.find((c) => c.slug === note.category);
   return (
     <motion.article variants={fadeUp}>
@@ -116,7 +127,7 @@ function NoteCard({ note, catStyle }: { note: NoteMeta; catStyle: typeof CAT_STY
         >
           <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
             <Clock size={12} />
-            <span>{note.readingTimeMin} min read</span>
+            <span>{note.readingTimeMin ?? 5} min read</span>
             <span className="mx-1">·</span>
             <span>{formatDate(note.publishedAt)}</span>
           </div>
@@ -135,14 +146,15 @@ function NoteCard({ note, catStyle }: { note: NoteMeta; catStyle: typeof CAT_STY
 
 interface CategoryNotesClientProps {
   category: CategoryMeta;
+  notes: DbNote[];
 }
 
-export function CategoryNotesClient({ category }: CategoryNotesClientProps) {
+export function CategoryNotesClient({ category, notes }: CategoryNotesClientProps) {
   const [query, setQuery] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
 
   const catStyle = CAT_STYLES[category.slug] ?? CAT_STYLES["cell-biology"];
-  const allCatNotes = SAMPLE_NOTES.filter((n) => n.category === category.slug);
+  const allCatNotes = notes;
 
   const allTags = useMemo(() => {
     const tags = new Set<string>();
@@ -154,7 +166,7 @@ export function CategoryNotesClient({ category }: CategoryNotesClientProps) {
     allCatNotes.filter((n) => {
       const matchesSearch = query.trim() === "" ||
         n.title.toLowerCase().includes(query.toLowerCase()) ||
-        n.excerpt.toLowerCase().includes(query.toLowerCase()) ||
+        (n.excerpt || "").toLowerCase().includes(query.toLowerCase()) ||
         n.tags.some((t) => t.toLowerCase().includes(query.toLowerCase()));
       const matchesTag = !selectedTag || n.tags.includes(selectedTag);
       return matchesSearch && matchesTag;
@@ -369,7 +381,7 @@ export function CategoryNotesClient({ category }: CategoryNotesClientProps) {
               initial="hidden"
               animate="show"
             >
-              {filtered.map((note, i) => (
+              {filtered.map((note) => (
                 <NoteCard key={note.slug} note={note} catStyle={catStyle} />
               ))}
             </motion.div>

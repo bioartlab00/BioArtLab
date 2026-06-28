@@ -10,6 +10,7 @@ import type { BioCategory } from "@/lib/types";
 // ─── Types ───────────────────────────────────────────────────
 export interface UserNote {
   id: string;
+  slug?: string;
   title: string;
   content: string;          // TipTap JSON string
   category: BioCategory | "general";
@@ -18,6 +19,7 @@ export interface UserNote {
   createdAt: string;        // ISO
   updatedAt: string;        // ISO
   wordCount: number;
+  readingTimeMin?: number;
   publishStatus: "draft" | "in_review" | "published"; 
   folderId: string | null;
 }
@@ -96,7 +98,7 @@ export const useNotesStore = create<NotesStore>()(
         if (!user) return;
 
         // Lookup category UUID
-        const { data: catData } = await supabase.from('categories').select('id').eq('slug', merged.category).single();
+        const { data: catData } = await supabase.from('categories').select('id').eq('slug', merged.category).maybeSingle();
         const category_id = catData ? catData.id : null;
 
         await supabase.from('notes').insert({
@@ -106,6 +108,7 @@ export const useNotesStore = create<NotesStore>()(
           title: merged.title,
           content: typeof merged.content === 'string' ? JSON.parse(merged.content) : merged.content,
           category_id,
+          category_slug: merged.category,
           tags: merged.tags,
           cover_emoji: merged.coverEmoji,
           word_count: merged.wordCount,
@@ -144,7 +147,8 @@ export const useNotesStore = create<NotesStore>()(
         if (patch.coverEmoji !== undefined) updateData.cover_emoji = patch.coverEmoji;
 
         if (patch.category !== undefined) {
-          const { data: catData } = await supabase.from('categories').select('id').eq('slug', patch.category).single();
+          updateData.category_slug = patch.category;
+          const { data: catData } = await supabase.from('categories').select('id').eq('slug', patch.category).maybeSingle();
           if (catData) updateData.category_id = catData.id;
         }
 
@@ -176,14 +180,16 @@ export const fetchNotes = async () => {
   if (data) {
     const notes: UserNote[] = data.map(n => ({
       id: n.id,
+      slug: n.slug,
       title: n.title,
       content: typeof n.content === 'object' ? JSON.stringify(n.content) : n.content,
-      category: n.categories?.slug || "general",
+      category: n.category_slug || n.categories?.slug || "general",
       tags: n.tags || [],
       coverEmoji: n.cover_emoji || "📓",
       createdAt: n.created_at,
       updatedAt: n.updated_at,
       wordCount: n.word_count || 0,
+      readingTimeMin: n.reading_time_min || (n.word_count ? Math.max(1, Math.ceil(n.word_count / 200)) : 1),
       publishStatus: n.publish_status || "draft",
       folderId: n.folder_id,
     }));

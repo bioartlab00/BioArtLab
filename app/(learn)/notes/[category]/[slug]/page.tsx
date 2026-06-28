@@ -1,17 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CATEGORIES, SAMPLE_NOTES, getCategoryBySlug } from "@/lib/notes-data";
+import { getCategoryBySlug } from "@/lib/notes-data";
 import { NoteReader } from "@/components/notes/NoteReader";
-
-// ─── Static Params ────────────────────────────────────────────
-// Pre-generate all known note pages at build time
-
-export async function generateStaticParams() {
-  return SAMPLE_NOTES.map((note) => ({
-    category: note.category,
-    slug: note.slug,
-  }));
-}
+import { createClient } from "@/utils/supabase/server";
 
 // ─── Dynamic Metadata ─────────────────────────────────────────
 
@@ -21,23 +12,38 @@ export async function generateMetadata({
   params: Promise<{ category: string; slug: string }>;
 }): Promise<Metadata> {
   const { category, slug } = await params;
-  const note = SAMPLE_NOTES.find(
-    (n) => n.category === category && n.slug === slug
-  );
+
+  const supabase = await createClient();
+  // Try slug column first (for seeded/public notes), then fall back to UUID id
+  let note = null;
+  const { data: bySlug } = await supabase
+    .from("notes")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (bySlug) {
+    note = bySlug;
+  } else {
+    // slug might actually be a UUID (user-created notes use id as slug)
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
+    if (isUuid) {
+      const { data: byId } = await supabase.from("notes").select("*").eq("id", slug).maybeSingle();
+      note = byId;
+    }
+  }
 
   if (!note) {
-    return {
-      title: "Note Not Found | BioArtLab",
-    };
+    return { title: "Note Not Found | BioArtLab" };
   }
 
   const cat = getCategoryBySlug(category);
 
   return {
     title: `${note.title} | BioArtLab Notes`,
-    description: note.excerpt,
+    description: note.excerpt || "Read this note on BioArtLab.",
     keywords: [
-      ...note.tags,
+      ...(note.tags || []),
       cat?.label ?? category,
       "Biology Notes",
       "BioArtLab",
@@ -45,14 +51,14 @@ export async function generateMetadata({
     ],
     openGraph: {
       title: note.title,
-      description: note.excerpt,
+      description: note.excerpt || "Read this note on BioArtLab.",
       type: "article",
       siteName: "BioArtLab",
     },
     twitter: {
       card: "summary",
       title: note.title,
-      description: note.excerpt,
+      description: note.excerpt || "Read this note on BioArtLab.",
     },
   };
 }
@@ -66,19 +72,36 @@ export default async function NoteDetailPage({
 }) {
   const { category, slug } = await params;
 
-  // Try to find the note in the statically generated sample notes
-  const initialNote = SAMPLE_NOTES.find(
-    (n) => n.category === category && n.slug === slug
-  ) || null;
+  // Fetch the live note from Supabase by slug (or fall back to UUID id)
+  const supabase = await createClient();
+  let rawNote = null;
 
-  // JSON-LD structured data for the article (only for sample notes)
-  const jsonLd = initialNote ? {
+  const { data: bySlug } = await supabase.from("notes").select("*").eq("slug", slug).maybeSingle();
+  if (bySlug) {
+    rawNote = bySlug;
+  } else {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
+    if (isUuid) {
+      const { data: byId } = await supabase.from("notes").select("*").eq("id", slug).maybeSingle();
+      rawNote = byId;
+    }
+  }
+
+  if (!rawNote) {
+    notFound();
+  }
+
+  const noteSlug = rawNote.slug || rawNote.id;
+  const noteCategory = rawNote.category_slug || category;
+
+  // JSON-LD structured data for the article
+  const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
-    headline: initialNote.title,
-    description: initialNote.excerpt,
-    keywords: initialNote.tags.join(", "),
-    datePublished: initialNote.publishedAt,
+    headline: rawNote.title,
+    description: rawNote.excerpt || "Read this note on BioArtLab.",
+    keywords: (rawNote.tags || []).join(", "),
+    datePublished: rawNote.updated_at,
     publisher: {
       "@type": "Organization",
       name: "BioArtLab",
@@ -86,19 +109,32 @@ export default async function NoteDetailPage({
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `https://bioartlab.com/notes/${initialNote.category}/${initialNote.slug}`,
+      "@id": `https://bioartlab.com/notes/${noteCategory}/${noteSlug}`,
     },
-  } : null;
+  };
+
+  // Format the note for the client component
+  const initialNote = {
+    id: rawNote.id,
+    title: rawNote.title,
+    category: noteCategory,
+    tags: rawNote.tags || [],
+    excerpt: rawNote.excerpt || "Read this note on BioArtLab.",
+    content: rawNote.content,
+    wordCount: rawNote.word_count || 100,
+    readingTimeMin: rawNote.reading_time_min || Math.max(1, Math.ceil((rawNote.word_count || 100) / 200)),
+    publishedAt: rawNote.updated_at,
+    slug: noteSlug,
+    featured: rawNote.featured || false,
+  };
 
   return (
     <>
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-      )}
-      <NoteReader initialNote={initialNote} slug={slug} category={category} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <NoteReader initialNote={initialNote} slug={noteSlug} category={noteCategory} />
     </>
   );
 }

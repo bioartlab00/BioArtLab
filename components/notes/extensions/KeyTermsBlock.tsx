@@ -89,17 +89,17 @@ function KeyTermsNodeView(props: any) {
             {terms.map((t: any, i: number) => (
               <div
                 key={i}
-                className="flex gap-3 rounded-xl p-4 border"
+                className="flex flex-col sm:flex-row gap-1 sm:gap-3 rounded-xl p-4 border"
                 style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
               >
                 <dt
-                  className="font-semibold flex-shrink-0 w-40 md:w-48"
+                  className="font-semibold flex-shrink-0 w-full sm:w-40 md:w-48"
                   style={{ fontSize: "0.875rem", color: "var(--green-800)" }}
                 >
                   {t.term || <span className="italic opacity-40">Untitled Word</span>}
                 </dt>
                 <dd
-                  className="leading-relaxed"
+                  className="leading-relaxed mt-1 sm:mt-0"
                   style={{ fontSize: "0.875rem", color: "var(--text-secondary)", lineHeight: 1.7 }}
                 >
                   {t.definition || <span className="italic opacity-40">No meaning provided</span>}

@@ -67,7 +67,7 @@ function RelatedNoteCard({ note }: { note: NoteMeta }) {
 
   return (
     <Link
-      href={`/notes/${note.category}/${note.slug}`}
+      href={`/notes/${note.category}/${note.slug || note.id}`}
       className="group flex flex-col gap-2 p-4 rounded-xl border transition-all duration-200"
       style={{
         background: "var(--bg-surface)",
@@ -169,9 +169,15 @@ export function NoteReader({ initialNote, slug, category }: NoteReaderProps) {
   const tags = isSample ? initialNote.tags : userNote?.tags || [];
   const isFeatured = isSample ? initialNote.featured : false;
   
-  const contentJSON = isSample 
-    ? NOTE_CONTENT[initialNote.slug]?.content 
+  // Content priority: 1) DB content (initialNote.content), 2) static NOTE_CONTENT, 3) user store content
+  // DB returns content as JSONB object — NoteEditor expects a JSON string, so stringify if needed
+  const rawContent = isSample
+    ? (initialNote.content || NOTE_CONTENT[initialNote.slug]?.content)
     : userNote?.content;
+
+  const contentJSON = rawContent
+    ? (typeof rawContent === "string" ? rawContent : JSON.stringify(rawContent))
+    : undefined;
 
   const cat = CATEGORIES.find((c) => c.slug === category);
   const colors = TAG_COLORS[category] ?? {
@@ -180,12 +186,12 @@ export function NoteReader({ initialNote, slug, category }: NoteReaderProps) {
     border: "var(--green-200)",
   };
 
-  const relatedNotes = SAMPLE_NOTES.filter(
-    (n) => n.category === category && n.slug !== slug
-  ).slice(0, 3);
-  const otherNotes = SAMPLE_NOTES.filter(
+  const relatedNotes = isMounted ? store.notes.filter(
+    (n) => n.category === category && n.id !== slug && n.slug !== slug
+  ).slice(0, 3) : [];
+  const otherNotes = isMounted ? store.notes.filter(
     (n) => n.category !== category
-  ).slice(0, 3);
+  ).slice(0, 3) : [];
 
   return (
     <div style={{ background: "var(--bg-base)", minHeight: "100vh", paddingTop: "64px" }}>

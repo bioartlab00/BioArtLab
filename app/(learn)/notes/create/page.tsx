@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import {
   ArrowLeft, Save, Trash2, Tag, ChevronDown,
   Check, Clock, Hash, Image as ImageIcon, ExternalLink,
-  Globe, Lock,
+  Globe, Lock, Download,
 } from "lucide-react";
 import { useNotesStore, ALL_NOTE_CATEGORIES, countWords } from "@/store/notes";
 import { useFolderStore } from "@/store/folders";
@@ -110,6 +110,7 @@ function CreateNotePageInner() {
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [saving, setSaving]   = useState(false);
   const [showCatMenu, setShowCatMenu] = useState(false);
+  const [showDownloadMenu, setShowDownloadMenu] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(null);
 
   const catMeta = ALL_NOTE_CATEGORIES.find(c => c.value === category) ?? ALL_NOTE_CATEGORIES[0];
@@ -164,15 +165,50 @@ function CreateNotePageInner() {
     if (!element) return;
 
     if (format === "pdf") {
-      const html2pdf = (await import("html2pdf.js")).default;
-      const opt = {
-        margin: 1,
-        filename: `${title.replace(/\s+/g, '_') || 'note'}.pdf`,
-        image: { type: 'jpeg' as const, quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+      // html2canvas (used by html2pdf) crashes on modern CSS color functions like lab() or oklch()
+      // We temporarily monkey-patch getComputedStyle to intercept and fallback these colors
+      const originalGetComputedStyle = window.getComputedStyle;
+      window.getComputedStyle = function(el, pseudoElt) {
+        const style = originalGetComputedStyle(el, pseudoElt);
+        return new Proxy(style, {
+          get(target, prop) {
+            if (prop === 'getPropertyValue') {
+              return function(propName: string) {
+                const val = target.getPropertyValue(propName);
+                if (typeof val === 'string' && (val.includes('lab(') || val.includes('oklch(') || val.includes('color(') || val.includes('lch('))) {
+                  return 'rgb(0, 0, 0)'; // fallback for html2canvas
+                }
+                return val;
+              };
+            }
+            const val = target[prop as keyof CSSStyleDeclaration];
+            if (typeof val === 'function') {
+              return val.bind(target);
+            }
+            if (typeof val === 'string' && (val.includes('lab(') || val.includes('oklch(') || val.includes('color(') || val.includes('lch('))) {
+              return 'rgb(0, 0, 0)'; // fallback for html2canvas
+            }
+            return val;
+          }
+        });
       };
-      html2pdf().set(opt).from(element).save();
+
+      try {
+        document.body.classList.add('pdf-exporting');
+        const html2pdf = (await import("html2pdf.js")).default;
+        const opt = {
+          margin: [0.5, 0.5, 0.5, 0.5],
+          filename: `${title.replace(/\s+/g, '_') || 'note'}.pdf`,
+          image: { type: 'jpeg' as const, quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' },
+          pagebreak: { avoid: ['img', 'h1', 'h2', 'h3'] }
+        };
+        await html2pdf().set(opt).from(element).save();
+      } finally {
+        window.getComputedStyle = originalGetComputedStyle;
+        document.body.classList.remove('pdf-exporting');
+      }
     } else if (format === "pptx") {
       const pptxgen = (await import("pptxgenjs")).default;
       const pres = new pptxgen();
@@ -182,34 +218,46 @@ function CreateNotePageInner() {
       slide.addText(title || "Untitled Note", { x: 1, y: 2, w: 8, h: 1.5, fontSize: 36, bold: true, align: pres.AlignH.center });
       slide.addText(`Category: ${category}`, { x: 1, y: 3.5, w: 8, h: 1, fontSize: 18, color: "666666", align: pres.AlignH.center });
       
-      // Content Slides (basic extraction)
-      let currentSlide = pres.addSlide();
-      let yPos = 0.5;
+      let textGroup: any[] = [];
+      const flushText = () => {
+        if (textGroup.length > 0) {
+          const txtSlide = pres.addSlide();
+          txtSlide.addText(textGroup, { x: 0.5, y: 0.5, w: 9, h: 4.5, valign: pres.AlignV.top, autoPaged: true });
+          textGroup = [];
+        }
+      };
       
       Array.from(element.children).forEach((child: any) => {
-        if (yPos > 5) {
-          currentSlide = pres.addSlide();
-          yPos = 0.5;
+        const imgNode = child.tagName === "IMG" ? child : child.querySelector("img");
+        if (imgNode) {
+          flushText();
+          const src = imgNode.getAttribute("src");
+          const alt = imgNode.getAttribute("alt") || "Figure Image";
+          if (src) {
+            const imgSlide = pres.addSlide();
+            imgSlide.background = { fill: "F5F2EC" }; 
+            imgSlide.addImage({ path: src, x: 1, y: 0.5, w: 8, h: 3.5, sizing: { type: "contain", w: 8, h: 3.5 } });
+            imgSlide.addText(alt, { x: 1, y: 4.2, w: 8, h: 0.5, fontSize: 14, color: "333333", align: pres.AlignH.center, italic: true });
+          }
         }
-        
+
         const text = child.innerText;
         if (!text) return;
 
         if (child.tagName === "H1" || child.tagName === "H2") {
-          currentSlide = pres.addSlide();
-          yPos = 0.5;
-          currentSlide.addText(text, { x: 0.5, y: yPos, w: 9, h: 0.8, fontSize: 24, bold: true, color: "000000" });
-          yPos += 1;
+          textGroup.push({ text: text, options: { fontFace: "Georgia", fontSize: 26, bold: true, color: "1B4332", breakLine: true } });
+          textGroup.push({ text: " ", options: { fontSize: 16, breakLine: true } }); // Height management (spacing)
         } else if (child.tagName === "H3") {
-          currentSlide.addText(text, { x: 0.5, y: yPos, w: 9, h: 0.6, fontSize: 18, bold: true, color: "333333" });
-          yPos += 0.8;
+          textGroup.push({ text: text, options: { fontFace: "Georgia", fontSize: 20, bold: true, color: "2D6A4F", breakLine: true } });
+          textGroup.push({ text: " ", options: { fontSize: 12, breakLine: true } }); // Height management
         } else {
-          currentSlide.addText(text, { x: 0.5, y: yPos, w: 9, h: 1, fontSize: 14, color: "666666" });
-          yPos += (text.length > 100 ? 1.5 : 1);
+          textGroup.push({ text: text, options: { fontFace: "Arial", fontSize: 14, color: "5C564E", breakLine: true } });
+          textGroup.push({ text: " ", options: { fontSize: 14, breakLine: true } }); // Height management
         }
       });
+      flushText();
       
-      pres.writeFile({ fileName: `${title.replace(/\s+/g, '_') || 'note'}.pptx` });
+      pres.writeFile({ fileName: `${title.replace(/\\s+/g, '_') || 'note'}.pptx` });
     }
   };
 
@@ -267,35 +315,46 @@ function CreateNotePageInner() {
           </div>
 
           {/* Download buttons */}
-          <div className="flex items-center gap-1 border-r pr-3 mr-1 border-[var(--border-subtle)]">
-            <button onClick={() => handleDownload("pdf")}
-              className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:bg-[var(--bg-sunken)]"
-              title="Download PDF"
+          <div className="relative border-r pr-3 mr-1 border-[var(--border-subtle)]">
+            <button onClick={() => setShowDownloadMenu(v => !v)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:bg-[var(--bg-sunken)]"
+              title="Download Note"
               style={{ color: "var(--text-secondary)", cursor: "pointer" }}>
-              PDF
+              <Download size={14} /> Download <ChevronDown size={12} />
             </button>
-            <button onClick={() => handleDownload("pptx")}
-              className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:bg-[var(--bg-sunken)]"
-              title="Download PPTX"
-              style={{ color: "var(--text-secondary)", cursor: "pointer" }}>
-              PPTX
-            </button>
+            {showDownloadMenu && (
+              <div className="absolute top-10 right-3 rounded-xl border shadow-xl z-50 py-1.5 min-w-[140px]"
+                style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+                <button onClick={() => { handleDownload("pdf"); setShowDownloadMenu(false); }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-[var(--bg-sunken)] transition-colors text-left"
+                  style={{ color: "var(--text-primary)", cursor: "pointer" }}>
+                  <span className="text-xs font-semibold">PDF Document</span>
+                </button>
+                <button onClick={() => { handleDownload("pptx"); setShowDownloadMenu(false); }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-[var(--bg-sunken)] transition-colors text-left"
+                  style={{ color: "var(--text-primary)", cursor: "pointer" }}>
+                  <span className="text-xs font-semibold">PowerPoint</span>
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Publish toggle */}
-          <button onClick={togglePublish}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
-            title={publishStatus === "published" ? "Published" : publishStatus === "in_review" ? "In Review — click to cancel" : "Draft — click to submit for review"}
-            style={publishStatus === "published"
-              ? { background: "#E8F5E9", color: "#2E7D32", cursor: "pointer" }
-              : publishStatus === "in_review" 
-              ? { background: "var(--amber-100)", color: "#92400E", cursor: "pointer" }
-              : { background: "var(--bg-sunken)", color: "var(--text-muted)", cursor: "pointer" }
-            }>
-            {publishStatus === "published" ? <><Globe size={12} /> Published</> 
-             : publishStatus === "in_review" ? <><Clock size={12} /> In Review</>
-             : <><Lock size={12} /> Submit Review</>}
-          </button>
+          {/* Publish toggle — only for the 12 bio categories, not "general" */}
+          {category !== "general" && (
+            <button onClick={togglePublish}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+              title={publishStatus === "published" ? "Published" : publishStatus === "in_review" ? "In Review — click to cancel" : "Draft — click to submit for review"}
+              style={publishStatus === "published"
+                ? { background: "#E8F5E9", color: "#2E7D32", cursor: "pointer" }
+                : publishStatus === "in_review" 
+                ? { background: "var(--amber-100)", color: "#92400E", cursor: "pointer" }
+                : { background: "var(--bg-sunken)", color: "var(--text-muted)", cursor: "pointer" }
+              }>
+              {publishStatus === "published" ? <><Globe size={12} /> Published</> 
+               : publishStatus === "in_review" ? <><Clock size={12} /> In Review</>
+               : <><Lock size={12} /> Submit Review</>}
+            </button>
+          )}
 
           {/* Open in new tab (Studio link) */}
           <Link href="/studio" target="_blank"

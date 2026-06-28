@@ -23,7 +23,7 @@ export function AdminCharts({ userGrowth, categoryBreakdown }: { userGrowth: any
               <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6B7280' }} dy={10} />
               <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6B7280' }} allowDecimals={false} />
               <Tooltip 
-                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
                 cursor={{ stroke: '#9CA3AF', strokeWidth: 1, strokeDasharray: '4 4' }}
               />
               <Area type="monotone" dataKey="users" stroke="#1B4332" strokeWidth={3} fillOpacity={1} fill="url(#colorUsers)" />
@@ -57,7 +57,7 @@ export function AdminCharts({ userGrowth, categoryBreakdown }: { userGrowth: any
                   ))}
                 </Pie>
                 <Tooltip 
-                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
                   itemStyle={{ color: '#111827', fontWeight: 600, textTransform: 'capitalize' }}
                 />
                 <Legend 

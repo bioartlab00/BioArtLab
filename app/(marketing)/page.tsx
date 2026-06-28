@@ -9,7 +9,7 @@ import { Testimonials } from "@/components/home/Testimonials";
 export const metadata: Metadata = {
   title: "BioArtLab | Life Science Figure Maker & Biology Notes",
   description:
-    "BioArtLab is the #1 free Life Science Figure Maker. Create publication-ready scientific diagrams, explore curated biology notes across 11 disciplines, and build your ideas on an infinite scientific canvas.",
+    "BioArtLab is the #1 free Life Science Figure Maker. Create publication-ready scientific diagrams, explore curated biology notes across 12 disciplines, and build your ideas on an infinite scientific canvas.",
   keywords: [
     "Life Science Figure Maker",
     "Biology Diagram Tool",

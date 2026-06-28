@@ -651,3 +651,18 @@ ul, ol {
 .footer-link:hover {
   color: var(--green-800);
 }
+
+/* ------------------------------------------------------------
+   10. PDF EXPORT HELPERS
+   ------------------------------------------------------------ */
+body.pdf-exporting .diagram-ui-header {
+  display: none !important;
+}
+
+body.pdf-exporting .diagram-block-container {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}

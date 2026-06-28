@@ -33,15 +33,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
 
           <nav className="space-y-1">
-            <Link href="/admin" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors" style={{ color: "var(--text-primary)" }}>
+            <Link href="/admin" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-[var(--bg-sunken)] transition-colors" style={{ color: "var(--text-primary)" }}>
               <LayoutDashboard size={18} />
               Admin Dashboard
             </Link>
-            <Link href="/admin/reviews" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors" style={{ color: "var(--text-primary)" }}>
+            <Link href="/admin/reviews" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-[var(--bg-sunken)] transition-colors" style={{ color: "var(--text-primary)" }}>
               <CheckSquare size={18} />
               Review Queue
             </Link>
-            <Link href="/admin/jobs" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors" style={{ color: "var(--text-primary)" }}>
+            <Link href="/admin/jobs" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-[var(--bg-sunken)] transition-colors" style={{ color: "var(--text-primary)" }}>
               <Briefcase size={18} />
               Manage Jobs
             </Link>

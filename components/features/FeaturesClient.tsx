@@ -229,7 +229,7 @@ export function FeaturesClient() {
               className="text-body max-w-2xl mx-auto mb-10"
               style={{ fontSize: "1.125rem", color: "var(--text-secondary)", lineHeight: 1.7 }}
             >
-              From an infinite scientific canvas to exam-ready notes across 11 disciplines —
+              From an infinite scientific canvas to exam-ready notes across 12 disciplines —
               BioArtLab is the complete workspace for every biology researcher and student.
               Completely free during beta.
             </motion.p>
@@ -459,7 +459,7 @@ export function FeaturesClient() {
                 className="max-w-xl mx-auto"
                 style={{ color: "var(--text-secondary)", fontSize: "1rem", lineHeight: 1.7 }}
               >
-                Deeply researched, beautifully typeset biology notes across 11 disciplines.
+                Deeply researched, beautifully typeset biology notes across 12 disciplines.
                 Filter by topic, search by keyword, and read with focus.
               </p>
             </motion.div>
@@ -503,7 +503,7 @@ export function FeaturesClient() {
                 {[
                   {
                     emoji: "📖",
-                    title: "11 Disciplines",
+                    title: "12 disciplines",
                     desc: "Genetics, Ecology, Cell Biology, Anatomy, and 7 more — all covered.",
                     accent: "var(--green-800)",
                     bg: "var(--green-100)",
