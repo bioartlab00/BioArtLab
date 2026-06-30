@@ -113,7 +113,7 @@ function KeyTermsNodeView(props: any) {
   }
 
   return (
-    <NodeViewWrapper className="my-8">
+    <NodeViewWrapper className="my-8 pdf-avoid-break">
       <div
         className="p-5 rounded-2xl border transition-all duration-200"
         style={{
@@ -128,7 +128,7 @@ function KeyTermsNodeView(props: any) {
           </div>
           <button
             onClick={addTerm}
-            className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-md transition-colors"
+            className="no-export flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-md transition-colors"
             style={{ background: "var(--green-100)", color: "var(--green-800)", cursor: "pointer" }}
           >
             <Plus size={12} /> Add Word
@@ -153,24 +153,29 @@ function KeyTermsNodeView(props: any) {
                   value={t.term}
                   onChange={(e) => handleTermChange(i, e.target.value)}
                   placeholder="Word (e.g. Mitochondria)"
-                  className="font-semibold text-sm bg-transparent outline-none border-b sm:border-b-0 sm:border-r pb-1 sm:pb-0 pr-0 sm:pr-3 w-full sm:w-44 md:w-52"
+                  className="font-semibold text-sm bg-transparent outline-none border-b sm:border-b-0 sm:border-r pb-1 sm:pb-0 pr-0 sm:pr-3 w-full sm:w-48 md:w-56"
                   style={{ color: "var(--green-800)", borderColor: "var(--border-subtle)" }}
                 />
 
                 {/* Meaning Input */}
                 <textarea
+                  ref={(el) => { if (el) { el.style.height = 'inherit'; el.style.height = `${el.scrollHeight}px`; } }}
                   value={t.definition}
-                  onChange={(e) => handleDefChange(i, e.target.value)}
+                  onChange={(e) => {
+                    handleDefChange(i, e.target.value);
+                    e.target.style.height = 'inherit';
+                    e.target.style.height = `${e.target.scrollHeight}px`;
+                  }}
                   placeholder="Meaning..."
                   rows={1}
-                  className="flex-1 text-sm bg-transparent outline-none resize-none min-h-[20px]"
-                  style={{ color: "var(--text-secondary)", lineHeight: 1.5 }}
+                  className="flex-1 text-sm bg-transparent outline-none resize-none overflow-hidden min-h-[24px]"
+                  style={{ color: "var(--text-secondary)", lineHeight: 1.6 }}
                 />
 
                 {/* Delete button */}
                 <button
                   onClick={() => deleteTerm(i)}
-                  className="p-1 rounded hover:bg-red-50 hover:text-red-500 transition-all self-end sm:self-center"
+                  className="no-export p-1 rounded hover:bg-red-50 hover:text-red-500 transition-all self-end sm:self-center"
                   style={{ color: "var(--text-muted)", cursor: "pointer" }}
                   title="Delete word"
                 >

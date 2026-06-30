@@ -260,3 +260,60 @@
   background-color: var(--green-400);
   pointer-events: none;
 }
+
+/* ─── PDF Export & Print Styles ──────────────────────────────── */
+@media print {
+  /* Hide unnecessary UI elements during export */
+  body * {
+    visibility: hidden;
+  }
+  
+  /* Make only the editor content visible */
+  .note-reader-content, .note-reader-content *,
+  .note-editor-content, .note-editor-content * {
+    visibility: visible;
+  }
+  
+  /* Position the content correctly on the printed page */
+  .note-reader-content, .note-editor-content {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Handle page breaks gracefully */
+  h1, h2, h3, h4 {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  
+  img, table, pre, blockquote, .callout-block, .summary-block {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Improve table rendering for html2canvas */
+  table {
+    table-layout: auto !important;
+    width: 100% !important;
+  }
+  
+  td, th {
+    border: 1px solid #ccc !important;
+    padding: 8px !important;
+    word-break: break-word !important;
+  }
+  
+  /* Ensure backgrounds and colors print properly */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  .tiptap {
+    max-width: 100% !important;
+  }
+}

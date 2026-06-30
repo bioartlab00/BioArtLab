@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Save, Trash2, Tag, ChevronDown,
   Check, Clock, Hash, Image as ImageIcon, ExternalLink,
@@ -110,7 +110,8 @@ function CreateNotePageInner() {
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [saving, setSaving]   = useState(false);
   const [showCatMenu, setShowCatMenu] = useState(false);
-  const [showDownloadMenu, setShowDownloadMenu] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [showDraftConfirm, setShowDraftConfirm] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(null);
 
   const catMeta = ALL_NOTE_CATEGORIES.find(c => c.value === category) ?? ALL_NOTE_CATEGORIES[0];
@@ -148,117 +149,25 @@ function CreateNotePageInner() {
   }, [title, category, tags, publishStatus]);
 
   const togglePublish = () => {
-    let nextStatus: "draft" | "in_review" | "published" = "in_review";
     if (publishStatus === "published" || publishStatus === "in_review") {
-      nextStatus = "draft";
+      setShowDraftConfirm(true);
+      return;
     }
-    setPublishStatus(nextStatus);
-    if (noteIdRef.current) updateNote(noteIdRef.current, { publishStatus: nextStatus });
     
-    if (nextStatus === "in_review") {
-      alert("Note submitted for review. An admin will review it before publishing.");
-    }
+    // Draft -> In Review
+    setPublishStatus("in_review");
+    if (noteIdRef.current) updateNote(noteIdRef.current, { publishStatus: "in_review" });
+    
+    setToastMessage("Note submitted for review. An admin will review it before publishing.");
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
-  const handleDownload = async (format: "pdf" | "pptx") => {
-    const element = document.querySelector(".ProseMirror") as HTMLElement;
-    if (!element) return;
-
-    if (format === "pdf") {
-      // html2canvas (used by html2pdf) crashes on modern CSS color functions like lab() or oklch()
-      // We temporarily monkey-patch getComputedStyle to intercept and fallback these colors
-      const originalGetComputedStyle = window.getComputedStyle;
-      window.getComputedStyle = function(el, pseudoElt) {
-        const style = originalGetComputedStyle(el, pseudoElt);
-        return new Proxy(style, {
-          get(target, prop) {
-            if (prop === 'getPropertyValue') {
-              return function(propName: string) {
-                const val = target.getPropertyValue(propName);
-                if (typeof val === 'string' && (val.includes('lab(') || val.includes('oklch(') || val.includes('color(') || val.includes('lch('))) {
-                  return 'rgb(0, 0, 0)'; // fallback for html2canvas
-                }
-                return val;
-              };
-            }
-            const val = target[prop as keyof CSSStyleDeclaration];
-            if (typeof val === 'function') {
-              return val.bind(target);
-            }
-            if (typeof val === 'string' && (val.includes('lab(') || val.includes('oklch(') || val.includes('color(') || val.includes('lch('))) {
-              return 'rgb(0, 0, 0)'; // fallback for html2canvas
-            }
-            return val;
-          }
-        });
-      };
-
-      try {
-        document.body.classList.add('pdf-exporting');
-        const html2pdf = (await import("html2pdf.js")).default;
-        const opt = {
-          margin: [0.5, 0.5, 0.5, 0.5],
-          filename: `${title.replace(/\s+/g, '_') || 'note'}.pdf`,
-          image: { type: 'jpeg' as const, quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true },
-          jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' },
-          pagebreak: { avoid: ['img', 'h1', 'h2', 'h3'] }
-        };
-        await html2pdf().set(opt).from(element).save();
-      } finally {
-        window.getComputedStyle = originalGetComputedStyle;
-        document.body.classList.remove('pdf-exporting');
-      }
-    } else if (format === "pptx") {
-      const pptxgen = (await import("pptxgenjs")).default;
-      const pres = new pptxgen();
-      
-      // Title Slide
-      const slide = pres.addSlide();
-      slide.addText(title || "Untitled Note", { x: 1, y: 2, w: 8, h: 1.5, fontSize: 36, bold: true, align: pres.AlignH.center });
-      slide.addText(`Category: ${category}`, { x: 1, y: 3.5, w: 8, h: 1, fontSize: 18, color: "666666", align: pres.AlignH.center });
-      
-      let textGroup: any[] = [];
-      const flushText = () => {
-        if (textGroup.length > 0) {
-          const txtSlide = pres.addSlide();
-          txtSlide.addText(textGroup, { x: 0.5, y: 0.5, w: 9, h: 4.5, valign: pres.AlignV.top, autoPaged: true });
-          textGroup = [];
-        }
-      };
-      
-      Array.from(element.children).forEach((child: any) => {
-        const imgNode = child.tagName === "IMG" ? child : child.querySelector("img");
-        if (imgNode) {
-          flushText();
-          const src = imgNode.getAttribute("src");
-          const alt = imgNode.getAttribute("alt") || "Figure Image";
-          if (src) {
-            const imgSlide = pres.addSlide();
-            imgSlide.background = { fill: "F5F2EC" }; 
-            imgSlide.addImage({ path: src, x: 1, y: 0.5, w: 8, h: 3.5, sizing: { type: "contain", w: 8, h: 3.5 } });
-            imgSlide.addText(alt, { x: 1, y: 4.2, w: 8, h: 0.5, fontSize: 14, color: "333333", align: pres.AlignH.center, italic: true });
-          }
-        }
-
-        const text = child.innerText;
-        if (!text) return;
-
-        if (child.tagName === "H1" || child.tagName === "H2") {
-          textGroup.push({ text: text, options: { fontFace: "Georgia", fontSize: 26, bold: true, color: "1B4332", breakLine: true } });
-          textGroup.push({ text: " ", options: { fontSize: 16, breakLine: true } }); // Height management (spacing)
-        } else if (child.tagName === "H3") {
-          textGroup.push({ text: text, options: { fontFace: "Georgia", fontSize: 20, bold: true, color: "2D6A4F", breakLine: true } });
-          textGroup.push({ text: " ", options: { fontSize: 12, breakLine: true } }); // Height management
-        } else {
-          textGroup.push({ text: text, options: { fontFace: "Arial", fontSize: 14, color: "5C564E", breakLine: true } });
-          textGroup.push({ text: " ", options: { fontSize: 14, breakLine: true } }); // Height management
-        }
-      });
-      flushText();
-      
-      pres.writeFile({ fileName: `${title.replace(/\\s+/g, '_') || 'note'}.pptx` });
-    }
+  const confirmDraft = () => {
+    setPublishStatus("draft");
+    if (noteIdRef.current) updateNote(noteIdRef.current, { publishStatus: "draft" });
+    setShowDraftConfirm(false);
+    setToastMessage("Note reverted to draft (private).");
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
   const handleDelete = () => {
@@ -314,30 +223,6 @@ function CreateNotePageInner() {
             )}
           </div>
 
-          {/* Download buttons */}
-          <div className="relative border-r pr-2 sm:pr-3 mr-1 border-[var(--border-subtle)]">
-            <button onClick={() => setShowDownloadMenu(v => !v)}
-              className="flex items-center justify-center w-8 h-8 rounded-lg text-[11px] font-semibold transition-all hover:bg-[var(--bg-sunken)]"
-              title="Download Note"
-              style={{ color: "var(--text-secondary)", cursor: "pointer" }}>
-              <Download size={16} />
-            </button>
-            {showDownloadMenu && (
-              <div className="absolute top-10 right-3 rounded-xl border shadow-xl z-50 py-1.5 min-w-[140px]"
-                style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
-                <button onClick={() => { handleDownload("pdf"); setShowDownloadMenu(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-[var(--bg-sunken)] transition-colors text-left"
-                  style={{ color: "var(--text-primary)", cursor: "pointer" }}>
-                  <span className="text-xs font-semibold">PDF Document</span>
-                </button>
-                <button onClick={() => { handleDownload("pptx"); setShowDownloadMenu(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-[var(--bg-sunken)] transition-colors text-left"
-                  style={{ color: "var(--text-primary)", cursor: "pointer" }}>
-                  <span className="text-xs font-semibold">PowerPoint</span>
-                </button>
-              </div>
-            )}
-          </div>
 
           {/* Publish toggle — only for the 12 bio categories, not "general" */}
           {category !== "general" && (
@@ -377,6 +262,8 @@ function CreateNotePageInner() {
       <NoteEditor
         content={content}
         onChange={handleContentChange}
+        title={title || "Untitled Note"}
+        category={category}
       >
         {/* Note Header Info (Icon & Title) */}
         <div className="group relative">

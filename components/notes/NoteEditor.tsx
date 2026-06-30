@@ -22,7 +22,7 @@ import {
   List, ListOrdered, Minus, Undo2, Redo2,
   AlignLeft, AlignCenter, AlignRight,
   Highlighter, Image as ImageIcon, Subscript as SubIcon, Superscript as SupIcon,
-  Sparkles, BookOpen, Tag, ChevronDown, Table as TableIcon, Trash2, Type
+  Sparkles, BookOpen, Tag, ChevronDown, Table as TableIcon, Trash2, Type, Download, FileText, Presentation
 } from "lucide-react";
 import { useCallback, useState, useMemo, useRef, useEffect } from "react";
 import "./editor.css";
@@ -33,6 +33,8 @@ import { SummaryExtension } from "./extensions/SummaryBlock";
 import { KeyTermsExtension } from "./extensions/KeyTermsBlock";
 import { DiagramExtension } from "./extensions/DiagramBlock";
 import { DiagramPickerModal } from "./DiagramPickerModal";
+import { exportToPDF } from "@/utils/export-pdf";
+import { exportToPPTX } from "@/utils/export-pptx";
 
 // ─────────────────────────────────────────────────────────────
 // Image compression (same as canvas)
@@ -192,18 +194,46 @@ interface NoteEditorProps {
   onChange?: (json: string, wordCount: number) => void;
   editable?: boolean;
   children?: React.ReactNode;
+  title?: string;
+  authorName?: string;
+  category?: string;
 }
 
-export function NoteEditor({ content, onChange, editable = true, children }: NoteEditorProps) {
+const editorExtensions = [
+  StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] } }),
+  UnderlineExt,
+  Subscript,
+  Superscript,
+  TextStyle,
+  Color,
+  Highlight.configure({ multicolor: true }),
+  TextAlign.configure({ types: ["heading", "paragraph"] }),
+  Placeholder.configure({ placeholder: "Start writing your research note…" }),
+  Link.configure({ openOnClick: false, autolink: true }),
+  ImageExt.configure({ inline: false, allowBase64: true }),
+  CalloutExtension,
+  SummaryExtension,
+  KeyTermsExtension,
+  DiagramExtension,
+  TiptapTable.configure({ resizable: true }),
+  TableRow,
+  TableHeader,
+  TableCell,
+];
+
+export function NoteEditor({ content, onChange, editable = true, children, title = "Research Note", authorName = "BioArtLab Author", category = "" }: NoteEditorProps) {
   const [isDiagramModalOpen, setIsDiagramModalOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [linkTextVal, setLinkTextVal] = useState("");
   const [linkUrlVal, setLinkUrlVal] = useState("");
   const [showDownloadMenu, setShowDownloadMenu] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(null);
   const linkButtonRef = useRef<HTMLDivElement>(null);
+  const downloadButtonRef = useRef<HTMLDivElement>(null);
   const [linkMenuPos, setLinkMenuPos] = useState({ top: 0, left: 0 });
+  const [downloadMenuPos, setDownloadMenuPos] = useState({ top: 0, left: 0 });
   const [, forceUpdate] = useState({});
 
   useEffect(() => {
@@ -221,31 +251,50 @@ export function NoteEditor({ content, onChange, editable = true, children }: Not
     }
   }, [showLinkInput]);
 
-  const extensions = useMemo(() => [
-    StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] } }),
-    UnderlineExt,
-    Subscript,
-    Superscript,
-    TextStyle,
-    Color,
-    Highlight.configure({ multicolor: true }),
-    TextAlign.configure({ types: ["heading", "paragraph"] }),
-    Placeholder.configure({ placeholder: "Start writing your research note…" }),
-    Link.configure({ openOnClick: false, autolink: true }),
-    ImageExt.configure({ inline: false, allowBase64: true }),
-    CalloutExtension,
-    SummaryExtension,
-    KeyTermsExtension,
-    DiagramExtension,
-    TiptapTable.configure({ resizable: true }),
-    TableRow,
-    TableHeader,
-    TableCell,
-  ], []);
+  useEffect(() => {
+    if (showDownloadMenu && downloadButtonRef.current) {
+      const rect = downloadButtonRef.current.getBoundingClientRect();
+      let left = rect.left + window.scrollX;
+      if (left + 160 > window.innerWidth - 12) {
+        left = window.innerWidth - 160 - 12;
+      }
+      setDownloadMenuPos({
+        top: rect.bottom + window.scrollY + 4,
+        left: Math.max(8, left),
+      });
+    }
+  }, [showDownloadMenu]);
+
+  const handleExportPDF = async () => {
+    setShowDownloadMenu(false);
+    setIsExporting(true);
+    
+    try {
+      const element = document.querySelector('.note-editor-content') || document.querySelector('.note-reader-content');
+      if (element) {
+        await exportToPDF(element as HTMLElement, title);
+      }
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExportPPTX = async () => {
+    setShowDownloadMenu(false);
+    setIsExporting(true);
+    try {
+      const json = editor?.getJSON();
+      if (json) {
+        await exportToPPTX(json, title, category, authorName);
+      }
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions,
+    extensions: editorExtensions,
     content: (() => {
       try { return JSON.parse(content); } catch { return content || "<p></p>"; }
     })(),
@@ -543,6 +592,55 @@ export function NoteEditor({ content, onChange, editable = true, children }: Not
               Uploading…
             </div>
           )}
+
+          {isExporting && (
+            <div className="ml-2 flex items-center gap-1 text-[10px]" style={{ color: "var(--green-600)" }}>
+              <div className="w-3 h-3 border-2 rounded-full animate-spin" style={{ borderColor: "var(--green-600)", borderTopColor: "transparent" }} />
+              Exporting…
+            </div>
+          )}
+
+          <div className="ml-auto flex items-center relative" ref={downloadButtonRef}>
+            <TB
+              onClick={() => setShowDownloadMenu(!showDownloadMenu)}
+              active={showDownloadMenu}
+              title="Export Note"
+            >
+              <Download size={13} />
+              <span className="hidden sm:inline">Export</span>
+            </TB>
+
+            {showDownloadMenu && typeof document !== 'undefined' && createPortal(
+              <>
+                <div className="fixed inset-0 z-[90]" onClick={() => setShowDownloadMenu(false)} />
+                <div
+                  className="absolute rounded-xl border shadow-xl z-[100] py-1 flex flex-col"
+                  style={{
+                    top: downloadMenuPos.top, left: downloadMenuPos.left,
+                    background: "var(--bg-surface)", borderColor: "var(--border-subtle)", width: 160
+                  }}
+                >
+                  <button
+                    onClick={handleExportPDF}
+                    className="flex items-center gap-2 px-3 py-2 text-xs font-medium hover:bg-[var(--bg-sunken)] transition-colors text-left"
+                    style={{ color: "var(--text-primary)" }}
+                  >
+                    <FileText size={14} style={{ color: "var(--red-500)" }} />
+                    Download PDF
+                  </button>
+                  <button
+                    onClick={handleExportPPTX}
+                    className="flex items-center gap-2 px-3 py-2 text-xs font-medium hover:bg-[var(--bg-sunken)] transition-colors text-left"
+                    style={{ color: "var(--text-primary)" }}
+                  >
+                    <Presentation size={14} style={{ color: "var(--orange-500)" }} />
+                    Download PPTX
+                  </button>
+                </div>
+              </>,
+              document.body
+            )}
+          </div>
         </div>
       )}
 

@@ -1,6 +1,6 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer, NodeViewWrapper } from "@tiptap/react";
-import { Layers, Image as ImageIcon, Trash2 } from "lucide-react";
+import { Layers, Image as ImageIcon, Trash2, ExternalLink } from "lucide-react";
 
 export const DiagramExtension = Node.create({
   name: "diagramBlock",
@@ -17,6 +17,8 @@ export const DiagramExtension = Node.create({
       canvasBackground: { default: "#ffffff" }, // background color (if canvas)
       width: { default: 1280 }, // original canvas width
       height: { default: 720 }, // original canvas height
+      showBackground: { default: true }, // whether to show the background color
+      displaySize: { default: 100 }, // percentage width: 10 to 100
     };
   },
 
@@ -32,6 +34,7 @@ export const DiagramExtension = Node.create({
           const canvasBackground = dom.getAttribute("data-canvas-background") || "#ffffff";
           const width = Number(dom.getAttribute("data-width")) || 1280;
           const height = Number(dom.getAttribute("data-height")) || 720;
+          const showBackground = dom.getAttribute("data-show-background") !== "false";
           
           let shapes = [];
           const shapesAttr = dom.getAttribute("data-shapes");
@@ -40,8 +43,11 @@ export const DiagramExtension = Node.create({
               shapes = JSON.parse(shapesAttr);
             } catch (e) {}
           }
+          
+          const displaySizeAttr = dom.getAttribute("data-display-size");
+          const displaySize = displaySizeAttr ? Number(displaySizeAttr) : 100;
 
-          return { type, src, projectName, category, shapes, canvasBackground, width, height };
+          return { type, src, projectName, category, shapes, canvasBackground, width, height, showBackground, displaySize };
         },
       },
     ];
@@ -59,6 +65,8 @@ export const DiagramExtension = Node.create({
         "data-canvas-background": HTMLAttributes.canvasBackground,
         "data-width": HTMLAttributes.width,
         "data-height": HTMLAttributes.height,
+        "data-show-background": HTMLAttributes.showBackground,
+        "data-display-size": HTMLAttributes.displaySize,
         "data-shapes": JSON.stringify(HTMLAttributes.shapes || []),
       }),
     ];
@@ -262,149 +270,110 @@ function StaticShapeRenderer({ shape }: { shape: any }) {
 }
 
 function DiagramNodeView(props: any) {
-  const { node, deleteNode, editor } = props;
+  const { node, deleteNode, updateAttributes, editor } = props;
   const isEditable = editor.isEditable;
-  const { type, src, projectName, category, shapes, canvasBackground, width, height } = node.attrs;
+  const { type, src, projectName, category, shapes, canvasBackground, width, height, displaySize = 100 } = node.attrs;
+  const showBackground = node.attrs.showBackground ?? true;
 
-  // READ-ONLY MODE (Clean, native image look)
-  if (!isEditable) {
-    return (
-      <NodeViewWrapper className="my-10 flex flex-col items-center justify-center diagram-block-readonly">
-        {type === "canvas" ? (
-          <div
-            className="w-full relative"
-            style={{ 
-              maxWidth: width ? `${width}px` : "100%",
-              aspectRatio: `${width}/${height}` 
-            }}
-          >
-            <svg
-              width="100%"
-              height="100%"
-              viewBox={`0 0 ${width} ${height}`}
-              style={{ display: "block" }}
-            >
-              {shapes.map((shape: any) => (
-                <StaticShapeRenderer key={shape.id} shape={shape} />
-              ))}
-            </svg>
-          </div>
-        ) : (
-          <img
-            src={src || "/Placeholder.png"}
-            alt={projectName || "Research figure"}
-            className="max-w-full object-contain rounded"
-            style={{ maxHeight: height ? `${Math.max(400, height)}px` : "600px" }}
-          />
-        )}
-        
-        {/* Simple caption (figure name) */}
-        {projectName && (
-          <span className="mt-3 text-sm text-[var(--text-muted)] italic text-center font-medium">
-            {projectName}
-          </span>
-        )}
-      </NodeViewWrapper>
-    );
-  }
-
-  // EDIT MODE (Card with UI controls)
   return (
-    <NodeViewWrapper className="my-8 diagram-block-wrapper">
-      <div
-        className="diagram-block-container group relative rounded-2xl border overflow-hidden p-1 shadow-sm transition-all hover:shadow-md max-w-2xl mx-auto"
-        style={{
-          background: "var(--bg-panel)",
-          borderColor: "var(--border-subtle)",
-        }}
-      >
-        {/* Caption bar / Metadata */}
+    <NodeViewWrapper className="my-10 diagram-block-wrapper relative group flex flex-col items-center justify-center">
+      {type === "canvas" ? (
         <div
-          className="diagram-ui-header flex items-center justify-between px-4 py-2 border-b select-none text-[11px] font-semibold tracking-wide"
-          style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}
-        >
-          <div className="flex items-center gap-1.5 uppercase">
-            {type === "canvas" ? (
-              <>
-                <Layers size={13} className="text-emerald-500" />
-                Canvas Diagram · {category || "Uncategorized"}
-              </>
-            ) : (
-              <>
-                <ImageIcon size={13} className="text-blue-500" />
-                Uploaded Image
-              </>
-            )}
-          </div>
-          <div className="truncate max-w-[200px]" style={{ color: "var(--text-primary)" }}>
-            {type === "canvas" ? projectName : "Local Upload"}
-          </div>
-        </div>
-
-        {/* The Graphic Canvas/Image */}
-        <div
-          className="relative flex items-center justify-center p-4 min-h-[200px]"
-          style={{
-            background: type === "canvas" ? canvasBackground : "var(--bg-sunken)",
+          className={`relative overflow-hidden mx-auto ${showBackground ? 'shadow-sm rounded-lg border' : ''}`}
+          style={{ 
+            width: `${displaySize}%`,
+            aspectRatio: `${width}/${height}`,
+            background: showBackground ? (canvasBackground || "var(--bg-sunken)") : "transparent",
+            borderColor: "var(--border-subtle)",
           }}
         >
-          {type === "canvas" ? (
-            <div
-              className="w-full relative shadow-sm rounded border overflow-hidden"
-              style={{
-                aspectRatio: `${width}/${height}`,
-                background: canvasBackground,
-                borderColor: "rgba(0,0,0,0.05)",
-              }}
-            >
-              <svg
-                width="100%"
-                height="100%"
-                viewBox={`0 0 ${width} ${height}`}
-                style={{ display: "block" }}
-              >
-                {shapes.map((shape: any) => (
-                  <StaticShapeRenderer key={shape.id} shape={shape} />
-                ))}
-              </svg>
-            </div>
-          ) : (
-            <img
-              src={src || "/Placeholder.png"}
-              alt="Uploaded research figure"
-              className="max-h-[450px] object-contain rounded shadow-sm border"
-              style={{ borderColor: "var(--border-subtle)" }}
-            />
-          )}
+          <svg
+            width="100%"
+            height="100%"
+            viewBox={`0 0 ${width} ${height}`}
+            style={{ display: "block" }}
+          >
+            {shapes.map((shape: any) => (
+              <StaticShapeRenderer key={shape.id} shape={shape} />
+            ))}
+          </svg>
+        </div>
+      ) : (
+        <div className="flex justify-center mx-auto" style={{ width: `${displaySize}%` }}>
+          <img
+            src={src || "/Placeholder.png"}
+            alt={projectName || "Uploaded figure"}
+            className={`w-full object-contain ${showBackground ? 'rounded-lg shadow-sm border bg-white' : ''}`}
+            style={{ 
+              maxHeight: height ? `${Math.max(400, height)}px` : "100%", 
+              borderColor: "var(--border-subtle)",
+              background: showBackground ? "var(--bg-sunken)" : "transparent"
+            }}
+          />
+        </div>
+      )}
 
-          {/* Delete button */}
+      {/* Simple caption */}
+      {projectName && (
+        <span className="mt-3 text-sm text-[var(--text-muted)] italic text-center font-medium">
+          {projectName}
+        </span>
+      )}
+
+      {/* Edit Mode Overlay Actions */}
+      {isEditable && (
+        <div 
+          data-html2canvas-ignore="true" 
+          className="absolute top-2 left-1/2 -translate-x-1/2 flex flex-wrap justify-center gap-2 p-1 z-10"
+        >
+          {type === "canvas" && (
+            <a 
+              href="/studio" 
+              target="_blank"
+              className="p-1.5 bg-white text-[var(--green-700)] rounded-md shadow-md border hover:bg-gray-50 flex items-center justify-center transition-colors"
+              style={{ borderColor: "var(--border-subtle)" }}
+              title="Open in Studio"
+            >
+              <ExternalLink size={16} />
+            </a>
+          )}
+          <div className="flex items-center bg-white rounded-md shadow-md border px-2 py-1.5 gap-2" style={{ borderColor: "var(--border-subtle)" }}>
+            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Size</span>
+            <input 
+              type="range" 
+              min="10" 
+              max="100" 
+              step="5"
+              value={displaySize}
+              onChange={(e) => updateAttributes({ displaySize: Number(e.target.value) })}
+              className="w-20 sm:w-24 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[var(--green-600)]"
+            />
+            <span className="text-[10px] font-bold text-gray-600 w-8 text-right">{displaySize}%</span>
+          </div>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              updateAttributes({ showBackground: !showBackground });
+            }}
+            className="px-2 py-1.5 bg-white text-xs font-bold text-gray-600 rounded-md shadow-md border hover:bg-gray-50 flex items-center gap-1 tracking-wide"
+            style={{ borderColor: "var(--border-subtle)" }}
+            title="Toggle Background"
+          >
+            {showBackground ? "Hide BG" : "Show BG"}
+          </button>
           <button
             onClick={(e) => {
               e.stopPropagation();
               deleteNode();
             }}
-            className="absolute top-2 right-2 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all shadow-md bg-white hover:bg-red-50 text-gray-500 hover:text-red-500 border border-gray-100"
-            style={{ cursor: "pointer" }}
-            title="Delete diagram block"
+            className="p-1.5 bg-white text-gray-500 hover:text-red-500 rounded-md shadow-md border hover:bg-red-50"
+            style={{ borderColor: "var(--border-subtle)" }}
+            title="Remove image"
           >
-            <Trash2 size={15} />
+            <Trash2 size={16} />
           </button>
         </div>
-
-        {/* Edit-mode Footer (Open in Studio) */}
-        {type === "canvas" && (
-          <div className="py-2 px-4 border-t flex items-center justify-center bg-[var(--bg-base)]" style={{ borderColor: "var(--border-subtle)" }}>
-            <a 
-              href="/studio" 
-              target="_blank" 
-              className="text-[11px] text-[var(--green-600)] hover:text-[var(--green-700)] flex items-center gap-1 font-bold uppercase tracking-wider transition-colors"
-            >
-              Open in Studio
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M7 7h10v10"/></svg>
-            </a>
-          </div>
-        )}
-      </div>
+      )}
     </NodeViewWrapper>
   );
 }

@@ -44,7 +44,7 @@ function CalloutNodeView(props: any) {
   const isEditable = editor.isEditable;
 
   return (
-    <NodeViewWrapper>
+    <NodeViewWrapper className="pdf-avoid-break">
       <div
         className="my-6 rounded-xl border-l-4 p-5"
         style={{
@@ -60,13 +60,18 @@ function CalloutNodeView(props: any) {
         >
           <Sparkles size={14} className="flex-shrink-0" />
           {isEditable ? (
-            <input
-              type="text"
+            <textarea
+              ref={(el) => { if (el) { el.style.height = 'inherit'; el.style.height = `${el.scrollHeight}px`; } }}
               value={label}
-              onChange={(e) => updateAttributes({ label: e.target.value })}
+              onChange={(e) => {
+                updateAttributes({ label: e.target.value });
+                e.target.style.height = 'inherit';
+                e.target.style.height = `${e.target.scrollHeight}px`;
+              }}
               placeholder="Key Insight"
-              className="bg-transparent border-none outline-none p-0 focus:ring-0 font-semibold text-sm uppercase tracking-wider w-full cursor-text"
-              style={{ color: "var(--green-800)" }}
+              rows={1}
+              className="bg-transparent border-none outline-none p-0 focus:ring-0 font-semibold text-sm uppercase tracking-wider w-full cursor-text resize-none overflow-hidden flex-1"
+              style={{ color: "var(--green-800)", lineHeight: 1.2, minHeight: '20px' }}
             />
           ) : (
             <span>{label}</span>
