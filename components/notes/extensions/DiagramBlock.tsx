@@ -1,6 +1,7 @@
+import React, { useState } from "react";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer, NodeViewWrapper } from "@tiptap/react";
-import { Layers, Image as ImageIcon, Trash2, ExternalLink } from "lucide-react";
+import { Layers, Image as ImageIcon, Trash2, ExternalLink, MoreHorizontal } from "lucide-react";
 
 export const DiagramExtension = Node.create({
   name: "diagramBlock",
@@ -18,7 +19,7 @@ export const DiagramExtension = Node.create({
       width: { default: 1280 }, // original canvas width
       height: { default: 720 }, // original canvas height
       showBackground: { default: true }, // whether to show the background color
-      displaySize: { default: 100 }, // percentage width: 10 to 100
+      displaySize: { default: 70 }, // percentage width: 10 to 100
     };
   },
 
@@ -45,7 +46,7 @@ export const DiagramExtension = Node.create({
           }
           
           const displaySizeAttr = dom.getAttribute("data-display-size");
-          const displaySize = displaySizeAttr ? Number(displaySizeAttr) : 100;
+          const displaySize = displaySizeAttr ? Number(displaySizeAttr) : 70;
 
           return { type, src, projectName, category, shapes, canvasBackground, width, height, showBackground, displaySize };
         },
@@ -272,7 +273,8 @@ function StaticShapeRenderer({ shape }: { shape: any }) {
 function DiagramNodeView(props: any) {
   const { node, deleteNode, updateAttributes, editor } = props;
   const isEditable = editor.isEditable;
-  const { type, src, projectName, category, shapes, canvasBackground, width, height, displaySize = 100 } = node.attrs;
+  const [showMenu, setShowMenu] = useState(false);
+  const { type, src, projectName, category, shapes, canvasBackground, width, height, displaySize = 70 } = node.attrs;
   const showBackground = node.attrs.showBackground ?? true;
 
   return (
@@ -324,54 +326,76 @@ function DiagramNodeView(props: any) {
       {isEditable && (
         <div 
           data-html2canvas-ignore="true" 
-          className="absolute top-2 left-1/2 -translate-x-1/2 flex flex-wrap justify-center gap-2 p-1 z-10"
+          className="absolute top-2 right-2 flex flex-col items-end gap-2 z-10"
         >
-          {type === "canvas" && (
-            <a 
-              href="/studio" 
-              target="_blank"
-              className="p-1.5 bg-white text-[var(--green-700)] rounded-md shadow-md border hover:bg-gray-50 flex items-center justify-center transition-colors"
-              style={{ borderColor: "var(--border-subtle)" }}
-              title="Open in Studio"
-            >
-              <ExternalLink size={16} />
-            </a>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowMenu(!showMenu);
+            }}
+            className={`p-1.5 rounded-md shadow-md border flex items-center justify-center transition-all ${
+              showMenu ? 'bg-gray-100 text-gray-800' : 'bg-white text-gray-500 hover:bg-gray-50'
+            }`}
+            style={{ borderColor: "var(--border-subtle)" }}
+            title="Options"
+          >
+            <MoreHorizontal size={18} />
+          </button>
+          
+          {showMenu && (
+            <div className="flex flex-col gap-2 p-2 w-48 bg-white/90 backdrop-blur-md rounded-lg shadow-xl border animate-in fade-in zoom-in-95 duration-100" style={{ borderColor: "var(--border-subtle)" }}>
+              {type === "canvas" && (
+                <a 
+                  href="/studio" 
+                  target="_blank"
+                  className="px-3 py-2 text-xs font-bold bg-gray-50 text-[var(--green-700)] rounded flex items-center gap-2 hover:bg-green-50 transition-colors"
+                >
+                  <ExternalLink size={14} /> Open in Studio
+                </a>
+              )}
+              
+              <div className="flex flex-col gap-1.5 px-1 py-1">
+                <div className="flex justify-between items-center text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+                  <span>Size</span>
+                  <span className="text-[var(--green-700)]">{displaySize}%</span>
+                </div>
+                <input 
+                  type="range" 
+                  min="10" 
+                  max="100" 
+                  step="5"
+                  value={displaySize}
+                  onChange={(e) => updateAttributes({ displaySize: Number(e.target.value) })}
+                  className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[var(--green-600)]"
+                />
+              </div>
+
+              <div className="h-px bg-gray-100 my-0.5" />
+
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  updateAttributes({ showBackground: !showBackground });
+                }}
+                className="px-3 py-2 text-xs font-bold text-gray-600 rounded flex items-center justify-between hover:bg-gray-50 transition-colors"
+              >
+                Background
+                <span className={`w-9 h-5 rounded-full relative transition-colors ${showBackground ? 'bg-green-500' : 'bg-gray-300'}`}>
+                  <span className={`absolute top-0.5 left-0.5 bg-white w-4 h-4 rounded-full transition-transform shadow-sm ${showBackground ? 'translate-x-4' : ''}`} />
+                </span>
+              </button>
+
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  deleteNode();
+                }}
+                className="px-3 py-2 text-xs font-bold text-red-500 hover:bg-red-50 rounded flex items-center gap-2 mt-1 transition-colors"
+              >
+                <Trash2 size={14} /> Remove Diagram
+              </button>
+            </div>
           )}
-          <div className="flex items-center bg-white rounded-md shadow-md border px-2 py-1.5 gap-2" style={{ borderColor: "var(--border-subtle)" }}>
-            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Size</span>
-            <input 
-              type="range" 
-              min="10" 
-              max="100" 
-              step="5"
-              value={displaySize}
-              onChange={(e) => updateAttributes({ displaySize: Number(e.target.value) })}
-              className="w-20 sm:w-24 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[var(--green-600)]"
-            />
-            <span className="text-[10px] font-bold text-gray-600 w-8 text-right">{displaySize}%</span>
-          </div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              updateAttributes({ showBackground: !showBackground });
-            }}
-            className="px-2 py-1.5 bg-white text-xs font-bold text-gray-600 rounded-md shadow-md border hover:bg-gray-50 flex items-center gap-1 tracking-wide"
-            style={{ borderColor: "var(--border-subtle)" }}
-            title="Toggle Background"
-          >
-            {showBackground ? "Hide BG" : "Show BG"}
-          </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              deleteNode();
-            }}
-            className="p-1.5 bg-white text-gray-500 hover:text-red-500 rounded-md shadow-md border hover:bg-red-50"
-            style={{ borderColor: "var(--border-subtle)" }}
-            title="Remove image"
-          >
-            <Trash2 size={16} />
-          </button>
         </div>
       )}
     </NodeViewWrapper>
