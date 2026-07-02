@@ -35,7 +35,7 @@ export function CanvasCard({ proj, isOpenMenu, onMenuEnter, onMenuLeave, onMoveP
         e.dataTransfer.setData("id", proj.id);
       }}
     >
-      <div className="relative w-[170px] h-[130px] flex items-center justify-center cursor-pointer" onClick={() => window.location.href = '/studio'}>
+      <div className="relative w-[170px] h-[130px] flex items-center justify-center cursor-pointer" onClick={() => window.location.href = `/studio/${proj.id}`}>
         <div className="absolute w-[150px] h-[110px] bg-white rounded-2xl shadow-sm border border-gray-200 transform transition-all duration-500 group-hover:rotate-6 group-hover:scale-105 group-hover:shadow-xl group-hover:border-green-300">
            <div className="absolute inset-1.5 bg-green-50 rounded-xl border border-green-100 flex items-center justify-center overflow-hidden">
              <Layers className="text-green-200 opacity-60 transition-transform duration-500 group-hover:scale-125 group-hover:rotate-12" size={48} />
@@ -85,7 +85,7 @@ export function CanvasCard({ proj, isOpenMenu, onMenuEnter, onMenuLeave, onMoveP
         </div>
       </div>
       
-      <div className="mt-6 text-center cursor-pointer" onClick={() => window.location.href = '/studio'}>
+      <div className="mt-6 text-center cursor-pointer" onClick={() => window.location.href = `/studio/${proj.id}`}>
         <p className="text-sm font-extrabold tracking-tight truncate w-[160px]" style={{ color: "var(--text-primary)" }}>{proj.title}</p>
         <p className="text-[10px] font-medium mt-0.5 flex items-center justify-center gap-1 text-gray-500">
           <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span> Canvas • <span suppressHydrationWarning>{relTime(proj.lastEdited)}</span>

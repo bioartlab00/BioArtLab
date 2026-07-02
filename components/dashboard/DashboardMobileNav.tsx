@@ -173,7 +173,7 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
 
                 {/* New Project CTA Mobile */}
                 <Link
-                  href="/studio"
+                  href="/studio/new"
                   onClick={() => setIsMenuOpen(false)}
                   className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold shadow-sm transition-all active:scale-[0.98]"
                   style={{ background: "var(--green-800)", color: "#FFFFFF" }}

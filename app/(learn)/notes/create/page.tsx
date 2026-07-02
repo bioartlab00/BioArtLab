@@ -242,7 +242,7 @@ function CreateNotePageInner() {
           )}
 
           {/* Open in new tab (Studio link) */}
-          <Link href="/studio" target="_blank"
+          <Link href="/studio/new" target="_blank"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:bg-[var(--bg-sunken)]"
             title="Open Figure Studio"
             style={{ color: "var(--text-secondary)", cursor: "pointer" }}>

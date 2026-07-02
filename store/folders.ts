@@ -39,7 +39,9 @@ interface FolderStore {
 
   // Project actions
   moveProjectToFolder: (projectId: string, folderId: string | null) => void;
-  addProject: (project: Omit<Project, "id">) => void;
+  addProject: (project: Omit<Project, "id"> & { shapes?: any[] }) => Promise<Project | undefined>;
+  updateProject: (id: string, updates: Partial<Project> & { shapes?: any[] }) => Promise<void>;
+  deleteProject: (id: string) => void;
 }
 
 // ============================================================
@@ -156,24 +158,70 @@ export const useFolderStore = create<FolderStore>()(
       await supabase.from('projects').update({ folder_id: folderId }).eq('id', projectId);
     },
 
-    addProject: async (project: Omit<Project, "id">) => {
+    addProject: async (project: Omit<Project, "id"> & { shapes?: any[] }) => {
       const id = crypto.randomUUID();
-      const newProject: Project = { ...project, id };
+      const { shapes, ...projectMeta } = project as any;
+      const newProject: Project = { ...projectMeta, id };
       set((s) => ({ projects: [...s.projects, newProject] }));
 
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      
+      if (!user) {
+        console.error('[addProject] No authenticated user');
+        return newProject; // Still return for Zustand local use
+      }
 
-      await supabase.from('projects').insert({
-        id, // Use client-generated UUID
+      const payload: any = {
+        id,
         user_id: user.id,
-        folder_id: project.folderId,
         title: project.title,
-        thumbnail_url: project.thumbnail,
-        accent_color: project.accent,
-        category_id: project.category,
-      });
+        shapes: project.shapes || [],
+      };
+      if (project.folderId) payload.folder_id = project.folderId;
+      if (project.thumbnail) payload.thumbnail_url = project.thumbnail;
+      if (project.accent) payload.accent_color = project.accent;
+
+
+      const { data, error } = await supabase.from('projects').insert(payload).select().single();
+      if (error) {
+        console.error('[addProject] Supabase insert error:', error.message, error.details, error.hint);
+      } else {
+        console.log('[addProject] Saved to DB successfully:', data?.id);
+      }
+      return newProject;
+    },
+
+    updateProject: async (id: string, updates: Partial<Project> & { shapes?: any[] }) => {
+      const { shapes, ...metaUpdates } = updates;
+      set((s) => ({ projects: s.projects.map((p) => p.id === id ? { ...p, ...metaUpdates } : p) }));
+      
+      const supabase = createClient();
+      const payload: any = { updated_at: new Date().toISOString() };
+      if (updates.title !== undefined) payload.title = updates.title;
+      if (updates.thumbnail !== undefined) payload.thumbnail_url = updates.thumbnail;
+      if (updates.folderId !== undefined) payload.folder_id = updates.folderId;
+      if (shapes !== undefined) payload.shapes = shapes;
+
+      
+      const { error } = await supabase.from('projects').update(payload).eq('id', id);
+      if (error) {
+        console.error('[updateProject] Supabase update error:', error.message, error.details);
+        throw new Error(error.message);
+      } else {
+        console.log('[updateProject] Updated in DB:', id);
+      }
+    },
+
+    deleteProject: async (id: string) => {
+      set((s) => ({ projects: s.projects.filter((p) => p.id !== id) }));
+      const supabase = createClient();
+      const { error } = await supabase.from('projects').delete().eq('id', id);
+      if (error) {
+        console.error('[deleteProject] Supabase delete error:', error.message);
+      } else {
+        console.log('[deleteProject] Deleted from DB:', id);
+      }
     },
   })
 );
@@ -188,7 +236,7 @@ export const fetchFoldersAndProjects = async () => {
   ]);
 
   if (foldersRes.data && projectsRes.data) {
-    const folders: Folder[] = foldersRes.data.map(f => ({
+    const folders: Folder[] = foldersRes.data.map((f: any) => ({
       id: f.id,
       name: f.name,
       slug: f.slug,
@@ -198,7 +246,7 @@ export const fetchFoldersAndProjects = async () => {
       colorId: f.color_id || 0,
     }));
 
-    const projects: Project[] = projectsRes.data.map(p => ({
+    const projects: Project[] = projectsRes.data.map((p: any) => ({
       id: p.id,
       title: p.title,
       category: p.category_id || "general",

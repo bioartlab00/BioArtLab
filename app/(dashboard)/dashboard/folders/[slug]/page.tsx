@@ -195,7 +195,7 @@ export default function FolderDetailPage() {
             <button onClick={handleNewNote} className="flex items-center gap-2 px-6 py-3 rounded-full font-bold shadow-sm border transition-all hover:bg-gray-50 text-gray-700 hover:scale-105 cursor-pointer">
               <StickyNote size={18} /> Add Note
             </button>
-            <Link href="/studio" className="flex items-center gap-2 px-6 py-3 rounded-full font-bold shadow-sm transition-all hover:scale-105 cursor-pointer" style={{ background: "var(--green-800)", color: "#FFFFFF" }}>
+            <Link href="/studio/new" className="flex items-center gap-2 px-6 py-3 rounded-full font-bold shadow-sm transition-all hover:scale-105 cursor-pointer" style={{ background: "var(--green-800)", color: "#FFFFFF" }}>
               <Layers size={18} /> Add Canvas
             </Link>
           </div>
@@ -203,7 +203,7 @@ export default function FolderDetailPage() {
       ) : (
         <>
           <div className="flex flex-wrap gap-4 mb-10">
-            <Link href="/studio" className="flex items-center gap-2 px-6 py-2.5 rounded-full font-bold text-sm shadow-sm transition-all hover:scale-105 cursor-pointer" style={{ background: "var(--green-800)", color: "#FFFFFF" }}>
+            <Link href="/studio/new" className="flex items-center gap-2 px-6 py-2.5 rounded-full font-bold text-sm shadow-sm transition-all hover:scale-105 cursor-pointer" style={{ background: "var(--green-800)", color: "#FFFFFF" }}>
               <Plus size={18} /> New Canvas
             </Link>
             <button onClick={handleNewNote} className="flex items-center gap-2 px-6 py-2.5 rounded-full font-bold text-sm bg-white text-gray-800 border transition-all hover:scale-105 hover:border-orange-300 hover:text-orange-600 shadow-sm cursor-pointer">

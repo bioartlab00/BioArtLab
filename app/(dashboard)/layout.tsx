@@ -27,7 +27,8 @@ export default async function DashboardLayout({
     id: f.id,
     name: f.name,
     slug: f.slug,
-    color: f.color,
+    colorId: f.color_id || 0,
+    parentId: f.parent_id || null,
     createdAt: f.created_at,
     isPinned: f.is_pinned || false
   }));

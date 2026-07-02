@@ -304,7 +304,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
 
       {/* ── Action Buttons ── */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }} className="flex justify-center flex-wrap gap-6 md:gap-10 mb-24 px-4 relative z-30">
-        <ActionButton icon={Palette} label="New Canvas" color="#79A384" href="/studio" />
+        <ActionButton icon={Palette} label="New Canvas" color="#79A384" href="/studio/new" />
         <ActionButton icon={Folder} label="New Folder" color="#5CBAE6" onClick={handleNewFolder} />
         <ActionButton icon={FileText} label="New Note" color="#F2BC5E" onClick={handleNewNote} />
         <ActionButton 
@@ -334,7 +334,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
                 <VisualFolderCard 
                   key={folder.id} 
                   folder={folder} 
-                  accent={folderAccent(folder.colorId ?? i)}
+                  accent={folderAccent(folder.colorId ?? 0)}
                   projects={folderProjects}
                   notes={folderNotes}
                   allFolders={folders}

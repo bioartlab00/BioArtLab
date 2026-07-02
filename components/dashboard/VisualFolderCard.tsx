@@ -165,7 +165,7 @@ export function VisualFolderCard({
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  router.push(isProject ? "/studio" : `/notes/create?id=${item.id}`);
+                  router.push(isProject ? `/studio/${item.id}` : `/notes/create?id=${item.id}`);
                 }}
               >
                 <div className="shine"></div>

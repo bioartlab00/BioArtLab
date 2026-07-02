@@ -1,15 +1,14 @@
 "use client";
 
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
 
 // ============================================================
 // Types
 // ============================================================
-export type Tool = "select" | "pan" | "ellipse" | "rect" | "text" | "arrow";
+export type Tool = "select" | "connection" | "ellipse" | "rect" | "text" | "arrow";
 
 export type ShapeType = "ellipse" | "rect" | "text" | "arrow" | "image"
-  | "triangle" | "diamond" | "star" | "hexagon" | "pentagon" | "line";
+  | "triangle" | "diamond" | "star" | "hexagon" | "pentagon" | "line" | "connection";
 
 export interface SlideSize {
   width: number;
@@ -41,6 +40,22 @@ export interface StudioShape {
   points?: number[];
   // Image specific
   src?: string;
+  originalSrc?: string;
+  originalWidth?: number;
+  originalHeight?: number;
+  // Shape corner radius (for rect and image)
+  borderRadius?: number;
+  // Connection/flowchart line specific
+  // These anchor the line endpoints to shapes so arrows move with shapes
+  fromShapeId?: string;      // ID of shape the line starts from
+  toShapeId?: string;        // ID of shape the line goes to
+  // Raw endpoint coords (used when not anchored or as fallback)
+  x1?: number;
+  y1?: number;
+  x2?: number;
+  y2?: number;
+  // Arrow style for connections
+  arrowStyle?: "arrow" | "line" | "dashed";
   // Z order managed by array index
 }
 
@@ -53,7 +68,8 @@ export interface StageConfig {
 interface StudioStore {
   // Canvas shapes
   shapes: StudioShape[];
-  selectedShapeId: string | null;
+  selectedShapeId: string | null;       // primary selection (for single-shape ops)
+  selectedShapeIds: string[];            // full selection set
   tool: Tool;
   stageConfig: StageConfig;
 
@@ -66,10 +82,16 @@ interface StudioStore {
   projectFolderId: string | null;
 
   // Shape actions
-  addShape: (shape: Omit<StudioShape, "id">) => void;
+  addShape: (shape: Omit<StudioShape, "id">) => string;
   updateShape: (id: string, patch: Partial<StudioShape>) => void;
+  updateShapes: (ids: string[], patch: Partial<StudioShape>) => void;
   deleteShape: (id: string) => void;
+  deleteShapes: (ids: string[]) => void;
   selectShape: (id: string | null) => void;
+  // Multi-select: replace entire selection
+  setSelectedIds: (ids: string[]) => void;
+  // Multi-select: toggle one shape in/out of selection
+  toggleShapeSelection: (id: string) => void;
 
   // Layer order
   bringForward: (id: string) => void;
@@ -120,10 +142,10 @@ function uuid() {
 // Store
 // ============================================================
 export const useStudioStore = create<StudioStore>()(
-  persist(
     (set, get) => ({
       shapes: [],
       selectedShapeId: null,
+      selectedShapeIds: [],
       tool: "select",
       stageConfig: { scale: 1, x: 0, y: 0 },
       history: [[]],
@@ -147,9 +169,11 @@ export const useStudioStore = create<StudioStore>()(
       // ── Shape CRUD ──────────────────────────────────────────
       addShape: (shape) => {
         get().pushHistory();
+        const id = uuid();
         set((s) => ({
-          shapes: [...s.shapes, { ...shape, id: uuid() }],
+          shapes: [...s.shapes, { ...shape, id }],
         }));
+        return id;
       },
 
       updateShape: (id, patch) => {
@@ -158,15 +182,50 @@ export const useStudioStore = create<StudioStore>()(
         }));
       },
 
+      updateShapes: (ids, patch) => {
+        set((s) => ({
+          shapes: s.shapes.map((sh) => ids.includes(sh.id) ? { ...sh, ...patch } : sh),
+        }));
+      },
+
       deleteShape: (id) => {
         get().pushHistory();
         set((s) => ({
           shapes: s.shapes.filter((sh) => sh.id !== id),
           selectedShapeId: s.selectedShapeId === id ? null : s.selectedShapeId,
+          selectedShapeIds: s.selectedShapeIds.filter((sid) => sid !== id),
         }));
       },
 
-      selectShape: (id) => set({ selectedShapeId: id }),
+      deleteShapes: (ids) => {
+        get().pushHistory();
+        set((s) => ({
+          shapes: s.shapes.filter((sh) => !ids.includes(sh.id)),
+          selectedShapeId: ids.includes(s.selectedShapeId ?? "") ? null : s.selectedShapeId,
+          selectedShapeIds: s.selectedShapeIds.filter((sid) => !ids.includes(sid)),
+        }));
+      },
+
+      selectShape: (id) => set({
+        selectedShapeId: id,
+        selectedShapeIds: id ? [id] : [],
+      }),
+
+      setSelectedIds: (ids) => set({
+        selectedShapeIds: ids,
+        selectedShapeId: ids.length === 1 ? ids[0] : (ids.length > 0 ? ids[0] : null),
+      }),
+
+      toggleShapeSelection: (id) => {
+        const { selectedShapeIds } = get();
+        const next = selectedShapeIds.includes(id)
+          ? selectedShapeIds.filter((sid) => sid !== id)
+          : [...selectedShapeIds, id];
+        set({
+          selectedShapeIds: next,
+          selectedShapeId: next.length > 0 ? next[next.length - 1] : null,
+        });
+      },
 
       // ── Layer order ─────────────────────────────────────────
       bringForward: (id) => {
@@ -204,7 +263,7 @@ export const useStudioStore = create<StudioStore>()(
       },
 
       // ── Tool & Stage ─────────────────────────────────────────
-      setTool: (tool) => set({ tool, selectedShapeId: null }),
+      setTool: (tool) => set({ tool, selectedShapeId: null, selectedShapeIds: [] }),
 
       setStageConfig: (config) =>
         set((s) => ({ stageConfig: { ...s.stageConfig, ...config } })),
@@ -214,30 +273,35 @@ export const useStudioStore = create<StudioStore>()(
         const { shapes, history, historyIndex } = get();
         const newHistory = history.slice(0, historyIndex + 1);
         newHistory.push([...shapes]);
-        // Cap at 50 steps
         if (newHistory.length > 50) newHistory.shift();
         set({ history: newHistory, historyIndex: newHistory.length - 1 });
       },
 
       undo: () => {
-        const { history, historyIndex } = get();
+        const { history, historyIndex, selectedShapeIds } = get();
         if (historyIndex <= 0) return;
         const newIndex = historyIndex - 1;
+        const newShapes = [...history[newIndex]];
+        const validIds = selectedShapeIds.filter((id) => newShapes.some((s) => s.id === id));
         set({
-          shapes: [...history[newIndex]],
+          shapes: newShapes,
           historyIndex: newIndex,
-          selectedShapeId: null,
+          selectedShapeIds: validIds,
+          selectedShapeId: validIds.length > 0 ? validIds[0] : null,
         });
       },
 
       redo: () => {
-        const { history, historyIndex } = get();
+        const { history, historyIndex, selectedShapeIds } = get();
         if (historyIndex >= history.length - 1) return;
         const newIndex = historyIndex + 1;
+        const newShapes = [...history[newIndex]];
+        const validIds = selectedShapeIds.filter((id) => newShapes.some((s) => s.id === id));
         set({
-          shapes: [...history[newIndex]],
+          shapes: newShapes,
           historyIndex: newIndex,
-          selectedShapeId: null,
+          selectedShapeIds: validIds,
+          selectedShapeId: validIds.length > 0 ? validIds[0] : null,
         });
       },
 
@@ -246,7 +310,7 @@ export const useStudioStore = create<StudioStore>()(
 
       clearCanvas: () => {
         get().pushHistory();
-        set({ shapes: [], selectedShapeId: null });
+        set({ shapes: [], selectedShapeId: null, selectedShapeIds: [] });
       },
 
       // ── Canvas background ───────────────────────────────────
@@ -258,17 +322,5 @@ export const useStudioStore = create<StudioStore>()(
       // ── Upload history (session only) ─────────────────────────
       addToUploadHistory: (img) => set((s) => ({ uploadHistory: [{ id: crypto.randomUUID(), ...img }, ...s.uploadHistory.slice(0, 19)] })),
       clearUploadHistory: () => set({ uploadHistory: [] }),
-    }),
-    {
-      name: "bioartlab-studio-v1",
-      storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({
-        shapes: s.shapes,
-        projectName: s.projectName,
-        projectFolderId: s.projectFolderId,
-        canvasBackground: s.canvasBackground,
-        slideSize: s.slideSize,
-      }),
-    }
-  )
+    })
 );

@@ -4,7 +4,7 @@ import { useStudioStore } from "@/store/studio";
 import { useState } from "react";
 import {
   Trash2, BringToFront, SendToBack, ChevronUp, ChevronDown,
-  AlignCenter, Wand2, Bold, Italic, Underline,
+  AlignCenter, Wand2, Bold, Italic, Underline, Crop, RefreshCcw,
   AlignLeft, AlignCenter as AlignCenterIcon, AlignRight,
 } from "lucide-react";
 
@@ -36,10 +36,10 @@ function ColorInput({ label, value, onChange }: { label: string; value: string; 
             }} />
         </div>
         <input type="text" value={value} onChange={e => onChange(e.target.value)}
-          className="flex-1 text-xs px-2 py-1.5 rounded-lg border outline-none font-mono"
+          className="flex-1 min-w-0 text-xs px-2 py-1.5 rounded-lg border outline-none font-mono"
           style={{ background: "var(--bg-sunken)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }} />
         <button onClick={() => onChange("transparent")}
-          className="text-[10px] px-1.5 py-1 rounded border transition-colors hover:bg-[var(--bg-sunken)]"
+          className="text-[10px] px-1.5 py-1 rounded border transition-colors hover:bg-[var(--bg-sunken)] flex-shrink-0"
           style={{ color: "var(--text-muted)", borderColor: "var(--border-subtle)" }} title="Transparent">∅</button>
       </div>
     </div>
@@ -73,21 +73,29 @@ function Divider() {
 // ─────────────────────────────────────────────────────────────────────────────
 export function PropertiesPanel() {
   const {
-    shapes, selectedShapeId,
-    updateShape, deleteShape,
+    shapes, selectedShapeId, selectedShapeIds,
+    updateShape, updateShapes, deleteShape, deleteShapes,
     bringForward, sendBackward, bringToFront, sendToBack,
     pushHistory,
   } = useStudioStore();
 
   const shape = shapes.find(s => s.id === selectedShapeId);
   const up = (patch: Parameters<typeof updateShape>[1]) => shape && updateShape(shape.id, patch);
-  const del = () => { if (!shape) return; pushHistory(); deleteShape(shape.id); };
+  const del = () => {
+    if (selectedShapeIds.length > 1) { pushHistory(); deleteShapes(selectedShapeIds); }
+    else if (shape) { pushHistory(); deleteShape(shape.id); }
+  };
+
+  // Multi-selection
+  const isMulti = selectedShapeIds.length > 1;
+  const upBulk = (patch: Parameters<typeof updateShapes>[1]) => updateShapes(selectedShapeIds, patch);
 
   // Shape type flags
-  const isText  = shape?.type === "text";
-  const isImage = shape?.type === "image";
-  const isLine  = shape?.type === "line" || shape?.type === "arrow";
-  const isGeo   = !isText && !isImage; // ellipse, rect, triangle, diamond, star, hexagon, pentagon, line, arrow
+  const isText       = shape?.type === "text";
+  const isImage      = shape?.type === "image";
+  const isLine       = shape?.type === "line" || shape?.type === "arrow";
+  const isConnection = shape?.type === "connection";
+  const isGeo        = !isText && !isImage && !isConnection;
 
   // BG remover state
   const [removingBg, setRemovingBg] = useState(false);
@@ -98,23 +106,51 @@ export function PropertiesPanel() {
       const { removeBackground } = await import("@imgly/background-removal");
       const blob = await removeBackground(shape.src);
       const reader = new FileReader();
-      reader.onload = e => { up({ src: e.target?.result as string }); setRemovingBg(false); };
+      reader.onload = e => { 
+        up({ 
+          src: e.target?.result as string,
+          originalSrc: shape.originalSrc || shape.src,
+          originalWidth: shape.originalWidth || shape.width,
+          originalHeight: shape.originalHeight || shape.height,
+        }); 
+        setRemovingBg(false); 
+      };
       reader.readAsDataURL(blob);
     } catch { setRemovingBg(false); }
   };
 
   return (
-    <aside className="flex flex-col border-l flex-shrink-0 overflow-hidden"
-      style={{ width: 220, background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+    <aside className="flex flex-col border-t lg:border-t-0 lg:border-l flex-shrink-0 overflow-hidden w-full h-[220px] lg:h-auto lg:w-[220px]"
+      style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
 
       {/* Header */}
       <div className="px-4 pt-4 pb-3 border-b flex-shrink-0" style={{ borderColor: "var(--border-subtle)" }}>
         <p className="text-[9px] font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
-          Properties
+          {isMulti ? `${selectedShapeIds.length} Selected` : "Properties"}
         </p>
       </div>
 
-      {!shape ? (
+      {/* Multi-select bulk edit panel */}
+      {isMulti ? (
+        <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md"
+              style={{ background: "var(--green-100)", color: "var(--green-800)" }}>
+              Bulk Edit
+            </span>
+          </div>
+          <ColorInput label="Fill Color" value="#ffffff" onChange={v => upBulk({ fill: v })} />
+          <ColorInput label="Stroke Color" value="#000000" onChange={v => upBulk({ stroke: v })} />
+          <SliderInput label="Stroke Width" value={2} min={0} max={20} step={0.5} onChange={v => upBulk({ strokeWidth: v })} />
+          <SliderInput label="Opacity" value={1} min={0} max={1} step={0.01} onChange={v => upBulk({ opacity: v })} suffix="%" />
+          <Divider />
+          <button onClick={del}
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border transition-all hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+            style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}>
+            <Trash2 size={14} /> Delete All ({selectedShapeIds.length})
+          </button>
+        </div>
+      ) : !shape ? (
         /* Empty state */
         <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center">
           <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: "var(--bg-sunken)" }}>
@@ -257,55 +293,130 @@ export function PropertiesPanel() {
             </>
           )}
 
-          {/* ── COMMON: OPACITY ─────────────────────────────── */}
-          <Divider />
-          <SliderInput label="Opacity" value={shape.opacity} min={0} max={1} step={0.01} onChange={v => up({ opacity: v })} suffix="%" />
+          {/* ── CONNECTION SHAPE PROPS ───────────────────────── */}
+          {isConnection && (
+            <>
+              <ColorInput label="Line Color" value={shape.stroke || "#52B788"} onChange={v => up({ stroke: v })} />
+              <SliderInput label="Line Width" value={shape.strokeWidth || 2} min={1} max={12} step={0.5} onChange={v => up({ strokeWidth: v })} />
+              <div className="flex flex-col gap-1.5">
+                <Label>Arrow Style</Label>
+                <div className="grid grid-cols-5 gap-1">
+                  {([
+                    { key: "arrow",  label: "\u2192", title: "Single Arrow" },
+                    { key: "double", label: "\u2194", title: "Double Arrow" },
+                    { key: "line",   label: "\u2014", title: "Line (no arrow)" },
+                    { key: "curved", label: "\u2937", title: "Curved Arrow" },
+                    { key: "dashed", label: "\u254c", title: "Dashed Arrow" },
+                  ] as const).map(({ key, label, title }) => (
+                    <button key={key} title={title}
+                      onClick={() => up({ arrowStyle: key })}
+                      className="py-1.5 rounded-lg border text-base font-bold transition-all"
+                      style={{
+                        background: (shape.arrowStyle ?? "arrow") === key ? "var(--green-100)" : "var(--bg-sunken)",
+                        borderColor: (shape.arrowStyle ?? "arrow") === key ? "var(--green-400)" : "var(--border-subtle)",
+                        color: (shape.arrowStyle ?? "arrow") === key ? "var(--green-800)" : "var(--text-muted)",
+                      }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
 
-          {/* ── COMMON: SIZE + ROTATION ─────────────────────── */}
-          <Divider />
-          <div className="grid grid-cols-2 gap-2">
-            {(["width", "height"] as const).map(k => (
-              <div key={k} className="flex flex-col gap-1">
-                <Label>{k === "width" ? "W" : "H"}</Label>
-                <input type="number" value={Math.round(shape[k])}
-                  onChange={e => up({ [k]: parseInt(e.target.value, 10) || 10 })}
+          {/* ── COMMON: OPACITY ──────────────────────────────── */}
+          {!isConnection && (
+            <>
+              <Divider />
+              <SliderInput label="Opacity" value={shape.opacity} min={0} max={1} step={0.01} onChange={v => up({ opacity: v })} suffix="%" />
+            </>
+          )}
+
+          {/* ── COMMON: SIZE + ROTATION (not for connections) ─── */}
+          {!isConnection && (
+            <>
+              <Divider />
+              <div className="grid grid-cols-2 gap-2">
+                {(["width", "height"] as const).map(k => (
+                  <div key={k} className="flex flex-col gap-1">
+                    <Label>{k === "width" ? "W" : "H"}</Label>
+                    <input type="number" value={Math.round(shape[k])}
+                      onChange={e => up({ [k]: parseInt(e.target.value, 10) || 10 })}
+                      className="text-xs px-2 py-1.5 rounded-lg border outline-none text-center"
+                      style={{ background: "var(--bg-sunken)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }} />
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label>Rotation (°)</Label>
+                <input type="number" value={Math.round(shape.rotation ?? 0)}
+                  onChange={e => up({ rotation: parseInt(e.target.value, 10) || 0 })}
                   className="text-xs px-2 py-1.5 rounded-lg border outline-none text-center"
                   style={{ background: "var(--bg-sunken)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }} />
               </div>
-            ))}
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label>Rotation (°)</Label>
-            <input type="number" value={Math.round(shape.rotation ?? 0)}
-              onChange={e => up({ rotation: parseInt(e.target.value, 10) || 0 })}
-              className="text-xs px-2 py-1.5 rounded-lg border outline-none text-center"
-              style={{ background: "var(--bg-sunken)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }} />
-          </div>
+            </>
+          )}
 
-          {/* ── COMMON: LAYER ORDER ─────────────────────────── */}
-          <Divider />
-          <div className="flex flex-col gap-2">
-            <Label>Layer Order</Label>
-            <div className="grid grid-cols-2 gap-1.5">
-              {[
-                { label: "Bring Front", Icon: BringToFront, action: () => bringToFront(shape.id) },
-                { label: "Send Back",   Icon: SendToBack,   action: () => sendToBack(shape.id) },
-                { label: "Forward",     Icon: ChevronUp,    action: () => bringForward(shape.id) },
-                { label: "Backward",    Icon: ChevronDown,  action: () => sendBackward(shape.id) },
-              ].map(({ label, Icon, action }) => (
-                <button key={label} onClick={action} title={label}
-                  className="flex items-center justify-center gap-1 py-1.5 text-[10px] font-semibold rounded-lg border transition-all hover:bg-[var(--bg-sunken)]"
-                  style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}>
-                  <Icon size={12} /> {label}
-                </button>
-              ))}
-            </div>
-          </div>
+          {/* ── CORNER RADIUS (rect + image) ─────────────────── */}
+          {(shape.type === "rect" || shape.type === "image") && (
+            <SliderInput
+              label="Corner Radius"
+              value={shape.borderRadius ?? (shape.type === "rect" ? 5 : 0)}
+              min={0} max={80} step={1}
+              onChange={v => up({ borderRadius: v })}
+            />
+          )}
 
-          {/* ── IMAGE: REMOVE BG ────────────────────────────── */}
+          {/* ── COMMON: LAYER ORDER (not for connections) ────── */}
+          {!isConnection && (
+            <>
+              <Divider />
+              <div className="flex flex-col gap-2">
+                <Label>Layer Order</Label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { label: "Bring Front", Icon: BringToFront, action: () => bringToFront(shape.id) },
+                    { label: "Send Back",   Icon: SendToBack,   action: () => sendToBack(shape.id) },
+                    { label: "Forward",     Icon: ChevronUp,    action: () => bringForward(shape.id) },
+                    { label: "Backward",    Icon: ChevronDown,  action: () => sendBackward(shape.id) },
+                  ].map(({ label, Icon, action }) => (
+                    <button key={label} onClick={action} title={label}
+                      className="flex items-center justify-center gap-1 py-1.5 text-[10px] font-semibold rounded-lg border transition-all hover:bg-[var(--bg-sunken)]"
+                      style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}>
+                      <Icon size={12} /> {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ── IMAGE: CROP + REMOVE BG ─────────────────────── */}
           {isImage && (
             <>
               <Divider />
+              <button
+                onClick={() => shape && window.dispatchEvent(new CustomEvent("studio:crop-image", { detail: { shapeId: shape.id } }))}
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border transition-all hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200"
+                style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}>
+                <Crop size={14} /> Crop Image
+              </button>
+              {(shape.originalSrc || (shape.borderRadius && shape.borderRadius > 0)) && (
+                <button
+                  onClick={() => up({
+                    src: shape.originalSrc || shape.src,
+                    width: shape.originalWidth || shape.width,
+                    height: shape.originalHeight || shape.height,
+                    originalSrc: undefined,
+                    originalWidth: undefined,
+                    originalHeight: undefined,
+                    borderRadius: undefined
+                  })}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border transition-all hover:bg-orange-50 hover:text-orange-600 hover:border-orange-200"
+                  style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}>
+                  <RefreshCcw size={14} /> Reset Image
+                </button>
+              )}
               <button onClick={handleRemoveBg} disabled={removingBg}
                 className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border transition-all hover:bg-purple-50 hover:text-purple-600 hover:border-purple-200 disabled:opacity-50"
                 style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}>
@@ -318,8 +429,8 @@ export function PropertiesPanel() {
             </>
           )}
 
-          {/* ── COMMON: DELETE ──────────────────────────────── */}
-          <Divider />
+          {/* ── COMMON: DELETE ─────────────────────────────── */}
+          {!isConnection && <Divider />}
           <button onClick={del}
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold border transition-all hover:bg-red-50 hover:text-red-600 hover:border-red-200"
             style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}>

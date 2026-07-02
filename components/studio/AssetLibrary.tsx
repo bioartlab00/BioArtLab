@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useStudioStore } from "@/store/studio";
-import { ChevronLeft, Search, Upload, ImageIcon, Type, Shapes } from "lucide-react";
+import { ChevronLeft, Search, Upload, ImageIcon, Type, Shapes, Cloud } from "lucide-react";
+import { supabase } from "@/lib/supabase/client";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Image compression
@@ -52,10 +53,18 @@ const PRIM_SHAPES = [
     preview: <svg width="32" height="32" viewBox="0 0 100 100"><polygon points={Array.from({length:6},(_,i)=>{const a=(Math.PI/3)*i-Math.PI/6;return `${50+42*Math.cos(a)},${50+42*Math.sin(a)}`;}).join(" ")} fill="#E0F7F7" stroke="#00838F" strokeWidth="8"/></svg> },
   { id: "star",      label: "Star",         type: "star",     props: { fill: "#FFF8C0", stroke: "#E6A800", strokeWidth: 2, width: 120, height: 120 },
     preview: <svg width="32" height="32" viewBox="0 0 100 100"><polygon points={Array.from({length:10},(_,i)=>{const a=(Math.PI/5)*i-Math.PI/2;const r=i%2===0?44:18;return `${50+r*Math.cos(a)},${50+r*Math.sin(a)}`;}).join(" ")} fill="#FFF8C0" stroke="#E6A800" strokeWidth="6"/></svg> },
-  { id: "arrow",     label: "Arrow",        type: "arrow",    props: { fill: "transparent", stroke: "#1B4332", strokeWidth: 2, width: 140, height: 24 },
+  
+  // Connection / Line Primitives
+  { id: "arrow",     label: "Arrow",        type: "connection", props: { arrowStyle: "arrow",  stroke: "#1B4332", strokeWidth: 2, width: 140, height: 24 },
     preview: <div style={{display:"flex",alignItems:"center",gap:2}}><div style={{height:2,width:28,background:"#1B4332"}}/><div style={{borderLeft:"7px solid #1B4332",borderTop:"5px solid transparent",borderBottom:"5px solid transparent"}}/></div> },
-  { id: "line",      label: "Line",         type: "line",     props: { fill: "transparent", stroke: "#555", strokeWidth: 2, width: 140, height: 20 },
+  { id: "double",    label: "Double Arrow", type: "connection", props: { arrowStyle: "double", stroke: "#1B4332", strokeWidth: 2, width: 140, height: 24 },
+    preview: <div style={{display:"flex",alignItems:"center",gap:2}}><div style={{borderRight:"7px solid #1B4332",borderTop:"5px solid transparent",borderBottom:"5px solid transparent"}}/><div style={{height:2,width:14,background:"#1B4332"}}/><div style={{borderLeft:"7px solid #1B4332",borderTop:"5px solid transparent",borderBottom:"5px solid transparent"}}/></div> },
+  { id: "line",      label: "Line",         type: "connection", props: { arrowStyle: "line",   stroke: "#555",    strokeWidth: 2, width: 140, height: 20 },
     preview: <div style={{ height: 2, width: 36, background: "#555", borderRadius: 1 }} /> },
+  { id: "curved",    label: "Curved Arrow", type: "connection", props: { arrowStyle: "curved", stroke: "#1B4332", strokeWidth: 2, width: 140, height: 100 },
+    preview: <div className="text-xl font-bold" style={{ color: "#1B4332" }}>{"\u2937"}</div> },
+  { id: "dashed",    label: "Dashed Arrow", type: "connection", props: { arrowStyle: "dashed", stroke: "#1B4332", strokeWidth: 2, width: 140, height: 24 },
+    preview: <div style={{display:"flex",alignItems:"center",gap:2}}><div style={{height:2,width:28,background:"repeating-linear-gradient(to right, #1B4332, #1B4332 4px, transparent 4px, transparent 8px)"}}/><div style={{borderLeft:"7px solid #1B4332",borderTop:"5px solid transparent",borderBottom:"5px solid transparent"}}/></div> },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -113,16 +122,53 @@ const BIO_CATEGORIES: BioCategory[] = [
 // ─────────────────────────────────────────────────────────────────────────────
 // Category menu definition
 // ─────────────────────────────────────────────────────────────────────────────
-type ViewId = "menu" | "shapes" | "text" | "uploads" | "cells" | "dna" | "organelles" | "micro";
+type ViewId = "menu" | "shapes" | "text" | "uploads" | "elements" | "templates" | "web";
 
 const MENU_ITEMS: { id: ViewId; label: string; icon: React.ReactNode; description: string }[] = [
   { id: "shapes",     label: "Shapes",     icon: <span style={{fontSize:18}}>⬡</span>,  description: "Circles, polygons, arrows" },
+  { id: "elements",   label: "Elements",   icon: <Shapes size={18} className="text-purple-500" />, description: "Curated biology assets" },
+  { id: "web",        label: "Web Search", icon: <Search size={18} className="text-pink-500" />, description: "Search 100k+ icons" },
+  { id: "templates",  label: "Templates",  icon: <Cloud size={18} className="text-blue-500" />, description: "Diagrams & Charts" },
   { id: "text",       label: "Text",       icon: <span style={{fontSize:18,fontWeight:800}}>T</span>, description: "Typography presets" },
   { id: "uploads",    label: "Uploads",    icon: <span style={{fontSize:16}}>↑</span>,   description: "Your images" },
-  { id: "cells",      label: "Cells",      icon: <span style={{fontSize:18}}>🔬</span>,  description: "Animal, plant, blood" },
-  { id: "dna",        label: "DNA",        icon: <span style={{fontSize:18}}>🧬</span>,  description: "Strands, chromosomes" },
-  { id: "organelles", label: "Organelles", icon: <span style={{fontSize:18}}>⚗️</span>,  description: "Mitochondria, ER" },
-  { id: "micro",      label: "Micro",      icon: <span style={{fontSize:18}}>🦠</span>,  description: "Bacteria, viruses" },
+];
+
+const BIO_ASSETS_MAP: Record<string, string[]> = {
+  cells: [
+    "https://api.iconify.design/healthicons/cell-outline.svg",
+    "https://api.iconify.design/healthicons/cell.svg",
+    "https://api.iconify.design/healthicons/blood-cell.svg",
+    "https://api.iconify.design/medical-icon/i-genetics.svg",
+    "https://api.iconify.design/medical-icon/i-laboratory.svg"
+  ],
+  dna: [
+    "https://api.iconify.design/healthicons/dna-outline.svg",
+    "https://api.iconify.design/healthicons/dna.svg",
+    "https://api.iconify.design/mdi/dna.svg",
+    "https://api.iconify.design/carbon/dna.svg"
+  ],
+  anatomy: [
+    "https://api.iconify.design/healthicons/heart-organ-outline.svg",
+    "https://api.iconify.design/healthicons/brain-outline.svg",
+    "https://api.iconify.design/healthicons/lungs-outline.svg",
+    "https://api.iconify.design/healthicons/stomach-outline.svg",
+    "https://api.iconify.design/healthicons/kidneys-outline.svg",
+    "https://api.iconify.design/healthicons/liver-outline.svg",
+    "https://api.iconify.design/healthicons/bone-outline.svg"
+  ],
+  micro: [
+    "https://api.iconify.design/healthicons/virus-outline.svg",
+    "https://api.iconify.design/healthicons/bacteria-outline.svg",
+    "https://api.iconify.design/healthicons/microscope-outline.svg",
+    "https://api.iconify.design/medical-icon/i-infectious-diseases.svg"
+  ]
+};
+
+BIO_ASSETS_MAP.all = [
+  ...BIO_ASSETS_MAP.cells,
+  ...BIO_ASSETS_MAP.dna,
+  ...BIO_ASSETS_MAP.anatomy,
+  ...BIO_ASSETS_MAP.micro
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -136,7 +182,7 @@ function ItemGrid({ items, onAdd }: {
     <div className="grid grid-cols-2 gap-1.5 p-2">
       {items.map(item => (
         <button key={item.id} onClick={() => onAdd(item)}
-          className="flex flex-col items-center gap-1.5 py-2.5 px-1.5 rounded-xl border transition-all hover:shadow-sm hover:border-[var(--green-400)] hover:bg-[var(--green-50)] active:scale-95"
+          className="cursor-pointer flex flex-col items-center gap-1.5 py-2.5 px-1.5 rounded-xl border transition-all hover:shadow-sm hover:border-[var(--green-400)] hover:bg-[var(--green-50)] active:scale-95"
           style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
           <div className="flex items-center justify-center h-10">{item.preview}</div>
           <span className="text-[9px] font-medium text-center leading-tight" style={{ color: "var(--text-muted)" }}>{item.label}</span>
@@ -156,6 +202,82 @@ export function AssetLibrary() {
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [cloudTemplates, setCloudTemplates] = useState<any[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
+
+  const [elementCategory, setElementCategory] = useState("all");
+  const [elementImages, setElementImages] = useState<any[]>([]);
+  const [loadingElements, setLoadingElements] = useState(false);
+
+  const [iconifyImages, setIconifyImages] = useState<any[]>([]);
+  const [loadingIconify, setLoadingIconify] = useState(false);
+
+  useEffect(() => {
+    if (view === "elements") {
+      setLoadingElements(true);
+      const assets = BIO_ASSETS_MAP[elementCategory] || [];
+      const formatted = assets.map(url => {
+        const parts = url.split("/");
+        const name = parts[parts.length - 1].replace(".svg", "");
+        return { id: url, name, url };
+      });
+      setElementImages(formatted);
+      setLoadingElements(false);
+    }
+  }, [view, elementCategory]);
+
+  // Fetch from Iconify API on search
+  useEffect(() => {
+    if (view !== "web" || !search) {
+      setIconifyImages([]);
+      return;
+    }
+    const fetchIconify = async () => {
+      setLoadingIconify(true);
+      try {
+        const res = await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(search)}&limit=20`);
+        const data = await res.json();
+        if (data && data.icons) {
+          const imgs = data.icons.map((icon: string) => {
+            const [prefix, name] = icon.split(":");
+            return {
+              id: icon,
+              name: icon,
+              url: `https://api.iconify.design/${prefix}/${name}.svg`
+            };
+          });
+          setIconifyImages(imgs);
+        } else {
+          setIconifyImages([]);
+        }
+      } catch(err) {
+        console.error(err);
+      } finally {
+        setLoadingIconify(false);
+      }
+    };
+    const debounce = setTimeout(fetchIconify, 600);
+    return () => clearTimeout(debounce);
+  }, [view, search]);
+
+
+  // Fetch templates from Supabase
+  useEffect(() => {
+    async function fetchTemplates() {
+      setLoadingTemplates(true);
+      const { data, error } = await supabase
+        .from("projects")
+        .select("id, title, thumbnail_url, shapes")
+        .order("created_at", { ascending: false });
+      
+      if (!error && data) {
+        setCloudTemplates(data);
+      }
+      setLoadingTemplates(false);
+    }
+    fetchTemplates();
+  }, []);
 
   /** Place any shape at the slide center */
   const placeAt = (type: string, extraProps: Record<string, unknown> = {}) => {
@@ -163,13 +285,28 @@ export function AssetLibrary() {
     const h = (extraProps.height as number) || 80;
     const jx = (Math.random() - 0.5) * 80;
     const jy = (Math.random() - 0.5) * 60;
+    const cx = slideSize.width  / 2 + jx - w / 2;
+    const cy = slideSize.height / 2 + jy - h / 2;
+    
+    if (type === "connection") {
+      addShape({
+        type: "connection", opacity: 1, 
+        stroke: (extraProps.stroke as string) || "#1B4332", 
+        strokeWidth: (extraProps.strokeWidth as number) || 2,
+        x1: cx, y1: cy + h/2, x2: cx + w, y2: cy + h/2,
+        x: 0, y: 0, width: 0, height: 0, rotation: 0, fill: "none",
+        ...extraProps,
+      });
+      setTool("select");
+      return;
+    }
+
     addShape({
       type: type as any, rotation: 0, opacity: 1,
       fill: "#E8F5E9", stroke: "#4CAF50", strokeWidth: 2,
-      x: slideSize.width  / 2 + jx - w / 2,
-      y: slideSize.height / 2 + jy - h / 2,
+      x: cx, y: cy,
       ...extraProps,
-    } as any);
+    });
     setTool("select");
   };
 
@@ -177,29 +314,56 @@ export function AssetLibrary() {
     if (!files || !files.length) return;
     setUploading(true);
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const userId = user?.id || "anonymous";
+
       for (const file of Array.from(files)) {
         if (!file.type.startsWith("image/")) continue;
         const { src, width, height } = await compressImage(file);
+        
+        // Upload to Supabase Storage
+        const res = await fetch(src);
+        const blob = await res.blob();
+        const ext = file.type === "image/png" || file.type === "image/webp" ? "png" : "jpeg";
+        const filePath = `${userId}/${crypto.randomUUID()}.${ext}`;
+        
+        const { error } = await supabase.storage.from("user_uploads").upload(filePath, blob, {
+          contentType: `image/${ext}`
+        });
+
+        let finalSrc = src;
+        if (!error) {
+          // In production user_uploads is private, so we generate a signed URL
+          const { data } = await supabase.storage.from("user_uploads").createSignedUrl(filePath, 31536000);
+          if (data?.signedUrl) {
+            finalSrc = data.signedUrl;
+          }
+        }
+
         const jx = (Math.random() - 0.5) * 60;
         const jy = (Math.random() - 0.5) * 40;
         addShape({
-          type: "image", src, width, height, rotation: 0, opacity: 1,
+          type: "image", src: finalSrc, width, height, rotation: 0, opacity: 1,
           fill: "transparent", stroke: "transparent", strokeWidth: 0,
           x: slideSize.width  / 2 + jx - width  / 2,
           y: slideSize.height / 2 + jy - height / 2,
         } as any);
-        addToUploadHistory({ src, name: file.name });
+        addToUploadHistory({ src: finalSrc, name: file.name });
       }
       setTool("select");
-    } finally { setUploading(false); }
+    } catch(err) {
+      console.error(err);
+    } finally { 
+      setUploading(false); 
+    }
   }, [addShape, addToUploadHistory, setTool, slideSize]);
 
   // ── View: back button header ──────────────────────────────
   const viewLabel = MENU_ITEMS.find(m => m.id === view)?.label ?? "";
 
   return (
-    <aside className="flex flex-col border-r flex-shrink-0 overflow-hidden"
-      style={{ width: 220, background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+    <aside className="flex flex-col border-b lg:border-b-0 lg:border-r flex-shrink-0 overflow-hidden w-full h-[220px] lg:h-auto lg:w-[300px]"
+      style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
 
       {/* ── Header ───────────────────────────────────────────── */}
       <div className="px-3 pt-3 pb-2 border-b flex-shrink-0" style={{ borderColor: "var(--border-subtle)" }}>
@@ -304,7 +468,7 @@ export function AssetLibrary() {
                 <div className="flex flex-col items-center gap-1">
                   <div className="w-5 h-5 border-2 rounded-full animate-spin"
                     style={{ borderColor: "var(--green-400)", borderTopColor: "transparent" }} />
-                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>Compressing…</span>
+                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>Uploading…</span>
                 </div>
               ) : (
                 <>
@@ -330,7 +494,7 @@ export function AssetLibrary() {
                         const aspect = 1; // approximate
                         placeAt("image", { src: img.src, width: 300, height: 200, fill: "transparent", stroke: "transparent", strokeWidth: 0 });
                       }}
-                      className="aspect-square rounded-lg overflow-hidden border transition-all hover:border-[var(--green-400)] hover:scale-105"
+                      className="aspect-square rounded-lg overflow-hidden border transition-all hover:border-[var(--green-400)] hover:scale-105 cursor-pointer"
                       style={{ borderColor: "var(--border-subtle)" }}>
                       <img src={img.src} alt={img.name} className="w-full h-full object-cover" />
                     </button>
@@ -341,14 +505,112 @@ export function AssetLibrary() {
           </div>
         )}
 
-        {/* ── BIO CATEGORIES ──────────────────────────────────── */}
-        {["cells", "dna", "organelles", "micro"].includes(view) && (() => {
-          const cat = BIO_CATEGORIES.find(c => c.id === view)!;
-          const items = search ? cat.items.filter(i => i.label.toLowerCase().includes(search.toLowerCase())) : cat.items;
-          return (
-            <ItemGrid items={items} onAdd={item => placeAt(item.type, item.props)} />
-          );
-        })()}
+        {/* ── ELEMENTS CATEGORIES ──────────────────────────────────── */}
+        {view === "elements" && (
+          <div className="flex flex-col h-full flex-1 overflow-hidden">
+            {/* Horizontal scrolling pills */}
+            <div className="flex items-center gap-2 px-3 py-2 overflow-x-auto no-scrollbar border-b flex-shrink-0" style={{ borderColor: "var(--border-subtle)" }}>
+              {["all", "cells", "dna", "anatomy", "micro"].map(cat => (
+                <button 
+                  key={cat}
+                  onClick={() => setElementCategory(cat)}
+                  className={`cursor-pointer px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase whitespace-nowrap transition-all border ${
+                    elementCategory === cat ? 'bg-purple-100 text-purple-700 border-purple-200' : 'bg-gray-50 text-gray-500 border-transparent hover:bg-gray-100'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {/* Elements Grid */}
+            <div className="flex-1 overflow-y-auto">
+                <div className="grid grid-cols-2 gap-1.5 p-2">
+                  {/* LOCAL SUPABASE IMAGES */}
+                  {loadingElements ? (
+                    <p className="text-xs text-center col-span-2 py-4 text-gray-400">Loading...</p>
+                  ) : elementImages.length === 0 ? (
+                    <p className="text-xs text-center col-span-2 py-4 text-gray-400">No {elementCategory} found.</p>
+                  ) : (
+                    elementImages.map(img => (
+                      <button key={img.id}
+                        onClick={() => {
+                          placeAt("image", { src: img.url, width: 120, height: 120, fill: "transparent", stroke: "transparent", strokeWidth: 0 });
+                        }}
+                        className="cursor-pointer flex flex-col items-center justify-center p-4 rounded-xl border transition-all hover:shadow-sm hover:border-[var(--green-400)] hover:bg-[var(--green-50)] active:scale-95"
+                        style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
+                        <img src={img.url} alt={img.name} className="w-12 h-12 object-contain" />
+                      </button>
+                    ))
+                  )}
+                </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── WEB ICONS ────────────────────────────────────── */}
+        {view === "web" && (
+          <div className="flex-1 overflow-y-auto">
+            <div className="grid grid-cols-2 gap-1.5 p-2">
+              {loadingIconify ? (
+                <p className="text-xs text-center col-span-2 py-4 text-gray-400">Searching web...</p>
+              ) : iconifyImages.length === 0 ? (
+                <p className="text-xs text-center col-span-2 py-4 text-gray-400">No web results found.</p>
+              ) : (
+                iconifyImages.map(img => (
+                  <button key={img.id}
+                    onClick={() => {
+                      placeAt("image", { src: img.url, width: 120, height: 120, fill: "transparent", stroke: "transparent", strokeWidth: 0 });
+                    }}
+                    className="cursor-pointer flex flex-col items-center justify-center p-4 rounded-xl border transition-all hover:shadow-sm hover:border-[var(--green-400)] hover:bg-[var(--green-50)] active:scale-95"
+                    style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
+                    <img src={img.url} alt={img.name} className="w-12 h-12 object-contain" />
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+
+
+        {/* ── CLOUD TEMPLATES ──────────────────────────────────── */}
+        {view === "templates" && (
+          <div className="p-2 flex flex-col gap-2">
+            {loadingTemplates ? (
+              <p className="text-xs text-center p-4 text-gray-400">Loading templates...</p>
+            ) : cloudTemplates.length === 0 ? (
+              <p className="text-xs text-center p-4 text-gray-400">No templates found in Supabase.</p>
+            ) : (
+              cloudTemplates.map(tpl => (
+                <button 
+                  key={tpl.id}
+                  onClick={() => {
+                    if (tpl.shapes && Array.isArray(tpl.shapes)) {
+                      tpl.shapes.forEach((s: any) => {
+                        const { id, ...rest } = s;
+                        addShape(rest);
+                      });
+                      setTool("select");
+                    }
+                  }}
+                  className="w-full flex flex-col gap-1.5 p-2 rounded-xl border transition-all hover:border-blue-400 hover:bg-blue-50 group active:scale-[0.98]"
+                  style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}
+                >
+                  <div className="w-full aspect-video rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden border" style={{ borderColor: "var(--border-subtle)" }}>
+                    {tpl.thumbnail_url ? (
+                      <img src={tpl.thumbnail_url} alt={tpl.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <Cloud className="text-gray-300" size={24} />
+                    )}
+                  </div>
+                  <span className="text-[10px] font-bold text-center group-hover:text-blue-700" style={{ color: "var(--text-primary)" }}>{tpl.title}</span>
+                </button>
+              ))
+            )}
+          </div>
+        )}
+
       </div>
     </aside>
   );
