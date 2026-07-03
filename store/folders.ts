@@ -97,7 +97,10 @@ export const useFolderStore = create<FolderStore>()(
 
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return newFolder;
+      if (!user) {
+        alert("Session expired. Please log in again to save your folders.");
+        return newFolder;
+      }
 
       await supabase.from('folders').insert({
         id, // Use client-generated UUID

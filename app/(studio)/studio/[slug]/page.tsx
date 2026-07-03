@@ -8,6 +8,7 @@ import { PropertiesPanel } from "@/components/studio/PropertiesPanel";
 import { StudioCanvas } from "@/components/studio/StudioCanvas";
 import { FloatingCanvas } from "@/components/studio/FloatingCanvas";
 import { CropModal } from "@/components/studio/CropModal";
+import { ExportModal } from "@/components/studio/ExportModal";
 import { useStudioStore } from "@/store/studio";
 import { Plus, SlidersHorizontal, X } from "lucide-react";
 
@@ -34,6 +35,7 @@ export default function StudioPage({ params }: { params: Promise<{ slug: string 
   useEffect(() => {
     if (slug === "new") {
       clearCanvas();
+      useStudioStore.getState().setIsLoadingProject(false);
       initialLoadRef.current = true;
       return;
     }
@@ -65,6 +67,7 @@ export default function StudioPage({ params }: { params: Promise<{ slug: string 
           });
         }
       }
+      useStudioStore.getState().setIsLoadingProject(false);
       initialLoadRef.current = true;
     };
 
@@ -160,6 +163,7 @@ export default function StudioPage({ params }: { params: Promise<{ slug: string 
       )}
 
       <CropModal />
+      <ExportModal />
     </div>
   );
 }

@@ -1,39 +1,11 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useStudioStore } from "@/store/studio";
-import { ChevronLeft, Search, Upload, ImageIcon, Type, Shapes, Cloud } from "lucide-react";
+import { useStudioStore, Tool } from "@/store/studio";
+import { uploadToSupabase } from "@/utils/upload";
+import { ChevronLeft, Search, Upload, ImageIcon, Type, Shapes, Cloud, Trash2, FlaskConical } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Image compression
-// ─────────────────────────────────────────────────────────────────────────────
-async function compressImage(file: File): Promise<{ src: string; width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new window.Image();
-      img.onload = () => {
-        const MAX_DIM = 1920;
-        const aspect = img.naturalWidth / img.naturalHeight;
-        let w = img.naturalWidth, h = img.naturalHeight;
-        if (w > MAX_DIM) { w = MAX_DIM; h = Math.round(w / aspect); }
-        if (h > MAX_DIM) { h = MAX_DIM; w = Math.round(h * aspect); }
-        const canvas = document.createElement("canvas");
-        canvas.width = w; canvas.height = h;
-        canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
-        const hasTrans = file.type === "image/png" || file.type === "image/webp";
-        const src = canvas.toDataURL(hasTrans ? "image/png" : "image/jpeg", 0.82);
-        const dispW = Math.min(500, w);
-        resolve({ src, width: dispW, height: Math.round(dispW / aspect) });
-      };
-      img.onerror = reject;
-      img.src = e.target?.result as string;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
+import { BIOICONS_CATALOG, BIOICON_CATEGORIES } from "@/lib/bioicons-catalog";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shape primitives
@@ -122,10 +94,11 @@ const BIO_CATEGORIES: BioCategory[] = [
 // ─────────────────────────────────────────────────────────────────────────────
 // Category menu definition
 // ─────────────────────────────────────────────────────────────────────────────
-type ViewId = "menu" | "shapes" | "text" | "uploads" | "elements" | "templates" | "web";
+type ViewId = "menu" | "shapes" | "text" | "uploads" | "elements" | "templates" | "web" | "bioicons";
 
 const MENU_ITEMS: { id: ViewId; label: string; icon: React.ReactNode; description: string }[] = [
   { id: "shapes",     label: "Shapes",     icon: <span style={{fontSize:18}}>⬡</span>,  description: "Circles, polygons, arrows" },
+  { id: "bioicons",   label: "Bio Icons",  icon: <span style={{fontSize:18}}>🔬</span>, description: "2,800+ scientific SVG icons" },
   { id: "elements",   label: "Elements",   icon: <Shapes size={18} className="text-purple-500" />, description: "Curated biology assets" },
   { id: "web",        label: "Web Search", icon: <Search size={18} className="text-pink-500" />, description: "Search 100k+ icons" },
   { id: "templates",  label: "Templates",  icon: <Cloud size={18} className="text-blue-500" />, description: "Diagrams & Charts" },
@@ -193,10 +166,29 @@ function ItemGrid({ items, onAdd }: {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// BioIcon tile — lazy loads SVG from GitHub raw URL
+// ─────────────────────────────────────────────────────────────────────────────
+function BioIconTile({ icon, onAdd }: { icon: import("@/lib/bioicons-catalog").BioIconEntry; onAdd: () => void }) {
+  return (
+    <button onClick={onAdd}
+      className="cursor-pointer relative overflow-hidden rounded-xl border transition-all hover:shadow-sm hover:border-[var(--green-400)] active:scale-95 bg-white break-inside-avoid mb-1.5 flex items-center justify-center p-2 min-h-[48px]"
+      style={{ borderColor: "var(--border-subtle)" }}
+      title={icon.label}>
+      <img
+        src={icon.url}
+        alt={icon.label}
+        loading="lazy"
+        className="w-full h-auto min-h-[40px] max-h-24 object-contain block"
+      />
+    </button>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Main Component
 // ─────────────────────────────────────────────────────────────────────────────
 export function AssetLibrary() {
-  const { addShape, setTool, slideSize, uploadHistory, addToUploadHistory } = useStudioStore();
+  const { addShape, setTool, slideSize, uploadHistory, addToUploadHistory, setUploadHistory, deleteFromUploadHistory } = useStudioStore();
   const [view, setView] = useState<ViewId>("menu");
   const [search, setSearch] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -212,6 +204,13 @@ export function AssetLibrary() {
 
   const [iconifyImages, setIconifyImages] = useState<any[]>([]);
   const [loadingIconify, setLoadingIconify] = useState(false);
+
+  const [bioIconCategory, setBioIconCategory] = useState("all");
+  const [bioIconLimit, setBioIconLimit] = useState(50);
+
+  useEffect(() => {
+    setBioIconLimit(50);
+  }, [bioIconCategory, search]);
 
   useEffect(() => {
     if (view === "elements") {
@@ -279,6 +278,33 @@ export function AssetLibrary() {
     fetchTemplates();
   }, []);
 
+  // Fetch upload history from Supabase bucket
+  useEffect(() => {
+    async function fetchUploads() {
+      const { data: { user } } = await supabase.auth.getUser();
+      const userId = user?.id || "anonymous";
+      const { data, error } = await supabase.storage.from("uploads").list(userId);
+      if (!error && data) {
+        const files = data.filter((f: any) => f.name !== ".emptyFolderPlaceholder" && f.metadata);
+        const history = files.map((f: any) => {
+          const { data: publicUrlData } = supabase.storage.from("uploads").getPublicUrl(`${userId}/${f.name}`);
+          return {
+            id: f.id,
+            src: publicUrlData.publicUrl,
+            name: f.name
+          };
+        });
+        history.sort((a: any, b: any) => {
+          const fileA = files.find((f: any) => f.id === a.id);
+          const fileB = files.find((f: any) => f.id === b.id);
+          return new Date(fileB?.created_at || 0).getTime() - new Date(fileA?.created_at || 0).getTime();
+        });
+        setUploadHistory(history);
+      }
+    }
+    fetchUploads();
+  }, [setUploadHistory]);
+
   /** Place any shape at the slide center */
   const placeAt = (type: string, extraProps: Record<string, unknown> = {}) => {
     const w = (extraProps.width as number) || 120;
@@ -304,7 +330,7 @@ export function AssetLibrary() {
     addShape({
       type: type as any, rotation: 0, opacity: 1,
       fill: "#E8F5E9", stroke: "#4CAF50", strokeWidth: 2,
-      x: cx, y: cy,
+      x: cx, y: cy, width: w, height: h,
       ...extraProps,
     });
     setTool("select");
@@ -314,41 +340,38 @@ export function AssetLibrary() {
     if (!files || !files.length) return;
     setUploading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const userId = user?.id || "anonymous";
-
       for (const file of Array.from(files)) {
         if (!file.type.startsWith("image/")) continue;
-        const { src, width, height } = await compressImage(file);
         
-        // Upload to Supabase Storage
-        const res = await fetch(src);
-        const blob = await res.blob();
-        const ext = file.type === "image/png" || file.type === "image/webp" ? "png" : "jpeg";
-        const filePath = `${userId}/${crypto.randomUUID()}.${ext}`;
-        
-        const { error } = await supabase.storage.from("user_uploads").upload(filePath, blob, {
-          contentType: `image/${ext}`
-        });
-
-        let finalSrc = src;
-        if (!error) {
-          // In production user_uploads is private, so we generate a signed URL
-          const { data } = await supabase.storage.from("user_uploads").createSignedUrl(filePath, 31536000);
-          if (data?.signedUrl) {
-            finalSrc = data.signedUrl;
+        try {
+          const { url, width, height } = await uploadToSupabase(file);
+          let finalW = width;
+          let finalH = height;
+          const maxW = Math.min(600, slideSize.width * 0.8);
+          const maxH = Math.min(600, slideSize.height * 0.8);
+          
+          if (finalW > maxW) {
+            finalH = (maxW / finalW) * finalH;
+            finalW = maxW;
           }
-        }
+          if (finalH > maxH) {
+            finalW = (maxH / finalH) * finalW;
+            finalH = maxH;
+          }
 
-        const jx = (Math.random() - 0.5) * 60;
-        const jy = (Math.random() - 0.5) * 40;
-        addShape({
-          type: "image", src: finalSrc, width, height, rotation: 0, opacity: 1,
-          fill: "transparent", stroke: "transparent", strokeWidth: 0,
-          x: slideSize.width  / 2 + jx - width  / 2,
-          y: slideSize.height / 2 + jy - height / 2,
-        } as any);
-        addToUploadHistory({ src: finalSrc, name: file.name });
+          const jx = (Math.random() - 0.5) * 60;
+          const jy = (Math.random() - 0.5) * 40;
+          addShape({
+            type: "image", src: url, width: finalW, height: finalH, rotation: 0, opacity: 1,
+            fill: "transparent", stroke: "transparent", strokeWidth: 0, lockAspect: true,
+            originalWidth: width, originalHeight: height,
+            x: slideSize.width  / 2 + jx - finalW  / 2,
+            y: slideSize.height / 2 + jy - finalH / 2,
+          } as any);
+          addToUploadHistory({ src: url, name: file.name });
+        } catch (e: any) {
+          alert(e.message);
+        }
       }
       setTool("select");
     } catch(err) {
@@ -413,6 +436,88 @@ export function AssetLibrary() {
                 </div>
               </button>
             ))}
+          </div>
+        )}
+        {/* ── BIO ICONS ────────────────────────────────────────── */}
+        {view === "bioicons" && (
+          <div className="flex flex-col" style={{ height: "100%" }}>
+            <div className="flex gap-1 px-2 pt-2 pb-1 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
+              {BIOICON_CATEGORIES.map(cat => (
+                <button key={cat.id} onClick={() => setBioIconCategory(cat.id)}
+                  className="flex-shrink-0 px-2 py-0.5 rounded-full text-[9px] font-semibold border transition-all"
+                  style={{
+                    background: bioIconCategory === cat.id ? "var(--green-600)" : "var(--bg-surface)",
+                    color: bioIconCategory === cat.id ? "white" : "var(--text-muted)",
+                    borderColor: bioIconCategory === cat.id ? "var(--green-600)" : "var(--border-subtle)",
+                  }}>
+                  {cat.emoji} {cat.label}
+                </button>
+              ))}
+            </div>
+            <p className="px-3 py-1 text-[8px]" style={{ color: "var(--text-muted)" }}>
+              Icons from <a href="https://bioicons.com" target="_blank" rel="noopener" className="underline">bioicons.com</a> · CC0 Open Source
+            </p>
+            <div className="flex-1 overflow-y-auto">
+              <div className="flex gap-1.5 p-2 items-start">
+                {[0, 1, 2].map(colIndex => (
+                  <div key={colIndex} className="flex-1 flex flex-col gap-1.5">
+                    {BIOICONS_CATALOG
+                      .filter(icon =>
+                        (bioIconCategory === "all" || icon.category === bioIconCategory) &&
+                        (!search || icon.label.toLowerCase().includes(search.toLowerCase()))
+                      )
+                      .slice(0, bioIconLimit)
+                      .filter((_, i) => i % 3 === colIndex)
+                      .map(icon => (
+                    <BioIconTile key={icon.id} icon={icon}
+                      onAdd={() => {
+                        const img = new Image();
+                        img.onload = () => {
+                          const cx = slideSize.width / 2;
+                          const cy = slideSize.height / 2;
+                          let w = img.naturalWidth;
+                          let h = img.naturalHeight;
+                          const maxW = 140;
+                          const maxH = 140;
+                          if (w > maxW || h > maxH) {
+                            const scale = Math.min(maxW / w, maxH / h);
+                            w *= scale;
+                            h *= scale;
+                          }
+                          // Fallback sizes if SVG lacks natural dimensions
+                          if (!w || !h) { w = 120; h = 120; }
+                          
+                          addShape({
+                            type: "image", src: icon.url,
+                            x: cx - w/2 + (Math.random() - 0.5) * 60,
+                            y: cy - h/2 + (Math.random() - 0.5) * 40,
+                            width: w, height: h,
+                            originalWidth: img.naturalWidth || w,
+                            originalHeight: img.naturalHeight || h,
+                            rotation: 0, opacity: 1,
+                            fill: "transparent", stroke: "transparent", strokeWidth: 0,
+                            lockAspect: true,
+                          } as any);
+                          setTool("select");
+                        };
+                        img.src = icon.url;
+                      }}
+                    />
+                  ))}
+                  </div>
+                ))}
+              </div>
+              {BIOICONS_CATALOG.filter(icon => 
+                  (bioIconCategory === "all" || icon.category === bioIconCategory) &&
+                  (!search || icon.label.toLowerCase().includes(search.toLowerCase()))
+                ).length > bioIconLimit && (
+                <div className="flex justify-center p-4 pt-0">
+                  <button onClick={() => setBioIconLimit(l => l + 50)} className="px-4 py-2 bg-gray-100 rounded-full text-xs font-medium text-gray-600 hover:bg-gray-200">
+                    Load More
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -487,17 +592,36 @@ export function AssetLibrary() {
             {uploadHistory.length > 0 && (
               <div>
                 <p className="text-[9px] font-bold uppercase tracking-widest mb-1.5" style={{ color: "var(--text-muted)" }}>Recent</p>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="columns-2 gap-1.5 space-y-1.5">
                   {uploadHistory.map(img => (
-                    <button key={img.id}
-                      onClick={() => {
-                        const aspect = 1; // approximate
-                        placeAt("image", { src: img.src, width: 300, height: 200, fill: "transparent", stroke: "transparent", strokeWidth: 0 });
-                      }}
-                      className="aspect-square rounded-lg overflow-hidden border transition-all hover:border-[var(--green-400)] hover:scale-105 cursor-pointer"
-                      style={{ borderColor: "var(--border-subtle)" }}>
-                      <img src={img.src} alt={img.name} className="w-full h-full object-cover" />
-                    </button>
+                    <div key={img.id} className="relative group overflow-hidden rounded-lg border border-[var(--border-subtle)] transition-all hover:border-[var(--green-400)] hover:scale-105" style={{ breakInside: "avoid" }}>
+                      <button
+                        onClick={() => {
+                          placeAt("image", { src: img.src, width: 300, height: 200, fill: "transparent", stroke: "transparent", strokeWidth: 0, lockAspect: true });
+                        }}
+                        className="w-full cursor-pointer block"
+                      >
+                        <img src={img.src} alt={img.name} loading="lazy" className="w-full h-auto" />
+                      </button>
+                      <button
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          if (window.confirm("Are you sure you want to delete this image?")) {
+                            const { data: { user } } = await supabase.auth.getUser();
+                            const userId = user?.id || "anonymous";
+                            const { error } = await supabase.storage.from("uploads").remove([`${userId}/${img.name}`]);
+                            if (!error) {
+                              deleteFromUploadHistory(img.id);
+                            } else {
+                              alert("Failed to delete image: " + error.message);
+                            }
+                          }
+                        }}
+                        className="absolute top-1.5 right-1.5 p-1.5 bg-white/90 hover:bg-red-500 hover:text-white text-red-500 rounded-lg opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity backdrop-blur-sm shadow-sm"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -535,7 +659,7 @@ export function AssetLibrary() {
                     elementImages.map(img => (
                       <button key={img.id}
                         onClick={() => {
-                          placeAt("image", { src: img.url, width: 120, height: 120, fill: "transparent", stroke: "transparent", strokeWidth: 0 });
+                          placeAt("image", { src: img.url, width: 120, height: 120, fill: "transparent", stroke: "transparent", strokeWidth: 0, lockAspect: true });
                         }}
                         className="cursor-pointer flex flex-col items-center justify-center p-4 rounded-xl border transition-all hover:shadow-sm hover:border-[var(--green-400)] hover:bg-[var(--green-50)] active:scale-95"
                         style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
@@ -560,7 +684,7 @@ export function AssetLibrary() {
                 iconifyImages.map(img => (
                   <button key={img.id}
                     onClick={() => {
-                      placeAt("image", { src: img.url, width: 120, height: 120, fill: "transparent", stroke: "transparent", strokeWidth: 0 });
+                      placeAt("image", { src: img.url, width: 120, height: 120, fill: "transparent", stroke: "transparent", strokeWidth: 0, lockAspect: true });
                     }}
                     className="cursor-pointer flex flex-col items-center justify-center p-4 rounded-xl border transition-all hover:shadow-sm hover:border-[var(--green-400)] hover:bg-[var(--green-50)] active:scale-95"
                     style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>

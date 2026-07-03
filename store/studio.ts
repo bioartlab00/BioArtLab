@@ -36,6 +36,8 @@ export interface StudioShape {
   textDecoration?: string;   // "none" | "underline"
   fontFamily?: string;       // e.g. "monospace"
   textAlign?: string;        // "left" | "center" | "right"
+  textColor?: string;
+  borderColor?: string;
   // Arrow specific
   points?: number[];
   // Image specific
@@ -43,6 +45,7 @@ export interface StudioShape {
   originalSrc?: string;
   originalWidth?: number;
   originalHeight?: number;
+  lockAspect?: boolean;
   // Shape corner radius (for rect and image)
   borderRadius?: number;
   // Connection/flowchart line specific
@@ -55,7 +58,14 @@ export interface StudioShape {
   x2?: number;
   y2?: number;
   // Arrow style for connections
-  arrowStyle?: "arrow" | "line" | "dashed";
+  arrowStyle?: "arrow" | "line" | "dashed" | "double" | "curved"; // legacy
+  startArrowhead?: "none" | "arrow" | "triangle" | "circle" | "flat" | "diamond";
+  endArrowhead?: "none" | "arrow" | "triangle" | "circle" | "flat" | "diamond";
+  lineType?: "straight" | "curved" | "orthogonal";
+  lineStyle?: "solid" | "dashed" | "dotted" | "double";
+  isDashed?: boolean; // legacy
+  lockedAnchor?: boolean; // when true, endpoints follow fromShapeId/toShapeId; when false, x1/y1/x2/y2 are free
+  curvature?: number;    // 0 = straight, 1 = default curve, -1 = inverted curve (for curved lineType)
   // Z order managed by array index
 }
 
@@ -109,7 +119,9 @@ interface StudioStore {
   pushHistory: () => void;
 
   // Project
+  isLoadingProject: boolean;
   setProjectName: (name: string) => void;
+  setIsLoadingProject: (loading: boolean) => void;
   clearCanvas: () => void;
 
   // Canvas background
@@ -122,7 +134,9 @@ interface StudioStore {
 
   // Upload history (session only — not persisted)
   uploadHistory: { id: string; src: string; name: string }[];
-  addToUploadHistory: (img: { src: string; name: string }) => void;
+  addToUploadHistory: (item: { src: string; name: string }) => void;
+  setUploadHistory: (history: { id: string; src: string; name: string }[]) => void;
+  deleteFromUploadHistory: (id: string) => void;
   clearUploadHistory: () => void;
 
   // Floating PiP Mode
@@ -150,7 +164,8 @@ export const useStudioStore = create<StudioStore>()(
       stageConfig: { scale: 1, x: 0, y: 0 },
       history: [[]],
       historyIndex: 0,
-      projectName: "Untitled Project",
+      projectName: "Untitled Figure",
+      isLoadingProject: true,
       projectFolderId: null,
       canvasBackground: "#ffffff",
       slideSize: { width: 1280, height: 720, label: "16:9" },
@@ -307,6 +322,7 @@ export const useStudioStore = create<StudioStore>()(
 
       // ── Project ──────────────────────────────────────────────
       setProjectName: (name) => set({ projectName: name }),
+      setIsLoadingProject: (loading) => set({ isLoadingProject: loading }),
 
       clearCanvas: () => {
         get().pushHistory();
@@ -320,7 +336,13 @@ export const useStudioStore = create<StudioStore>()(
       setSlideSize: (size) => set({ slideSize: size }),
 
       // ── Upload history (session only) ─────────────────────────
-      addToUploadHistory: (img) => set((s) => ({ uploadHistory: [{ id: crypto.randomUUID(), ...img }, ...s.uploadHistory.slice(0, 19)] })),
+      addToUploadHistory: (item) => set((s) => ({
+        uploadHistory: [{ id: crypto.randomUUID(), ...item }, ...s.uploadHistory.slice(0, 19)]
+      })),
+      setUploadHistory: (history) => set({ uploadHistory: history }),
+      deleteFromUploadHistory: (id) => set((s) => ({
+        uploadHistory: s.uploadHistory.filter((img) => img.id !== id)
+      })),
       clearUploadHistory: () => set({ uploadHistory: [] }),
     })
 );

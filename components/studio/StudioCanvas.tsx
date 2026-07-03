@@ -3,6 +3,8 @@
 import { useRef, useEffect, useCallback, useState } from "react";
 import { useStudioStore, type StudioShape, type Tool } from "@/store/studio";
 import { useShallow } from "zustand/react/shallow";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -17,7 +19,7 @@ type Dir = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
 
 type Op =
   | { kind: "drag";   id: string; ox: number; oy: number; mx: number; my: number; multiIds: string[]; multiOx: Record<string, { x: number; y: number }> }
-  | { kind: "resize"; id: string; dir: Dir; ox: number; oy: number; ow: number; oh: number; mx: number; my: number }
+  | { kind: "resize"; id: string; dir: Dir; ox: number; oy: number; ow: number; oh: number; mx: number; my: number; aspect?: number }
   | { kind: "rotate"; id: string; cx: number; cy: number }
   | { kind: "connect"; x1: number; y1: number; x2: number; y2: number; fromShapeId?: string }
   | { kind: "marquee"; startX: number; startY: number; curX: number; curY: number };
@@ -178,13 +180,14 @@ function ImageShape({ s }: { s: StudioShape }) {
   }
   return (
     <img
-      src={s.src}
-      alt=""
-      draggable={false}
+      src={s.src} alt="shape"
       style={{
-        width: "100%", height: "100%", objectFit: "fill", display: "block",
-        pointerEvents: "none", userSelect: "none",
-        borderRadius: br > 0 ? br : undefined,
+        width: "100%", height: "100%", objectFit: "cover",
+        display: "block",
+        pointerEvents: "none",
+        borderRadius: br,
+        border: s.strokeWidth ? `${s.strokeWidth}px solid ${s.stroke || "transparent"}` : undefined,
+        boxSizing: "border-box",
       }}
     />
   );
@@ -236,10 +239,13 @@ function TextBox({ s, editing, onEnd }: { s: StudioShape; editing: boolean; onEn
         textDecoration: s.textDecoration ?? "none",
         fontFamily: s.fontFamily ?? "inherit",
         textAlign: (s.textAlign ?? "center") as "left" | "center" | "right",
-        color: s.stroke || "#1C1A17",
+        color: s.textColor || s.stroke || "#1C1A17",
+        background: s.fill === "transparent" ? undefined : s.fill,
+        border: s.strokeWidth ? `${s.strokeWidth}px solid ${s.borderColor || s.stroke || "#1C1A17"}` : "none",
+        borderRadius: s.borderRadius ?? 4,
         outline: "none",
         overflow: "visible",
-        padding: "2px 4px",
+        padding: "8px 12px",
         lineHeight: 1.3,
         whiteSpace: "pre-wrap",
         wordBreak: "break-word",
@@ -283,13 +289,33 @@ function getEdgePoint(shape: StudioShape, toX: number, toY: number) {
   return { x: cx + dx * scale, y: cy + dy * scale };
 }
 
-const ARROW_STYLE_OPTIONS = [
-  { key: "arrow",  label: "→", title: "Arrow" },
-  { key: "double", label: "↔", title: "Double Arrow" },
-  { key: "line",   label: "—", title: "Line (no arrow)" },
-  { key: "curved", label: "⤷", title: "Curved Arrow" },
-  { key: "dashed", label: "╌", title: "Dashed Arrow" },
-] as const;
+
+
+function clamp(val: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, val));
+}
+
+function getMarkerRefX(type: string) {
+  switch (type) {
+    case "triangle": return 9;
+    case "circle": return 7.5;
+    case "flat": return 8;
+    case "diamond": return 9;
+    case "arrow":
+    default: return 8.5;
+  }
+}
+
+function renderMarkerShape(type: string, col: string) {
+  switch (type) {
+    case "triangle": return <polygon points="0 1, 10 5, 0 9" fill={col} />;
+    case "circle": return <circle cx="5" cy="5" r="3" fill={col} />;
+    case "flat": return <rect x="7" y="1" width="2" height="8" fill={col} />;
+    case "diamond": return <polygon points="5 1, 9 5, 5 9, 1 5" fill={col} />;
+    case "arrow":
+    default: return <polygon points="0 2, 9 5, 0 8" fill={col} />;
+  }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Connection Shape — absolute SVG between two points, edge-to-edge
@@ -305,14 +331,16 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
   let rx1 = s.x1 ?? 0, ry1 = s.y1 ?? 0;
   let rx2 = s.x2 ?? (s.x1 ?? 0) + 100, ry2 = s.y2 ?? (s.y1 ?? 0);
 
+  const isFree = s.lockedAnchor === false;
+
   // Resolve anchored endpoints → get target center first
   let tcx = rx2, tcy = ry2;
-  if (s.toShapeId) {
+  if (!isFree && s.toShapeId) {
     const to = shapes.find(sh => sh.id === s.toShapeId);
     if (to) { tcx = to.x + to.width / 2; tcy = to.y + to.height / 2; }
   }
   let fcx = rx1, fcy = ry1;
-  if (s.fromShapeId) {
+  if (!isFree && s.fromShapeId) {
     const from = shapes.find(sh => sh.id === s.fromShapeId);
     if (from) { fcx = from.x + from.width / 2; fcy = from.y + from.height / 2; }
   }
@@ -320,7 +348,7 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
   // Edge-to-edge calculation
   let x1 = fcx, y1 = fcy;
   let x2 = tcx, y2 = tcy;
-  if (s.fromShapeId) {
+  if (!isFree && s.fromShapeId) {
     const from = shapes.find(sh => sh.id === s.fromShapeId);
     if (from) { const ep = getEdgePoint(from, tcx, tcy); x1 = ep.x; y1 = ep.y; }
   }
@@ -332,39 +360,113 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
   const col = s.stroke || "#52B788";
   const sw = Math.max(1, s.strokeWidth ?? 2);
   const id = `conn-${s.id}`;
-  const style = s.arrowStyle ?? "arrow";
-  const isCurved = style === "curved";
-  const isDashed = style === "dashed";
-  const isDouble = style === "double";
-  const isLine   = style === "line";
 
-  // Curved control point (perpendicular offset at midpoint)
-  const mdx = x2 - x1, mdy = y2 - y1;
-  const mlen = Math.sqrt(mdx * mdx + mdy * mdy) || 1;
-  const cpOff = Math.min(mlen * 0.35, 80);
-  const cpX = (x1 + x2) / 2 - (mdy / mlen) * cpOff;
-  const cpY = (y1 + y2) / 2 + (mdx / mlen) * cpOff;
+  // Property mapping (support legacy arrowStyle)
+  const lineType = s.lineType ?? (s.arrowStyle === "curved" ? "curved" : "straight");
+  const isDashed = s.isDashed ?? (s.arrowStyle === "dashed");
+  const startMarker = s.startArrowhead ?? (s.arrowStyle === "double" ? "arrow" : "none");
+  const endMarker = s.endArrowhead ?? (s.arrowStyle === "line" ? "none" : "arrow");
+  const curvature = s.curvature ?? 1; // 1 = normal, -1 = inverted, 0 = minimal
 
-  // SVG bounding box with generous padding
-  const pad = 50;
-  const minX = Math.min(x1, x2, cpX) - pad;
-  const minY = Math.min(y1, y2, cpY) - pad;
-  const maxX = Math.max(x1, x2, cpX) + pad;
-  const maxY = Math.max(y1, y2, cpY) + pad;
+  // Midpoint logic for curved / orthogonal / straight
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+
+  let pathD = "";
+  let menuX = mx;
+  let menuY = my;
+
+  // Bounding box padding
+  const pad = 80;
+  let minX = Math.min(x1, x2) - pad;
+  let minY = Math.min(y1, y2) - pad;
+  let maxX = Math.max(x1, x2) + pad;
+  let maxY = Math.max(y1, y2) + pad;
+
+  if (lineType === "curved") {
+    const isVerticalFirst = Math.abs(y2 - y1) > Math.abs(x2 - x1);
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.sqrt(dx * dx + dy * dy) || 1;
+    // curvature: 1=normal, -1=flip, >1=more curved
+    // Perpendicular offset for the control points
+    const perpX = -dy / len;
+    const perpY = dx / len;
+    const cpOff = len * 0.35 * curvature;
+
+    const lx1 = x1 - minX, ly1 = y1 - minY;
+    const lx2 = x2 - minX, ly2 = y2 - minY;
+    const lmx = (x1 + x2) / 2 - minX;
+    const lmy = (y1 + y2) / 2 - minY;
+
+    if (curvature === 1 || curvature === -1) {
+      // S-curve (flowchart style)
+      if (isVerticalFirst) {
+        pathD = `M ${lx1} ${ly1} C ${lx1} ${lmy}, ${lx2} ${lmy}, ${lx2} ${ly2}`;
+      } else {
+        pathD = `M ${lx1} ${ly1} C ${lmx} ${ly1}, ${lmx} ${ly2}, ${lx2} ${ly2}`;
+      }
+    } else {
+      // Manual curvature via perpendicular offset on a quadratic bezier
+      const cpX = (x1 + x2) / 2 + perpX * cpOff - minX;
+      const cpY = (y1 + y2) / 2 + perpY * cpOff - minY;
+      minX = Math.min(minX, cpX - 20 + minX);
+      minY = Math.min(minY, cpY - 20 + minY);
+      pathD = `M ${lx1} ${ly1} Q ${cpX} ${cpY} ${lx2} ${ly2}`;
+    }
+    menuX = lmx + minX;
+    menuY = lmy + minY;
+
+  } else if (lineType === "orthogonal") {
+    let isVerticalFirst = Math.abs(y2 - y1) > Math.abs(x2 - x1);
+    if (curvature === -1) {
+      isVerticalFirst = !isVerticalFirst; // Flip elbow routing
+    }
+    
+    const lx1 = x1 - minX, ly1 = y1 - minY;
+    const lx2 = x2 - minX, ly2 = y2 - minY;
+    const lmx = mx - minX, lmy = my - minY;
+    
+    const r = Math.min(15, Math.abs(lx2 - lx1) / 2, Math.abs(ly2 - ly1) / 2);
+    if (r < 2) {
+      if (isVerticalFirst) {
+        pathD = `M ${lx1} ${ly1} L ${lx1} ${lmy} L ${lx2} ${lmy} L ${lx2} ${ly2}`;
+      } else {
+        pathD = `M ${lx1} ${ly1} L ${lmx} ${ly1} L ${lmx} ${ly2} L ${lx2} ${ly2}`;
+      }
+    } else {
+      const dirX = lx2 > lx1 ? 1 : -1;
+      const dirY = ly2 > ly1 ? 1 : -1;
+      
+      if (isVerticalFirst) {
+        const sweep1 = (dirX === dirY) ? 0 : 1;
+        const sweep2 = (dirX === dirY) ? 1 : 0;
+        pathD = `M ${lx1} ${ly1} ` + 
+                `L ${lx1} ${lmy - dirY * r} ` + 
+                `A ${r} ${r} 0 0 ${sweep1} ${lx1 + dirX * r} ${lmy} ` + 
+                `L ${lx2 - dirX * r} ${lmy} ` + 
+                `A ${r} ${r} 0 0 ${sweep2} ${lx2} ${lmy + dirY * r} ` + 
+                `L ${lx2} ${ly2}`;
+      } else {
+        const sweep1 = (dirX === dirY) ? 1 : 0;
+        const sweep2 = (dirX === dirY) ? 0 : 1;
+        pathD = `M ${lx1} ${ly1} ` + 
+                `L ${lmx - dirX * r} ${ly1} ` + 
+                `A ${r} ${r} 0 0 ${sweep1} ${lmx} ${ly1 + dirY * r} ` + 
+                `L ${lmx} ${ly2 - dirY * r} ` + 
+                `A ${r} ${r} 0 0 ${sweep2} ${lmx + dirX * r} ${ly2} ` + 
+                `L ${lx2} ${ly2}`;
+      }
+    }
+  } else {
+    // straight
+    const lx1 = x1 - minX, ly1 = y1 - minY;
+    const lx2 = x2 - minX, ly2 = y2 - minY;
+    pathD = `M ${lx1} ${ly1} L ${lx2} ${ly2}`;
+  }
+
   const W = maxX - minX, H = maxY - minY;
-
-  // Local coords
   const lx1 = x1 - minX, ly1 = y1 - minY;
   const lx2 = x2 - minX, ly2 = y2 - minY;
-  const lcpX = cpX - minX, lcpY = cpY - minY;
-
-  const pathD = isCurved
-    ? `M ${lx1} ${ly1} Q ${lcpX} ${lcpY} ${lx2} ${ly2}`
-    : `M ${lx1} ${ly1} L ${lx2} ${ly2}`;
-
-  // Midpoint for the context menu
-  const menuX = isCurved ? lcpX + minX : (x1 + x2) / 2;
-  const menuY = isCurved ? lcpY + minY : (y1 + y2) / 2;
 
   return (
     <>
@@ -376,16 +478,18 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
           width: W, height: H,
           overflow: "visible",
           pointerEvents: "none",
-          zIndex: 60,
+          zIndex: selected ? 80 : 60,
         }}
       >
         <defs>
-          <marker id={`${id}-end`} markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto">
-            <polygon points="0 1, 9 4.5, 0 8" fill={col} />
-          </marker>
-          {isDouble && (
-            <marker id={`${id}-start`} markerWidth="9" markerHeight="9" refX="1.5" refY="4.5" orient="auto-start-reverse">
-              <polygon points="0 1, 9 4.5, 0 8" fill={col} />
+          {endMarker && endMarker !== "none" && (
+            <marker id={`${id}-end`} markerWidth="10" markerHeight="10" refX={getMarkerRefX(endMarker)} refY="5" orient="auto">
+              {renderMarkerShape(endMarker, col)}
+            </marker>
+          )}
+          {startMarker && startMarker !== "none" && (
+            <marker id={`${id}-start`} markerWidth="10" markerHeight="10" refX={getMarkerRefX(startMarker)} refY="5" orient="auto-start-reverse">
+              {renderMarkerShape(startMarker, col)}
             </marker>
           )}
         </defs>
@@ -393,11 +497,19 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
           stroke={col}
           strokeWidth={selected ? sw + 2 : sw}
           fill="none"
-          strokeDasharray={isDashed ? "8 5" : undefined}
-          markerEnd={!isLine ? `url(#${id}-end)` : undefined}
-          markerStart={isDouble ? `url(#${id}-start)` : undefined}
+          strokeDasharray={s.lineStyle === "dashed" || s.isDashed ? "8 5" : s.lineStyle === "dotted" ? "2 4" : undefined}
+          strokeLinecap={s.lineStyle === "dotted" ? "round" : undefined}
+          markerEnd={endMarker && endMarker !== "none" ? `url(#${id}-end)` : undefined}
+          markerStart={startMarker && startMarker !== "none" ? `url(#${id}-start)` : undefined}
           filter={selected ? "drop-shadow(0 0 3px rgba(82,183,136,0.8))" : undefined}
         />
+        {s.lineStyle === "double" && (
+          <path d={pathD}
+            stroke="#f9fafb" /* Canvas background color approx */
+            strokeWidth={Math.max(1, sw - 2)}
+            fill="none"
+          />
+        )}
         {selected && (
           <>
             <circle cx={lx1} cy={ly1} r={5} fill="white" stroke={col} strokeWidth={2} />
@@ -415,56 +527,91 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
           width: W, height: H,
           overflow: "visible",
           pointerEvents: "auto",
-          zIndex: 59,
-          cursor: "pointer",
+          zIndex: selected ? 81 : 61,
+          cursor: s.lockedAnchor === false ? "move" : "pointer",
         }}
-        onClick={e => { e.stopPropagation(); onSelect(s.id); }}
+        onPointerDown={e => {
+          e.stopPropagation();
+          onSelect(s.id);
+          if (s.lockedAnchor === false) {
+            const startX = e.clientX, startY = e.clientY;
+            const z = useStudioStore.getState().stageConfig.scale;
+            const ox1 = s.x1 ?? x1, oy1 = s.y1 ?? y1;
+            const ox2 = s.x2 ?? x2, oy2 = s.y2 ?? y2;
+            const onMove = (ev: PointerEvent) => {
+              const dx = (ev.clientX - startX) / z;
+              const dy = (ev.clientY - startY) / z;
+              onUpdate({ 
+                x1: ox1 + dx, y1: oy1 + dy, 
+                x2: ox2 + dx, y2: oy2 + dy,
+                fromShapeId: undefined, toShapeId: undefined 
+              });
+            };
+            const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
+            window.addEventListener("pointermove", onMove);
+            window.addEventListener("pointerup", onUp);
+          }
+        }}
       >
         <path d={pathD} stroke="transparent" strokeWidth={20} fill="none" />
       </svg>
 
-      {/* Floating arrow-type context menu when selected */}
-      {selected && (
-        <div
-          style={{
-            position: "absolute",
-            left: menuX - 92,
-            top: menuY - 48,
-            zIndex: 200,
-            background: "white",
-            border: "1px solid rgba(0,0,0,0.1)",
-            borderRadius: 14,
-            boxShadow: "0 6px 24px rgba(0,0,0,0.15), 0 1px 4px rgba(0,0,0,0.06)",
-            display: "flex",
-            alignItems: "center",
-            padding: "4px 6px",
-            gap: 2,
-            pointerEvents: "auto",
-          }}
-          onClick={e => e.stopPropagation()}
-        >
-          {ARROW_STYLE_OPTIONS.map(({ key, label, title }) => (
-            <button
-              key={key}
-              title={title}
-              onClick={e => { e.stopPropagation(); onUpdate({ arrowStyle: key }); }}
-              style={{
-                width: 34, height: 34,
-                borderRadius: 9,
-                border: "none",
-                cursor: "pointer",
-                fontSize: 17,
-                background: style === key ? "rgba(82,183,136,0.18)" : "transparent",
-                color: style === key ? "#1B4332" : "#555",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                transition: "all 0.15s",
-                fontWeight: style === key ? 700 : 400,
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      {/* Draggable endpoint handles when anchor is FREE */}
+      {selected && s.lockedAnchor === false && (
+        <>
+          {/* Start handle */}
+          <div
+            style={{
+              position: "absolute",
+              left: x1 - 8, top: y1 - 8,
+              width: 16, height: 16,
+              borderRadius: "50%",
+              background: "#fff",
+              border: `2.5px solid ${col}`,
+              cursor: "crosshair",
+              zIndex: 100,
+              boxShadow: "0 2px 8px rgba(82,183,136,0.6)",
+            }}
+            onPointerDown={e => {
+              e.stopPropagation();
+              const startX = e.clientX, startY = e.clientY;
+              const z = useStudioStore.getState().stageConfig.scale;
+              const ox = s.x1 ?? x1, oy = s.y1 ?? y1;
+              const onMove = (ev: PointerEvent) => {
+                onUpdate({ x1: ox + (ev.clientX - startX) / z, y1: oy + (ev.clientY - startY) / z, fromShapeId: undefined });
+              };
+              const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
+              window.addEventListener("pointermove", onMove);
+              window.addEventListener("pointerup", onUp);
+            }}
+          />
+          {/* End handle */}
+          <div
+            style={{
+              position: "absolute",
+              left: x2 - 8, top: y2 - 8,
+              width: 16, height: 16,
+              borderRadius: "50%",
+              background: "#fff",
+              border: `2.5px solid ${col}`,
+              cursor: "crosshair",
+              zIndex: 100,
+              boxShadow: "0 2px 8px rgba(82,183,136,0.6)",
+            }}
+            onPointerDown={e => {
+              e.stopPropagation();
+              const startX = e.clientX, startY = e.clientY;
+              const z = useStudioStore.getState().stageConfig.scale;
+              const ox = s.x2 ?? x2, oy = s.y2 ?? y2;
+              const onMove = (ev: PointerEvent) => {
+                onUpdate({ x2: ox + (ev.clientX - startX) / z, y2: oy + (ev.clientY - startY) / z, toShapeId: undefined });
+              };
+              const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
+              window.addEventListener("pointermove", onMove);
+              window.addEventListener("pointerup", onUp);
+            }}
+          />
+        </>
       )}
     </>
   );
@@ -617,6 +764,8 @@ export function StudioCanvas() {
 
   // Live preview state for connection drawing
   const [connPreview, setConnPreview] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
+  // Uploading state for canvas drag and drop
+  const [canvasUploading, setCanvasUploading] = useState(false);
   // Marquee selection state
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   // Smart alignment guides shown while dragging
@@ -625,6 +774,7 @@ export function StudioCanvas() {
 
   const {
     shapes, selectedShapeId, selectedShapeIds, tool, stageConfig, canvasBackground, slideSize,
+    isLoadingProject,
     addShape, updateShape, updateShapes, selectShape, setSelectedIds, toggleShapeSelection,
     pushHistory, setStageConfig, setTool
   } = useStudioStore(useShallow(s => ({
@@ -635,6 +785,7 @@ export function StudioCanvas() {
     stageConfig: s.stageConfig,
     canvasBackground: s.canvasBackground,
     slideSize: s.slideSize,
+    isLoadingProject: s.isLoadingProject,
     addShape: s.addShape,
     updateShape: s.updateShape,
     updateShapes: s.updateShapes,
@@ -667,6 +818,62 @@ export function StudioCanvas() {
     }
     return null;
   };
+
+  // ── Global Paste Handler ─────────────────────────────────────
+  useEffect(() => {
+    const onPaste = async (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.indexOf("image") !== -1) {
+          const file = item.getAsFile();
+          if (!file) continue;
+          // Only prevent default if we're actually handling an image paste (so text inputs still work if active)
+          if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") {
+            return;
+          }
+          e.preventDefault();
+          
+          setCanvasUploading(true);
+          try {
+            const { uploadToSupabase } = await import("@/utils/upload");
+            const { url, width, height } = await uploadToSupabase(file);
+            
+            let finalW = width;
+            let finalH = height;
+            const maxW = Math.min(600, slideSize.width * 0.8);
+            const maxH = Math.min(600, slideSize.height * 0.8);
+            
+            if (finalW > maxW) {
+              finalH = (maxW / finalW) * finalH;
+              finalW = maxW;
+            }
+            if (finalH > maxH) {
+              finalW = (maxH / finalH) * finalW;
+              finalH = maxH;
+            }
+
+            const state = useStudioStore.getState();
+            state.addShape({
+              type: "image", src: url, width: finalW, height: finalH, rotation: 0, opacity: 1,
+              fill: "transparent", stroke: "transparent", strokeWidth: 0, lockAspect: true,
+              originalWidth: width, originalHeight: height,
+              x: slideSize.width  / 2 - finalW  / 2,
+              y: slideSize.height / 2 - finalH / 2,
+            } as any);
+            state.addToUploadHistory({ src: url, name: file.name || "pasted-image.png" });
+          } catch (err: any) {
+            alert("Paste failed: " + err.message);
+          } finally {
+            setCanvasUploading(false);
+          }
+          break; // Only handle first image
+        }
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [slideSize]);
 
   // ── ONE global pointer handler ─────────────────────────────
   useEffect(() => {
@@ -757,6 +964,31 @@ export function StudioCanvas() {
         if (op.dir.includes("s")) h = Math.max(MIN, op.oh + dy);
         if (op.dir.includes("w")) { w = Math.max(MIN, op.ow - dx); x = op.ox + (op.ow - w); }
         if (op.dir.includes("n")) { h = Math.max(MIN, op.oh - dy); y = op.oy + (op.oh - h); }
+        
+        // Maintain aspect ratio if locked
+        if (op.aspect !== undefined) {
+          if (op.dir === "e" || op.dir === "w") {
+            const oldH = h;
+            h = w / op.aspect;
+            y = y - (h - oldH) / 2; // Keep vertically centered
+          } else if (op.dir === "s" || op.dir === "n") {
+            const oldW = w;
+            w = h * op.aspect;
+            x = x - (w - oldW) / 2; // Keep horizontally centered
+          } else {
+            // Corner drag - usually constrain by the dominant movement axis
+            if (Math.abs(dx) > Math.abs(dy)) {
+              const oldH = h;
+              h = w / op.aspect;
+              if (op.dir.includes("n")) y = op.oy + (op.oh - h); // Fix top if dragging North
+            } else {
+              const oldW = w;
+              w = h * op.aspect;
+              if (op.dir.includes("w")) x = op.ox + (op.ow - w); // Fix left if dragging West
+            }
+          }
+        }
+
         const node = document.getElementById(`shape-${op.id}`);
         if (node) {
           node.style.left = `${Math.round(x)}px`;
@@ -981,22 +1213,69 @@ export function StudioCanvas() {
 
   // ── Export ─────────────────────────────────────────────────
   useEffect(() => {
-    const handle = async () => {
+    const handleExport = async (e: Event, format: "png" | "pdf") => {
+      const customEvent = e as CustomEvent<{ includeBackground: boolean }>;
+      const { includeBackground } = customEvent.detail || { includeBackground: true };
+      
       const slide = slideRef.current;
       if (!slide) return;
+      
       const prev = useStudioStore.getState().selectedShapeId;
       useStudioStore.getState().selectShape(null);
       await new Promise(r => setTimeout(r, 80));
-      const { default: h2c } = await import("html2canvas");
-      const canvas = await h2c(slide, { scale: 2, useCORS: true, backgroundColor: useStudioStore.getState().canvasBackground || "#fff" });
-      const a = document.createElement("a");
-      a.download = `${useStudioStore.getState().projectName}.png`;
-      a.href = canvas.toDataURL("image/png");
-      a.click();
+      
+      const originalBg = slide.style.background;
+      const originalShadow = slide.style.boxShadow;
+      
+      if (!includeBackground) {
+        slide.style.background = "transparent";
+        slide.style.boxShadow = "none";
+      }
+
+      const canvas = await html2canvas(slide, { 
+        scale: 2, 
+        useCORS: true, 
+        backgroundColor: null
+      });
+
+      if (!includeBackground) {
+        slide.style.background = originalBg;
+        slide.style.boxShadow = originalShadow;
+      }
+
+      const projectName = useStudioStore.getState().projectName || "Untitled";
+
+      if (format === "png") {
+        const a = document.createElement("a");
+        a.download = `${projectName}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+      } else if (format === "pdf") {
+        const { width, height } = useStudioStore.getState().slideSize;
+        const orientation = width > height ? "l" : "p";
+        
+        const pdf = new jsPDF({
+          orientation: orientation,
+          unit: "px",
+          format: [width, height]
+        });
+        
+        pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, width, height);
+        pdf.save(`${projectName}.pdf`);
+      }
+      
       if (prev) setTimeout(() => useStudioStore.getState().selectShape(prev), 100);
     };
-    window.addEventListener("studio:export-png", handle as EventListener);
-    return () => window.removeEventListener("studio:export-png", handle as EventListener);
+
+    const onPng = (e: Event) => handleExport(e, "png");
+    const onPdf = (e: Event) => handleExport(e, "pdf");
+
+    window.addEventListener("studio:export-png", onPng);
+    window.addEventListener("studio:export-pdf", onPdf);
+    return () => {
+      window.removeEventListener("studio:export-png", onPng);
+      window.removeEventListener("studio:export-pdf", onPdf);
+    };
   }, []);
 
   // ── Slide background pointer ────────────────────────────────
@@ -1072,7 +1351,8 @@ export function StudioCanvas() {
   const onHandleDown = useCallback((e: React.PointerEvent, shape: StudioShape, dir: Dir) => {
     e.preventDefault();
     pushHistory();
-    opRef.current = { kind: "resize", id: shape.id, dir, ox: shape.x, oy: shape.y, ow: shape.width, oh: shape.height, mx: e.clientX, my: e.clientY };
+    const aspect = shape.lockAspect ? shape.width / shape.height : undefined;
+    opRef.current = { kind: "resize", id: shape.id, dir, ox: shape.x, oy: shape.y, ow: shape.width, oh: shape.height, mx: e.clientX, my: e.clientY, aspect };
   }, [pushHistory]);
 
   const onRotateDown = useCallback((e: React.PointerEvent, shape: StudioShape) => {
@@ -1129,27 +1409,43 @@ export function StudioCanvas() {
         e.preventDefault();
         e.dataTransfer.dropEffect = "copy";
       }}
-      onDrop={(e) => {
+      onDrop={async (e) => {
         e.preventDefault();
         // 1. Try files first
         if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
           const file = e.dataTransfer.files[0];
           if (file.type.startsWith("image/")) {
-            const reader = new FileReader();
-            reader.onload = (evt) => {
-              if (evt.target?.result) {
-                const pos = toSlide(e.clientX, e.clientY);
-                addShape({
-                  type: "image",
-                  x: pos.x, y: pos.y, width: 200, height: 200,
-                  rotation: 0, opacity: 1,
-                  fill: "transparent", stroke: "transparent", strokeWidth: 0,
-                  src: evt.target.result as string,
-                });
-                useStudioStore.getState().addToUploadHistory({ src: evt.target.result as string, name: file.name });
+            setCanvasUploading(true);
+            try {
+              const { uploadToSupabase } = await import("@/utils/upload");
+              const { url, width, height } = await uploadToSupabase(file);
+              let w = width;
+              let h = height;
+              if (w > 500 || h > 500) {
+                const aspect = w / h;
+                if (w > h) {
+                  w = 500;
+                  h = 500 / aspect;
+                } else {
+                  h = 500;
+                  w = 500 * aspect;
+                }
               }
-            };
-            reader.readAsDataURL(file);
+              const pos = toSlide(e.clientX, e.clientY);
+              addShape({
+                type: "image",
+                x: pos.x - w / 2, y: pos.y - h / 2, width: w, height: h,
+                originalWidth: width, originalHeight: height,
+                rotation: 0, opacity: 1,
+                fill: "transparent", stroke: "transparent", strokeWidth: 0,
+                src: url,
+              });
+              useStudioStore.getState().addToUploadHistory({ src: url, name: file.name });
+            } catch (err: any) {
+              alert(err.message || "Failed to upload image.");
+            } finally {
+              setCanvasUploading(false);
+            }
             return;
           }
         }
@@ -1173,6 +1469,14 @@ export function StudioCanvas() {
         }
       }}
     >
+      {/* Full-canvas loading state */}
+      {isLoadingProject && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#ECEAE4] bg-opacity-100">
+          <div className="w-12 h-12 border-4 border-green-500 border-t-transparent rounded-full animate-spin mb-4" />
+          <p className="font-semibold text-green-700">Loading your project...</p>
+        </div>
+      )}
+
       {/* Slide */}
       <div
         ref={slideRef}

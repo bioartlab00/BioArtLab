@@ -31,36 +31,40 @@ export function CropModal() {
       return;
     }
 
+    let pxCrop = crop;
+    if (crop.unit === '%') {
+      pxCrop = {
+        unit: 'px',
+        x: (crop.x / 100) * imgRef.current.width,
+        y: (crop.y / 100) * imgRef.current.height,
+        width: (crop.width / 100) * imgRef.current.width,
+        height: (crop.height / 100) * imgRef.current.height,
+      };
+    }
+
+    const SCALE = 3; // Render at 3x resolution for crystal clear sharpness
+
     const canvas = document.createElement("canvas");
-    const scaleX = imgRef.current.naturalWidth / imgRef.current.width;
-    const scaleY = imgRef.current.naturalHeight / imgRef.current.height;
-    canvas.width = crop.width;
-    canvas.height = crop.height;
-    const ctx = canvas.getContext("2d");
+    canvas.width = pxCrop.width * SCALE;
+    canvas.height = pxCrop.height * SCALE;
     
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const pixelRatio = window.devicePixelRatio;
-    canvas.width = crop.width * pixelRatio;
-    canvas.height = crop.height * pixelRatio;
-    ctx.scale(pixelRatio, pixelRatio);
-    ctx.imageSmoothingQuality = 'high';
+    // We translate the canvas so that the crop X,Y becomes the origin (0,0)
+    // and scale it up by SCALE for high resolution output.
+    ctx.scale(SCALE, SCALE);
+    ctx.translate(-pxCrop.x, -pxCrop.y);
 
-    const cropX = crop.x * scaleX;
-    const cropY = crop.y * scaleY;
-    const cropWidth = crop.width * scaleX;
-    const cropHeight = crop.height * scaleY;
-
+    // Draw the full image using its DOM rendered dimensions. 
+    // Anything outside the canvas bounds is automatically cropped.
+    // This perfectly supports SVGs that lack intrinsic dimensions!
     ctx.drawImage(
       imgRef.current,
-      cropX,
-      cropY,
-      cropWidth,
-      cropHeight,
       0,
       0,
-      crop.width,
-      crop.height
+      imgRef.current.width,
+      imgRef.current.height
     );
 
     try {
@@ -107,15 +111,26 @@ export function CropModal() {
               <span>{error}</span>
             </div>
           )}
-          <ReactCrop crop={crop} onChange={c => setCrop(c)}>
-            <img 
-              ref={imgRef}
-              src={shape.src} 
-              alt="Crop target" 
-              className="max-w-full max-h-[60vh] object-contain rounded shadow-sm"
-              // Removed crossOrigin="anonymous" to allow standard rendering without throwing on fetch if no CORS headers exist
-            />
-          </ReactCrop>
+          <div className="w-full h-full flex items-center justify-center relative overflow-hidden rounded shadow-sm border p-2"
+               style={{ background: 'repeating-conic-gradient(#f3f4f6 0% 25%, #fff 0% 50%) 50% / 16px 16px' }}>
+            <ReactCrop crop={crop} onChange={c => setCrop(c)}>
+              <img 
+                ref={imgRef}
+                src={shape.src} 
+                alt="Crop target" 
+                crossOrigin="anonymous"
+                style={{ maxWidth: "100%", maxHeight: "50vh", minWidth: "200px", minHeight: "200px" }}
+                className="object-contain block w-full h-full"
+                onLoad={(e) => {
+                  const { width, height } = e.currentTarget;
+                  if (!crop) {
+                    setCrop({ unit: '%', x: 10, y: 10, width: 80, height: 80 });
+                  }
+                }}
+                onError={() => setError("Image failed to load securely. It may not support cropping due to CORS restrictions.")}
+              />
+            </ReactCrop>
+          </div>
         </div>
 
         {/* Footer */}

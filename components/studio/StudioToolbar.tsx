@@ -59,8 +59,8 @@ export function StudioToolbar() {
   const handleZoom = (direction: "in" | "out") => {
     const cur = useStudioStore.getState().stageConfig.scale;
     const newScale = direction === "in"
-      ? Math.min(2, cur * 1.25)    // max 200%
-      : Math.max(0.2, cur / 1.25); // min 20%
+      ? Math.min(2, cur + 0.05)    // max 200%
+      : Math.max(0.2, cur - 0.05); // min 20%
     window.dispatchEvent(new CustomEvent("studio:zoom-to", { detail: { scale: newScale } }));
   };
 
@@ -97,8 +97,8 @@ export function StudioToolbar() {
     }
   }, [slug, setProjectName]);
 
-  // The perfect auto-save architecture: Use refs to hold the latest state, 
-  // bypassing any React closure or Next.js router delay staleness.
+  const isLoadingProject = useStudioStore((s) => s.isLoadingProject);
+  const initialLoadRef = useRef(true);
   const currentIdRef = useRef(slug);
   const latestDataRef = useRef({ projectName, shapes, folderId });
   
@@ -108,7 +108,8 @@ export function StudioToolbar() {
 
   useEffect(() => {
     latestDataRef.current = { projectName, shapes, folderId };
-  }, [projectName, shapes, folderId]);
+    if (!isLoadingProject) initialLoadRef.current = false;
+  }, [projectName, shapes, folderId, isLoadingProject]);
 
   const triggerAutoSave = useCallback(() => {
     setIsDirty(true);
@@ -131,17 +132,17 @@ export function StudioToolbar() {
             shapes: currentShapes
           });
           if (newProj?.id) {
-            currentIdRef.current = newProj.id; // Instantly mark as saved so subsequent saves do an update, even if router is slow!
+            currentIdRef.current = newProj.id;
             router.replace(`/studio/${newProj.id}`);
           }
         } else {
           await updateProject(actualSlug, { title: name, shapes: currentShapes, lastEdited: new Date().toISOString() });
         }
         console.log('[AutoSave] Saved project:', name);
-        setIsDirty(false);
       } catch (err) {
         console.error('[AutoSave] Failed:', err);
       } finally {
+        setIsDirty(false);
         setIsSaving(false);
       }
     }, 1500);
@@ -150,14 +151,15 @@ export function StudioToolbar() {
   // Auto-save whenever shapes or background changes
   useEffect(() => {
     // Only auto-save if it's not a completely empty new canvas
+    if (slug === "new" && shapes.length === 0) return;
+    if (isLoadingProject) return;
+    if (initialLoadRef.current) return;
+    
+    // Trigger auto-save if there are shapes or if it's an existing project
     if (shapes.length > 0 || currentIdRef.current !== "new") {
       triggerAutoSave();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shapes, canvasBackground]);
-
-
-  const handleSaveName = () => {
+  }, [shapes, canvasBackground, triggerAutoSave, slug, isLoadingProject]);  const handleSaveName = () => {
     const trimmed = nameVal.trim() || "Untitled Project";
     setProjectName(trimmed);
     setIsNaming(false);
@@ -214,7 +216,7 @@ export function StudioToolbar() {
 
   return (
     <header
-      className="flex items-center gap-2 px-3 h-14 border-b flex-shrink-0 select-none overflow-x-auto overflow-y-hidden [&>*]:flex-shrink-0"
+      className="flex items-center gap-2 px-3 h-14 border-b flex-shrink-0 select-none relative z-40 [&>*]:flex-shrink-0"
       style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", scrollbarWidth: "none" }}
     >
       <Link
@@ -526,36 +528,13 @@ export function StudioToolbar() {
       </button>
 
       <div className="relative">
-        <button
-          onClick={() => setShowExportMenu((v) => !v)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all hover:bg-[var(--bg-sunken)]"
-          style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}
+        <button 
+          onClick={() => window.dispatchEvent(new CustomEvent("studio:open-export"))}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full bg-gray-100 hover:bg-gray-200 transition-colors"
         >
-          <Download size={14} />
+          <Download size={15} />
           Export
-          <ChevronDown size={12} />
         </button>
-        {showExportMenu && (
-          <div
-            className="absolute right-0 top-10 w-36 rounded-xl bg-white border shadow-lg py-1.5 z-50"
-            style={{ borderColor: "var(--border-subtle)" }}
-          >
-            <button
-              onClick={handleExportPNG}
-              className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors"
-              style={{ color: "var(--text-primary)" }}
-            >
-              Export PNG
-            </button>
-            <button
-              onClick={() => { window.dispatchEvent(new CustomEvent("studio:export-svg")); setShowExportMenu(false); }}
-              className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors"
-              style={{ color: "var(--text-primary)" }}
-            >
-              Export SVG
-            </button>
-          </div>
-        )}
       </div>
 
       <button

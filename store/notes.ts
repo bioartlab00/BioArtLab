@@ -1,7 +1,4 @@
-// =============================================================
-// BioArtLab — User Notes Store (Zustand)
-// All notes are stored locally (Phase 1). Phase 2 → Supabase.
-// =============================================================
+
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { CATEGORIES } from "@/lib/notes-data";
@@ -20,7 +17,7 @@ export interface UserNote {
   updatedAt: string;        // ISO
   wordCount: number;
   readingTimeMin?: number;
-  publishStatus: "draft" | "in_review" | "published"; 
+  publishStatus: "draft" | "in_review" | "published";
   folderId: string | null;
 }
 
@@ -88,7 +85,7 @@ export const useNotesStore = create<NotesStore>()(
       };
       const merged = Object.assign({}, base, partial);
       merged.coverEmoji = CATEGORY_EMOJI[merged.category] ?? "📓";
-      
+
       set(s => ({ notes: [merged, ...s.notes] }));
 
       // Sync to Supabase asynchronously
@@ -182,7 +179,7 @@ export const fetchNotes = async () => {
     .order('updated_at', { ascending: false });
 
   if (data) {
-    const notes: UserNote[] = data.map(n => ({
+    const notes: UserNote[] = data.map((n: any) => ({
       id: n.id,
       slug: n.slug,
       title: n.title,
@@ -204,10 +201,10 @@ export const fetchNotes = async () => {
 };
 
 // ─── Helpers ─────────────────────────────────────────────────
-export const ALL_NOTE_CATEGORIES = [
-  { value: "general",             label: "General",             emoji: "📓" },
+export const ALL_NOTE_CATEGORIES: { value: BioCategory | "general", label: string, emoji: string }[] = [
+  { value: "general", label: "General", emoji: "📓" },
   ...CATEGORIES.map(c => ({ value: c.slug, label: c.label, emoji: c.emoji })),
-] as const;
+];
 
 export function countWords(html: string): number {
   const text = html.replace(/<[^>]+>/g, " ").trim();
