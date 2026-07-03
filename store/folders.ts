@@ -14,6 +14,7 @@ export interface Project {
   thumbnail: string;
   accent: string;
   folderId: string | null;
+  shapes?: any[];
 }
 
 export interface Folder {
@@ -164,7 +165,7 @@ export const useFolderStore = create<FolderStore>()(
     addProject: async (project: Omit<Project, "id"> & { shapes?: any[] }) => {
       const id = crypto.randomUUID();
       const { shapes, ...projectMeta } = project as any;
-      const newProject: Project = { ...projectMeta, id };
+      const newProject: Project = { ...projectMeta, shapes: shapes || [], id };
       set((s) => ({ projects: [...s.projects, newProject] }));
 
       const supabase = createClient();
@@ -197,7 +198,7 @@ export const useFolderStore = create<FolderStore>()(
 
     updateProject: async (id: string, updates: Partial<Project> & { shapes?: any[] }) => {
       const { shapes, ...metaUpdates } = updates;
-      set((s) => ({ projects: s.projects.map((p) => p.id === id ? { ...p, ...metaUpdates } : p) }));
+      set((s) => ({ projects: s.projects.map((p) => p.id === id ? { ...p, ...metaUpdates, ...(shapes ? {shapes} : {}) } : p) }));
       
       const supabase = createClient();
       const payload: any = { updated_at: new Date().toISOString() };
@@ -257,6 +258,7 @@ export const fetchFoldersAndProjects = async () => {
       thumbnail: p.thumbnail_url || "",
       accent: p.accent_color || "#ffffff",
       folderId: p.folder_id,
+      shapes: p.shapes || [],
     }));
 
     useFolderStore.setState({ folders, projects });

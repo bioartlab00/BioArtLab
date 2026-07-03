@@ -117,13 +117,15 @@ export function DiagramPickerModal({ isOpen, onClose, onSelectImage, onSelectCan
     }
   };
 
-  const handleSelectMockProject = (proj: any) => {
-    // Generate beautiful responsive shapes
-    const mockShapes = getMockShapesForCategory(proj.category, proj.title);
+  const handleSelectProject = (proj: any) => {
+    const projectShapes = (proj.shapes && proj.shapes.length > 0) 
+        ? proj.shapes 
+        : getMockShapesForCategory(proj.category, proj.title);
+        
     onSelectCanvas({
       projectName: proj.title,
       category: proj.category,
-      shapes: mockShapes,
+      shapes: projectShapes,
       canvasBackground: proj.thumbnail.startsWith("#") ? proj.thumbnail : "#ffffff",
       width: 1280,
       height: 720,
@@ -296,7 +298,7 @@ export function DiagramPickerModal({ isOpen, onClose, onSelectImage, onSelectCan
                         {projects.map((proj) => (
                           <button
                             key={proj.id}
-                            onClick={() => handleSelectMockProject(proj)}
+                            onClick={() => handleSelectProject(proj)}
                             className="flex items-center gap-3 p-3 rounded-2xl border hover:shadow-md transition-all hover:bg-[var(--bg-sunken)] text-left group"
                             style={{
                               background: "var(--bg-surface)",
