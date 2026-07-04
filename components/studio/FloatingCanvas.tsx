@@ -66,6 +66,12 @@ export async function requestFloatingWindow(): Promise<Window | null> {
     // Listen for close to reset state
     newWindow.addEventListener("pagehide", () => {
       (newWindow as any).__isClosing = true;
+      // Synchronously unmount the root while the window is still alive.
+      // This removes dangling Zustand subscriptions tied to the dying JS context,
+      // which would otherwise crash Chromium on the next store update!
+      if ((newWindow as any).__root) {
+        try { (newWindow as any).__root.unmount(); } catch (e) {}
+      }
       useStudioStore.getState().setIsFloating(false);
     });
 
@@ -93,6 +99,7 @@ export function FloatingCanvas({ children }: { children: React.ReactNode }) {
       
       const root = createRoot(rootDiv);
       rootRef.current = root;
+      (pipWindow as any).__root = root;
       root.render(children);
     }
 
