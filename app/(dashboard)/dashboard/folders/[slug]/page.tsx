@@ -11,6 +11,7 @@ import type { UserNote } from "@/store/notes";
 import type { Project, Folder } from "@/store/folders";
 import { CreateFolderModal } from "@/components/dashboard/CreateFolderModal";
 import { DeleteFolderModal } from "@/components/dashboard/DeleteFolderModal";
+import { PublishConfirmModal } from "@/components/dashboard/PublishConfirmModal";
 import { CanvasCard, NoteCard, relTime } from "@/components/dashboard/ItemCards";
 import { VisualFolderCard, folderAccent } from "@/components/dashboard/VisualFolderCard";
 
@@ -41,6 +42,12 @@ export default function FolderDetailPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [publishModal, setPublishModal] = useState<{
+    isOpen: boolean;
+    targetStatus: "published" | "in_review" | "draft";
+    noteId: string;
+    noteTitle: string;
+  }>({ isOpen: false, targetStatus: "draft", noteId: "", noteTitle: "" });
 
   const handleDelete = () => {
     if (!folder) return;
@@ -77,8 +84,8 @@ export default function FolderDetailPage() {
     router.push(`/notes/create?id=${id}`);
   };
 
-  const toggleNotePublish = (id: string, current: boolean) => {
-    updateNote(id, { publishStatus: !current ? "in_review" : "draft" });
+  const toggleNotePublish = (id: string, status: "published" | "in_review" | "draft", title: string) => {
+    setPublishModal({ isOpen: true, targetStatus: status, noteId: id, noteTitle: title || "Untitled" });
   };
 
   const handleMoveNote = (noteId: string, folderId: string | null) => {
@@ -128,6 +135,16 @@ export default function FolderDetailPage() {
     <div className="min-h-screen p-6 md:p-10 w-full max-w-[1200px] mx-auto pb-32">
       <CreateFolderModal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} parentId={folder.id} />
       <DeleteFolderModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} folderName={folder.name} onConfirm={performDelete} />
+
+      <PublishConfirmModal 
+        isOpen={publishModal.isOpen}
+        onClose={() => setPublishModal(prev => ({ ...prev, isOpen: false }))}
+        targetStatus={publishModal.targetStatus}
+        itemName={publishModal.noteTitle}
+        onConfirm={() => {
+          updateNote(publishModal.noteId, { publishStatus: publishModal.targetStatus });
+        }}
+      />
 
       {/* Breadcrumb Navigation */}
       <div className="flex items-center gap-2 text-sm font-medium mb-8 flex-wrap" style={{ color: "var(--text-muted)" }}>
@@ -228,7 +245,7 @@ export default function FolderDetailPage() {
                   onMoveNote={handleMoveNote}
                   onDeleteProject={pid => useFolderStore.setState(s => ({ projects: s.projects.filter(x => x.id !== pid) }))}
                   onDeleteNote={deleteNote}
-                  onTogglePublish={nid => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : n.publishStatus === 'in_review' ? 'draft' : 'in_review' }); }}
+                  onTogglePublish={(nid, status, title) => toggleNotePublish(nid, status, title)}
                   onDeleteFolder={() => deleteFolder(f.id)}
                   onRenameFolder={(n) => renameFolder(f.id, n)}
                   onTogglePin={() => useFolderStore.getState().toggleFolderPin(f.id)}
@@ -264,7 +281,7 @@ export default function FolderDetailPage() {
                   isOpenMenu={openMenuId === note.id}
                   onMenuEnter={() => setOpenMenuId(note.id)}
                   onMenuLeave={() => setOpenMenuId(null)}
-                  onTogglePublish={(nid: string) => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : n.publishStatus === 'in_review' ? 'draft' : 'in_review' }); }}
+                  onTogglePublish={(nid: string, status: any, title: string) => toggleNotePublish(nid, status, title)}
                   onMoveNote={handleMoveNote}
                   onDeleteNote={deleteNote}
                   allFolders={folders}

@@ -175,7 +175,7 @@ export const useStudioStore = create<StudioStore>()(
 
       setIsFloating: (floating, win = null) => {
         const { pipWindow } = get();
-        if (!floating && pipWindow) {
+        if (!floating && pipWindow && !pipWindow.closed && !(pipWindow as any).__isClosing) {
           try { pipWindow.close(); } catch (e) {}
         }
         set({ isFloating: floating, pipWindow: floating ? win : null });

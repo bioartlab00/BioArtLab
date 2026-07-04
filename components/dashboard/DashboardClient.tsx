@@ -12,6 +12,7 @@ import { useNotesStore } from "@/store/notes";
 import type { Folder as FolderType, Project } from "@/store/folders";
 import type { UserNote } from "@/store/notes";
 import { VisualFolderCard, folderAccent } from "./VisualFolderCard";
+import { PublishConfirmModal } from "./PublishConfirmModal";
 import { CanvasCard, NoteCard } from "./ItemCards";
 import { CreateFolderModal } from "./CreateFolderModal";
 
@@ -241,6 +242,14 @@ export function DashboardClient({ user }: DashboardClientProps) {
   const { notes, createNote, deleteNote, updateNote } = useNotesStore();
   const [search, setSearch] = useState("");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  
+  // Publish Modal State
+  const [publishModal, setPublishModal] = useState<{
+    isOpen: boolean;
+    targetStatus: "published" | "in_review" | "draft";
+    noteId: string;
+    noteTitle: string;
+  }>({ isOpen: false, targetStatus: "draft", noteId: "", noteTitle: "" });
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const menuCloseTimeout = useRef<NodeJS.Timeout | null>(null);
 
@@ -342,7 +351,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
                   onMoveNote={(nid: string, fid: string | null) => updateNote(nid, { folderId: fid })}
                   onDeleteProject={pid => useFolderStore.setState(s => ({ projects: s.projects.filter(x => x.id !== pid) }))}
                   onDeleteNote={deleteNote}
-                  onTogglePublish={nid => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : 'published' }); }}
+                  onTogglePublish={(nid, status, title) => setPublishModal({ isOpen: true, targetStatus: status, noteId: nid, noteTitle: title || "Untitled" })}
                   onDeleteFolder={() => deleteFolder(folder.id)}
                   onRenameFolder={(n) => renameFolder(folder.id, n)}
                   onTogglePin={() => toggleFolderPin(folder.id)}
@@ -398,7 +407,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
                   isOpenMenu={openMenuId === note.id}
                   onMenuEnter={() => handleMenuEnter(note.id)}
                   onMenuLeave={handleMenuLeave}
-                  onTogglePublish={(nid: string) => { const n = notes.find(x => x.id === nid); if (n) updateNote(nid, { publishStatus: n.publishStatus === 'published' ? 'draft' : 'published' }); }}
+                  onTogglePublish={(nid, status, title) => setPublishModal({ isOpen: true, targetStatus: status, noteId: nid, noteTitle: title || "Untitled" })}
                   onMoveNote={(nid: string, fid: string | null) => updateNote(nid, { folderId: fid })}
                   onDeleteNote={deleteNote}
                   allFolders={folders}
@@ -410,6 +419,15 @@ export function DashboardClient({ user }: DashboardClientProps) {
         </motion.div>
       )}
 
+      <PublishConfirmModal 
+        isOpen={publishModal.isOpen}
+        onClose={() => setPublishModal(prev => ({ ...prev, isOpen: false }))}
+        targetStatus={publishModal.targetStatus}
+        itemName={publishModal.noteTitle}
+        onConfirm={() => {
+          updateNote(publishModal.noteId, { publishStatus: publishModal.targetStatus });
+        }}
+      />
     </div>
   );
 }

@@ -233,10 +233,16 @@ export const useFolderStore = create<FolderStore>()(
 // We will add a fetch function to be called from a global Provider or root layout
 export const fetchFoldersAndProjects = async () => {
   const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    useFolderStore.setState({ folders: [], projects: [] });
+    return;
+  }
 
   const [foldersRes, projectsRes] = await Promise.all([
-    supabase.from('folders').select('*').order('created_at', { ascending: true }),
-    supabase.from('projects').select('*').order('updated_at', { ascending: false })
+    supabase.from('folders').select('*').eq('user_id', user.id).order('created_at', { ascending: true }),
+    supabase.from('projects').select('*').eq('user_id', user.id).order('updated_at', { ascending: false })
   ]);
 
   if (foldersRes.data && projectsRes.data) {

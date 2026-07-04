@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
+import { createRoot, Root } from "react-dom/client";
 import { useStudioStore } from "@/store/studio";
 
 export async function requestFloatingWindow(): Promise<Window | null> {
@@ -64,6 +65,7 @@ export async function requestFloatingWindow(): Promise<Window | null> {
 
     // Listen for close to reset state
     newWindow.addEventListener("pagehide", () => {
+      (newWindow as any).__isClosing = true;
       useStudioStore.getState().setIsFloating(false);
     });
 
@@ -76,7 +78,8 @@ export async function requestFloatingWindow(): Promise<Window | null> {
 
 export function FloatingCanvas({ children }: { children: React.ReactNode }) {
   const { isFloating, pipWindow } = useStudioStore();
-  const [container, setContainer] = useState<HTMLElement | null>(null);
+  const rootRef = useRef<Root | null>(null);
+  const containerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (isFloating && pipWindow && pipWindow.document) {
@@ -86,13 +89,42 @@ export function FloatingCanvas({ children }: { children: React.ReactNode }) {
       rootDiv.style.display = "flex";
       rootDiv.style.flexDirection = "column";
       pipWindow.document.body.appendChild(rootDiv);
-      setContainer(rootDiv);
-    } else {
-      setContainer(null);
+      containerRef.current = rootDiv;
+      
+      const root = createRoot(rootDiv);
+      rootRef.current = root;
+      root.render(children);
     }
+
+    return () => {
+      // If the window is already closed (e.g. user clicked X), or is in the process
+      // of closing (pagehide), touching its DOM from the main thread causes a hard freeze!
+      if (pipWindow && (pipWindow.closed || (pipWindow as any).__isClosing)) {
+        rootRef.current = null;
+        containerRef.current = null;
+        return;
+      }
+
+      if (rootRef.current) {
+        const root = rootRef.current;
+        setTimeout(() => {
+          try { root.unmount(); } catch (e) {}
+        }, 0);
+        rootRef.current = null;
+      }
+      if (containerRef.current && containerRef.current.parentNode) {
+        try { containerRef.current.parentNode.removeChild(containerRef.current); } catch(e) {}
+        containerRef.current = null;
+      }
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFloating, pipWindow]);
 
-  if (!isFloating || !container) return null;
+  useEffect(() => {
+    if (rootRef.current) {
+      rootRef.current.render(children);
+    }
+  }, [children]);
 
-  return createPortal(children, container);
+  return null;
 }

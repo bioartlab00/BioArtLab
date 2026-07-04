@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useNotesStore, ALL_NOTE_CATEGORIES, countWords } from "@/store/notes";
 import { useFolderStore } from "@/store/folders";
+import { PublishConfirmModal } from "@/components/dashboard/PublishConfirmModal";
 import dynamic from "next/dynamic";
 
 import { CapybaraLoader } from "@/components/ui/CapybaraLoader";
@@ -111,7 +112,12 @@ function CreateNotePageInner() {
   const [saving, setSaving]   = useState(false);
   const [showCatMenu, setShowCatMenu] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [showDraftConfirm, setShowDraftConfirm] = useState(false);
+  const [showPublishMenu, setShowPublishMenu] = useState(false);
+  const [publishModal, setPublishModal] = useState<{
+    isOpen: boolean;
+    targetStatus: "published" | "in_review" | "draft";
+  }>({ isOpen: false, targetStatus: "draft" });
+  
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(null);
 
   const catMeta = ALL_NOTE_CATEGORIES.find(c => c.value === category) ?? ALL_NOTE_CATEGORIES[0];
@@ -148,26 +154,9 @@ function CreateNotePageInner() {
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
   }, [title, category, tags, publishStatus]);
 
-  const togglePublish = () => {
-    if (publishStatus === "published" || publishStatus === "in_review") {
-      setShowDraftConfirm(true);
-      return;
-    }
-    
-    // Draft -> In Review
-    setPublishStatus("in_review");
-    if (noteIdRef.current) updateNote(noteIdRef.current, { publishStatus: "in_review" });
-    
-    setToastMessage("Note submitted for review. An admin will review it before publishing.");
-    setTimeout(() => setToastMessage(null), 3500);
-  };
-
-  const confirmDraft = () => {
-    setPublishStatus("draft");
-    if (noteIdRef.current) updateNote(noteIdRef.current, { publishStatus: "draft" });
-    setShowDraftConfirm(false);
-    setToastMessage("Note reverted to draft (private).");
-    setTimeout(() => setToastMessage(null), 3500);
+  const togglePublish = (status: "published" | "in_review" | "draft") => {
+    setShowPublishMenu(false);
+    setPublishModal({ isOpen: true, targetStatus: status });
   };
 
   const handleDelete = () => {
@@ -226,19 +215,42 @@ function CreateNotePageInner() {
 
           {/* Publish toggle — only for the 12 bio categories, not "general" */}
           {category !== "general" && (
-            <button onClick={togglePublish}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
-              title={publishStatus === "published" ? "Published" : publishStatus === "in_review" ? "In Review — click to cancel" : "Draft — click to submit for review"}
-              style={publishStatus === "published"
-                ? { background: "#E8F5E9", color: "#2E7D32", cursor: "pointer" }
-                : publishStatus === "in_review" 
-                ? { background: "var(--amber-100)", color: "#92400E", cursor: "pointer" }
-                : { background: "var(--bg-sunken)", color: "var(--text-muted)", cursor: "pointer" }
-              }>
-              {publishStatus === "published" ? <><Globe size={12} /> Published</> 
-               : publishStatus === "in_review" ? <><Clock size={12} /> In Review</>
-               : <><Lock size={12} /> Submit Review</>}
-            </button>
+            <div className="relative">
+              <button onClick={() => setShowPublishMenu(v => !v)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                title="Change publish status"
+                style={publishStatus === "published"
+                  ? { background: "#E8F5E9", color: "#2E7D32", cursor: "pointer" }
+                  : publishStatus === "in_review" 
+                  ? { background: "var(--amber-100)", color: "#92400E", cursor: "pointer" }
+                  : { background: "var(--bg-sunken)", color: "var(--text-muted)", cursor: "pointer" }
+                }>
+                {publishStatus === "published" ? <><Globe size={12} /> Published</> 
+                 : publishStatus === "in_review" ? <><Clock size={12} /> In Review</>
+                 : <><Lock size={12} /> Draft</>}
+                 <ChevronDown size={12} className="ml-1 opacity-60" />
+              </button>
+              
+              {showPublishMenu && (
+                <div className="absolute top-10 right-0 rounded-2xl border shadow-xl z-[150] py-1.5 bg-white flex flex-col min-w-[180px]" style={{ borderColor: "var(--border-subtle)" }}>
+                  {publishStatus === 'draft' && (
+                    <button onClick={() => togglePublish("in_review")} className="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-gray-50 flex items-center gap-2 text-gray-700">
+                      <Globe size={13} className="text-green-600" /> Submit for Review
+                    </button>
+                  )}
+                  {publishStatus === 'in_review' && (
+                    <button onClick={() => togglePublish("draft")} className="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-gray-50 flex items-center gap-2 text-gray-700">
+                      <Lock size={13} className="text-gray-400" /> Cancel Review (Draft)
+                    </button>
+                  )}
+                  {publishStatus === 'published' && (
+                    <button onClick={() => togglePublish("draft")} className="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-gray-50 flex items-center gap-2 text-gray-700">
+                      <Lock size={13} className="text-gray-400" /> Unpublish to Draft
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           )}
 
           {/* Open in new tab (Studio link) */}
@@ -295,6 +307,22 @@ function CreateNotePageInner() {
           )}
         </div>
       </NoteEditor>
+
+      <PublishConfirmModal 
+        isOpen={publishModal.isOpen}
+        onClose={() => setPublishModal(prev => ({ ...prev, isOpen: false }))}
+        targetStatus={publishModal.targetStatus}
+        itemName={title || "Untitled Note"}
+        onConfirm={() => {
+          setPublishStatus(publishModal.targetStatus);
+          if (noteIdRef.current) updateNote(noteIdRef.current, { publishStatus: publishModal.targetStatus });
+          const msg = publishModal.targetStatus === "published" ? "Note successfully published!" 
+                    : publishModal.targetStatus === "in_review" ? "Note submitted for review."
+                    : "Note reverted to private draft.";
+          setToastMessage(msg);
+          setTimeout(() => setToastMessage(null), 3500);
+        }}
+      />
     </div>
   );
 }

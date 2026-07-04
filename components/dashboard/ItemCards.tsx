@@ -147,9 +147,25 @@ export function NoteCard({ note, isOpenMenu, onMenuEnter, onMenuLeave, onToggleP
               onMouseLeave={onMenuLeave}
             >
               <div className="w-48 bg-white rounded-xl shadow-xl border overflow-hidden flex flex-col py-1 animate-in fade-in zoom-in-95 duration-200 text-left">
-                <button onClick={(e) => { e.stopPropagation(); onTogglePublish(note.id); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer border-b border-gray-50">
-                  {note.publishStatus === 'published' ? <><Lock size={14} className="text-gray-400" /> Make Private</> : note.publishStatus === 'in_review' ? <><Lock size={14} className="text-orange-400" /> Cancel Review</> : <><Globe size={14} className="text-green-600" /> Submit for Review</>}
-                </button>
+                {note.category !== 'general' && (
+                  <>
+                    {note.publishStatus === 'draft' && (
+                      <button onClick={(e) => { e.stopPropagation(); onTogglePublish(note.id, 'in_review', note.title); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer border-b border-gray-50">
+                        <Globe size={14} className="text-green-600" /> Submit for Review
+                      </button>
+                    )}
+                    {note.publishStatus === 'in_review' && (
+                      <button onClick={(e) => { e.stopPropagation(); onTogglePublish(note.id, 'draft', note.title); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer border-b border-gray-50">
+                        <Lock size={14} className="text-gray-400" /> Cancel Review (Draft)
+                      </button>
+                    )}
+                    {note.publishStatus === 'published' && (
+                      <button onClick={(e) => { e.stopPropagation(); onTogglePublish(note.id, 'draft', note.title); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer border-b border-gray-50">
+                        <Lock size={14} className="text-gray-400" /> Unpublish to Draft
+                      </button>
+                    )}
+                  </>
+                )}
                 <div className="max-h-48 overflow-y-auto">
                   <div className="px-4 py-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50/50">Move to</div>
                   <button onClick={(e) => { e.stopPropagation(); onMoveNote(note.id, null); onMenuLeave(); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700 cursor-pointer">

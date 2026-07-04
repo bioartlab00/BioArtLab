@@ -547,9 +547,14 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
                 fromShapeId: undefined, toShapeId: undefined 
               });
             };
-            const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
-            window.addEventListener("pointermove", onMove);
-            window.addEventListener("pointerup", onUp);
+            const onUp = () => { 
+              const win = (e.currentTarget as Element).ownerDocument.defaultView || window;
+              win.removeEventListener("pointermove", onMove); 
+              win.removeEventListener("pointerup", onUp); 
+            };
+            const win = (e.currentTarget as Element).ownerDocument.defaultView || window;
+            win.addEventListener("pointermove", onMove);
+            win.addEventListener("pointerup", onUp);
           }
         }}
       >
@@ -577,12 +582,14 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
               const startX = e.clientX, startY = e.clientY;
               const z = useStudioStore.getState().stageConfig.scale;
               const ox = s.x1 ?? x1, oy = s.y1 ?? y1;
-              const onMove = (ev: PointerEvent) => {
-                onUpdate({ x1: ox + (ev.clientX - startX) / z, y1: oy + (ev.clientY - startY) / z, fromShapeId: undefined });
+              const onUp = () => { 
+                const win = (e.currentTarget as Element).ownerDocument.defaultView || window;
+                win.removeEventListener("pointermove", onMove); 
+                win.removeEventListener("pointerup", onUp); 
               };
-              const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
-              window.addEventListener("pointermove", onMove);
-              window.addEventListener("pointerup", onUp);
+              const win = (e.currentTarget as Element).ownerDocument.defaultView || window;
+              win.addEventListener("pointermove", onMove);
+              win.addEventListener("pointerup", onUp);
             }}
           />
           {/* End handle */}
@@ -603,12 +610,14 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
               const startX = e.clientX, startY = e.clientY;
               const z = useStudioStore.getState().stageConfig.scale;
               const ox = s.x2 ?? x2, oy = s.y2 ?? y2;
-              const onMove = (ev: PointerEvent) => {
-                onUpdate({ x2: ox + (ev.clientX - startX) / z, y2: oy + (ev.clientY - startY) / z, toShapeId: undefined });
+              const onUp = () => { 
+                const win = (e.currentTarget as Element).ownerDocument.defaultView || window;
+                win.removeEventListener("pointermove", onMove); 
+                win.removeEventListener("pointerup", onUp); 
               };
-              const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
-              window.addEventListener("pointermove", onMove);
-              window.addEventListener("pointerup", onUp);
+              const win = (e.currentTarget as Element).ownerDocument.defaultView || window;
+              win.addEventListener("pointermove", onMove);
+              win.addEventListener("pointerup", onUp);
             }}
           />
         </>
@@ -871,12 +880,14 @@ export function StudioCanvas() {
         }
       }
     };
-    window.addEventListener("paste", onPaste);
-    return () => window.removeEventListener("paste", onPaste);
+    const targetWin = viewRef.current?.ownerDocument?.defaultView || window;
+    targetWin.addEventListener("paste", onPaste);
+    return () => targetWin.removeEventListener("paste", onPaste);
   }, [slideSize]);
 
   // ── ONE global pointer handler ─────────────────────────────
   useEffect(() => {
+    const targetWin = viewRef.current?.ownerDocument?.defaultView || window;
     const onMove = (e: PointerEvent) => {
       const op = opRef.current;
       if (!op) return;
@@ -891,7 +902,7 @@ export function StudioCanvas() {
           for (const sid of op.multiIds) {
             const orig = op.multiOx[sid];
             if (!orig) continue;
-            const node = document.getElementById(`shape-${sid}`);
+            const node = targetDoc.getElementById(`shape-${sid}`);
             if (node) {
               node.style.left = `${Math.round(orig.x + dx)}px`;
               node.style.top  = `${Math.round(orig.y + dy)}px`;
@@ -902,7 +913,7 @@ export function StudioCanvas() {
         } else {
           const nx = op.ox + dx;
           const ny = op.oy + dy;
-          const node = document.getElementById(`shape-${op.id}`);
+          const node = targetDoc.getElementById(`shape-${op.id}`);
           if (node) {
             node.style.left = `${Math.round(nx)}px`;
             node.style.top  = `${Math.round(ny)}px`;
@@ -989,7 +1000,7 @@ export function StudioCanvas() {
           }
         }
 
-        const node = document.getElementById(`shape-${op.id}`);
+        const node = targetDoc.getElementById(`shape-${op.id}`);
         if (node) {
           node.style.left = `${Math.round(x)}px`;
           node.style.top  = `${Math.round(y)}px`;
@@ -1005,7 +1016,7 @@ export function StudioCanvas() {
         const px = (e.clientX - sl.left) / z2;
         const py = (e.clientY - sl.top)  / z2;
         const angle = Math.atan2(py - op.cy, px - op.cx) * (180 / Math.PI) + 90;
-        const node = document.getElementById(`shape-${op.id}`);
+        const node = targetDoc.getElementById(`shape-${op.id}`);
         if (node) node.style.transform = `rotate(${angle.toFixed(2)}deg)`;
         (op as any).pendingUpdates = { rotation: angle };
 
@@ -1104,13 +1115,14 @@ export function StudioCanvas() {
       if (guidesRef.current.length > 0) { guidesRef.current = []; setGuides([]); }
     };
 
-    document.addEventListener("pointermove", onMove, { passive: true });
-    document.addEventListener("pointerup",   onUp);
+    const targetDoc = viewRef.current?.ownerDocument || document;
+    targetDoc.addEventListener("pointermove", onMove, { passive: true });
+    targetDoc.addEventListener("pointerup",   onUp);
     return () => {
-      document.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerup",   onUp);
+      targetDoc.removeEventListener("pointermove", onMove);
+      targetDoc.removeEventListener("pointerup",   onUp);
     };
-  }, []);
+  }, [slideSize]);
 
   // ── Keyboard shortcuts ─────────────────────────────────────
   useEffect(() => {
@@ -1137,9 +1149,10 @@ export function StudioCanvas() {
         } as Record<string, () => void>)[e.key]?.();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    const targetWin = viewRef.current?.ownerDocument?.defaultView || window;
+    targetWin.addEventListener("keydown", onKey);
+    return () => targetWin.removeEventListener("keydown", onKey);
+  }, [slideSize, setStageConfig, setTool]);
 
   // ── Focal-point zoom + pan ─────────────────────────────────
   useEffect(() => {
@@ -1194,13 +1207,14 @@ export function StudioCanvas() {
       const clamped = Math.max(0.2, Math.min(2, fitScale));
       setStageConfig({ scale: +clamped.toFixed(3), x: (vr.width - SW * clamped)/2, y: (vr.height - SH * clamped)/2 });
     };
-    window.addEventListener("studio:zoom-to",  onZoomTo);
-    window.addEventListener("studio:fit-view", onFitView);
+    const targetWin = viewRef.current?.ownerDocument?.defaultView || window;
+    targetWin.addEventListener("studio:zoom-to",  onZoomTo);
+    targetWin.addEventListener("studio:fit-view", onFitView);
     return () => {
-      window.removeEventListener("studio:zoom-to",  onZoomTo);
-      window.removeEventListener("studio:fit-view", onFitView);
+      targetWin.removeEventListener("studio:zoom-to",  onZoomTo);
+      targetWin.removeEventListener("studio:fit-view", onFitView);
     };
-  }, [setStageConfig]);
+  }, [slideSize, setStageConfig]);
 
   useEffect(() => {
     const t = setTimeout(() => window.dispatchEvent(new CustomEvent("studio:fit-view")), 80);
@@ -1270,13 +1284,14 @@ export function StudioCanvas() {
     const onPng = (e: Event) => handleExport(e, "png");
     const onPdf = (e: Event) => handleExport(e, "pdf");
 
-    window.addEventListener("studio:export-png", onPng);
-    window.addEventListener("studio:export-pdf", onPdf);
+    const targetWin = viewRef.current?.ownerDocument?.defaultView || window;
+    targetWin.addEventListener("studio:export-png", onPng);
+    targetWin.addEventListener("studio:export-pdf", onPdf);
     return () => {
-      window.removeEventListener("studio:export-png", onPng);
-      window.removeEventListener("studio:export-pdf", onPdf);
+      targetWin.removeEventListener("studio:export-png", onPng);
+      targetWin.removeEventListener("studio:export-pdf", onPdf);
     };
-  }, []);
+  }, [shapes]);
 
   // ── Slide background pointer ────────────────────────────────
   const onSlideDown = useCallback((e: React.PointerEvent) => {
@@ -1458,14 +1473,35 @@ export function StudioCanvas() {
         if (!imgSrc && url && url.startsWith("http")) imgSrc = url;
         if (imgSrc) {
           const pos = toSlide(e.clientX, e.clientY);
-          addShape({
-            type: "image",
-            x: pos.x, y: pos.y, width: 200, height: 200,
-            rotation: 0, opacity: 1,
-            fill: "transparent", stroke: "transparent", strokeWidth: 0,
-            src: imgSrc,
-          });
-          useStudioStore.getState().addToUploadHistory({ src: imgSrc, name: "Dropped Image" });
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > 500 || h > 500) {
+              const aspect = w / h;
+              if (w > h) { w = 500; h = 500 / aspect; }
+              else { h = 500; w = 500 * aspect; }
+            }
+            addShape({
+              type: "image",
+              x: pos.x, y: pos.y, width: w, height: h,
+              rotation: 0, opacity: 1,
+              fill: "transparent", stroke: "transparent", strokeWidth: 0,
+              src: imgSrc,
+            });
+            useStudioStore.getState().addToUploadHistory({ src: imgSrc, name: "Dropped Image" });
+          };
+          img.onerror = () => {
+            addShape({
+              type: "image",
+              x: pos.x, y: pos.y, width: 200, height: 200,
+              rotation: 0, opacity: 1,
+              fill: "transparent", stroke: "transparent", strokeWidth: 0,
+              src: imgSrc,
+            });
+            useStudioStore.getState().addToUploadHistory({ src: imgSrc, name: "Dropped Image" });
+          };
+          img.src = imgSrc;
         }
       }}
     >

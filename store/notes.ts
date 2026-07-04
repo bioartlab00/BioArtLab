@@ -173,9 +173,17 @@ export const useNotesStore = create<NotesStore>()(
 
 export const fetchNotes = async () => {
   const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    useNotesStore.setState({ notes: [], isLoaded: true });
+    return;
+  }
+
   const { data, error } = await supabase
     .from('notes')
     .select('*, categories(slug)')
+    .eq('user_id', user.id)
     .order('updated_at', { ascending: false });
 
   if (data) {
