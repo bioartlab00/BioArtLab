@@ -128,7 +128,7 @@ export function PropertiesPanel() {
   ] as const;
 
   return (
-    <aside className="flex flex-col border-t lg:border-t-0 lg:border-l flex-shrink-0 overflow-hidden w-full h-[220px] lg:h-auto lg:w-[260px]"
+    <aside className="flex flex-col border-t lg:border-t-0 lg:border-l flex-shrink-0 overflow-hidden w-full h-full lg:w-[260px]"
       style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
 
       {/* Header Tabs */}

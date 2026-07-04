@@ -385,7 +385,7 @@ export function AssetLibrary() {
   const viewLabel = MENU_ITEMS.find(m => m.id === view)?.label ?? "";
 
   return (
-    <aside className="flex flex-col border-b lg:border-b-0 lg:border-r flex-shrink-0 overflow-hidden w-full h-[220px] lg:h-auto lg:w-[300px]"
+    <aside className="flex flex-col border-b lg:border-b-0 lg:border-r flex-shrink-0 overflow-hidden w-full h-full lg:w-[300px]"
       style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
 
       {/* ── Header ───────────────────────────────────────────── */}

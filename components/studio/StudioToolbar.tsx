@@ -216,12 +216,12 @@ export function StudioToolbar() {
 
   return (
     <header
-      className="flex items-center gap-2 px-3 h-14 border-b flex-shrink-0 select-none relative z-40 [&>*]:flex-shrink-0"
+      className="flex items-center flex-wrap gap-y-2 gap-x-1 sm:gap-x-2 px-3 min-h-[56px] py-2 border-b flex-shrink-0 select-none relative z-40 [&>*]:flex-shrink-0"
       style={{ background: "var(--bg-surface)", borderColor: "var(--border-subtle)", scrollbarWidth: "none" }}
     >
       <Link
         href="/dashboard"
-        className="flex items-center gap-2 mr-2 group"
+        className="hidden md:flex items-center gap-2 mr-2 group"
         title="Back to Dashboard"
       >
         <Image
@@ -240,7 +240,7 @@ export function StudioToolbar() {
         />
       </Link>
 
-      <div className="w-px h-6 mx-1" style={{ background: "var(--border-subtle)" }} />
+      <div className="hidden md:block w-px h-6 mx-1" style={{ background: "var(--border-subtle)" }} />
 
       {isNaming ? (
         <form onSubmit={(e) => { e.preventDefault(); handleSaveName(); }} className="flex items-center gap-1">
@@ -417,9 +417,9 @@ export function StudioToolbar() {
         )}
       </div>
 
-      <div className="w-px h-6 mx-1" style={{ background: "var(--border-subtle)" }} />
+      <div className="hidden sm:block w-px h-6 mx-1" style={{ background: "var(--border-subtle)" }} />
 
-      <div className="flex items-center gap-1">
+      <div className="hidden sm:flex items-center gap-1">
         <button
           onClick={() => handleZoom("out")}
           disabled={zoom <= 20}
@@ -487,9 +487,9 @@ export function StudioToolbar() {
         </button>
       </div>
 
-      <div className="flex-1" />
+      <div className="flex-1 min-w-[10px]" />
 
-      <div className="hidden sm:flex items-center gap-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
+      <div className="hidden lg:flex items-center gap-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
         <Layers size={13} />
         {shapes.length} shape{shapes.length !== 1 ? "s" : ""}
       </div>
