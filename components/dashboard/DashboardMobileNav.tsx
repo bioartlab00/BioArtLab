@@ -18,7 +18,8 @@ import {
   Plus,
   PenTool,
   ChevronRight,
-  Microscope
+  Microscope,
+  User
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { useCanvasStore } from "@/store/canvas";
@@ -277,9 +278,7 @@ export function DashboardMobileNav({ user }: DashboardMobileNavProps) {
                         onError={() => setImgError(true)}
                       />
                     ) : (
-                      <span className="text-sm font-bold text-gray-500 uppercase">
-                        {displayName.charAt(0)}
-                      </span>
+                      <User size={16} style={{ color: "var(--text-secondary)" }} />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">

@@ -12,7 +12,7 @@ import {
   Plus,
   LogOut,
   Settings,
-  User as UserIcon,
+  User,
   Home,
   Pencil,
   Trash2,
@@ -273,9 +273,7 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
                   onError={() => setImgError(true)}
                 />
               ) : (
-                <span className="text-xs font-bold text-gray-500 uppercase">
-                  {displayName.charAt(0)}
-                </span>
+                <User size={16} style={{ color: "var(--text-secondary)" }} />
               )}
             </div>
             <div className="flex-1 min-w-0">
