@@ -104,14 +104,27 @@ export const useCanvasStore = create<CanvasStore>()(
         })),
 
       addImageFromUrl: (url: string) => {
-        const item = createItem({
-          type: "image",
-          src: url,
-          width: 240,
-          height: 160,
-        });
-        get().addItem(item);
-        get().openCanvas();
+        const img = new Image();
+        img.onload = () => {
+          let w = img.naturalWidth || 240;
+          let h = img.naturalHeight || 160;
+          const maxW = 240;
+          const maxH = 240;
+          if (w > maxW || h > maxH) {
+            const scale = Math.min(maxW / w, maxH / h);
+            w *= scale;
+            h *= scale;
+          }
+          const item = createItem({
+            type: "image",
+            src: url,
+            width: w,
+            height: h,
+          });
+          get().addItem(item);
+          get().openCanvas();
+        };
+        img.src = url;
       },
 
       updateItem: (id, patch) =>

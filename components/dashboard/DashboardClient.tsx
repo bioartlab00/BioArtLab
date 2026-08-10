@@ -351,7 +351,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
                   onMoveNote={(nid: string, fid: string | null) => updateNote(nid, { folderId: fid })}
                   onDeleteProject={pid => useFolderStore.setState(s => ({ projects: s.projects.filter(x => x.id !== pid) }))}
                   onDeleteNote={deleteNote}
-                  onTogglePublish={(nid, status, title) => setPublishModal({ isOpen: true, targetStatus: status, noteId: nid, noteTitle: title || "Untitled" })}
+                  onTogglePublish={(nid: string, status: "draft" | "in_review" | "published", title?: string) => setPublishModal({ isOpen: true, targetStatus: status, noteId: nid, noteTitle: title || "Untitled" })}
                   onDeleteFolder={() => deleteFolder(folder.id)}
                   onRenameFolder={(n) => renameFolder(folder.id, n)}
                   onTogglePin={() => toggleFolderPin(folder.id)}
@@ -407,7 +407,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
                   isOpenMenu={openMenuId === note.id}
                   onMenuEnter={() => handleMenuEnter(note.id)}
                   onMenuLeave={handleMenuLeave}
-                  onTogglePublish={(nid, status, title) => setPublishModal({ isOpen: true, targetStatus: status, noteId: nid, noteTitle: title || "Untitled" })}
+                  onTogglePublish={(nid: string, status: "draft" | "in_review" | "published", title?: string) => setPublishModal({ isOpen: true, targetStatus: status, noteId: nid, noteTitle: title || "Untitled" })}
                   onMoveNote={(nid: string, fid: string | null) => updateNote(nid, { folderId: fid })}
                   onDeleteNote={deleteNote}
                   allFolders={folders}

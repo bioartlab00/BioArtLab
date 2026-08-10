@@ -122,11 +122,11 @@ export function NotesDirectoryClient({ categoryCounts = {} }: { categoryCounts?:
     // Import dynamically to avoid SSR issues if needed, but it's a client component
     import("@/utils/supabase/client").then(({ createClient }) => {
       const supabase = createClient();
-      supabase.auth.getUser().then(({ data: { user } }) => {
+      supabase.auth.getUser().then(({ data: { user } }: any) => {
         setUser(user);
       });
 
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event: any, session: any) => {
         setUser(session?.user ?? null);
       });
 

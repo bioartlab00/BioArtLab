@@ -47,7 +47,7 @@ export function VisualFolderCard({
   onMoveNote?: (nid: string, fid: string | null) => void;
   onDeleteProject: (pid: string) => void;
   onDeleteNote: (nid: string) => void;
-  onTogglePublish: (nid: string) => void;
+  onTogglePublish: (nid: string, status: "draft" | "in_review" | "published", title?: string) => void;
   onDeleteFolder: () => void;
   onRenameFolder: (name: string) => void;
   onTogglePin: () => void;

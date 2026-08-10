@@ -245,7 +245,7 @@ export default function FolderDetailPage() {
                   onMoveNote={handleMoveNote}
                   onDeleteProject={pid => useFolderStore.setState(s => ({ projects: s.projects.filter(x => x.id !== pid) }))}
                   onDeleteNote={deleteNote}
-                  onTogglePublish={(nid, status, title) => toggleNotePublish(nid, status, title)}
+                  onTogglePublish={(nid, status, title) => toggleNotePublish(nid, status, title || "Untitled")}
                   onDeleteFolder={() => deleteFolder(f.id)}
                   onRenameFolder={(n) => renameFolder(f.id, n)}
                   onTogglePin={() => useFolderStore.getState().toggleFolderPin(f.id)}

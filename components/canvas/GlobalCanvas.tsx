@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useCanvasStore } from "@/store/canvas";
 import { PenTool, X, Maximize2, Minimize2, Trash2, Image as ImageIcon } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { uploadToSupabase } from "@/utils/upload";
 import type { CanvasItem } from "@/lib/types";
 
@@ -74,17 +74,60 @@ export function GlobalCanvas() {
     const url = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain");
     
     let imgSrc = "";
-    if (html) { 
+    // Always prefer the absolute URL provided by the browser in uri-list
+    if (url && url.startsWith("http")) {
+      imgSrc = url;
+    } else if (html) { 
       const match = html.match(/src="([^"]+)"/); 
       if (match) imgSrc = match[1]; 
+      // Fix protocol-relative URLs
+      if (imgSrc.startsWith("//")) imgSrc = "https:" + imgSrc;
     }
+    
+    // Fallback regex check for images
     if (!imgSrc && url && url.match(/\.(jpeg|jpg|gif|png|svg|webp)$/i)) imgSrc = url;
-    if (!imgSrc && url && url.startsWith("http")) imgSrc = url;
 
     if (imgSrc) {
       addImageFromUrl(imgSrc);
     }
   };
+
+  // ── Global Paste Handler ─────────────────────────────────────
+  useEffect(() => {
+    // Only listen to paste if the global canvas is open and we aren't in the Studio 
+    // (Studio has its own paste handler).
+    if (!isOpen || isMinimized || pathname === "/studio") return;
+
+    const onPaste = async (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.indexOf("image") !== -1) {
+          const file = item.getAsFile();
+          if (!file) continue;
+          
+          if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") {
+            return; // let text inputs handle paste
+          }
+          
+          e.preventDefault();
+          setIsUploading(true);
+          try {
+            const { url } = await uploadToSupabase(file);
+            addImageFromUrl(url);
+          } catch (err: any) {
+            alert("Paste failed: " + err.message);
+          } finally {
+            setIsUploading(false);
+          }
+          break; // only handle first image
+        }
+      }
+    };
+    
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [isOpen, isMinimized, pathname, addImageFromUrl]);
 
 
   if (!isOpen) {

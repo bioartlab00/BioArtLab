@@ -597,7 +597,20 @@ export function AssetLibrary() {
                     <div key={img.id} className="relative group overflow-hidden rounded-lg border border-[var(--border-subtle)] transition-all hover:border-[var(--green-400)] hover:scale-105" style={{ breakInside: "avoid" }}>
                       <button
                         onClick={() => {
-                          placeAt("image", { src: img.src, width: 300, height: 200, fill: "transparent", stroke: "transparent", strokeWidth: 0, lockAspect: true });
+                          const imgObj = new Image();
+                          imgObj.onload = () => {
+                            let w = imgObj.naturalWidth || 300;
+                            let h = imgObj.naturalHeight || 200;
+                            const maxW = 300;
+                            const maxH = 300;
+                            if (w > maxW || h > maxH) {
+                              const scale = Math.min(maxW / w, maxH / h);
+                              w *= scale;
+                              h *= scale;
+                            }
+                            placeAt("image", { src: img.src, width: w, height: h, fill: "transparent", stroke: "transparent", strokeWidth: 0, lockAspect: true, originalWidth: imgObj.naturalWidth || w, originalHeight: imgObj.naturalHeight || h });
+                          };
+                          imgObj.src = img.src;
                         }}
                         className="w-full cursor-pointer block"
                       >

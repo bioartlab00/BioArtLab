@@ -582,6 +582,11 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
               const startX = e.clientX, startY = e.clientY;
               const z = useStudioStore.getState().stageConfig.scale;
               const ox = s.x1 ?? x1, oy = s.y1 ?? y1;
+              const onMove = (ev: PointerEvent) => {
+                const dx = (ev.clientX - startX) / z;
+                const dy = (ev.clientY - startY) / z;
+                onUpdate({ x1: ox + dx, y1: oy + dy, fromShapeId: undefined });
+              };
               const onUp = () => { 
                 const win = (e.currentTarget as Element).ownerDocument.defaultView || window;
                 win.removeEventListener("pointermove", onMove); 
@@ -610,6 +615,11 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
               const startX = e.clientX, startY = e.clientY;
               const z = useStudioStore.getState().stageConfig.scale;
               const ox = s.x2 ?? x2, oy = s.y2 ?? y2;
+              const onMove = (ev: PointerEvent) => {
+                const dx = (ev.clientX - startX) / z;
+                const dy = (ev.clientY - startY) / z;
+                onUpdate({ x2: ox + dx, y2: oy + dy, toShapeId: undefined });
+              };
               const onUp = () => { 
                 const win = (e.currentTarget as Element).ownerDocument.defaultView || window;
                 win.removeEventListener("pointermove", onMove); 
@@ -629,7 +639,9 @@ function ConnectionShape({ s, selected, shapes, onSelect, onUpdate }: {
 // ─────────────────────────────────────────────────────────────────────────────
 // Shape Node — positioned container + selection chrome
 // ─────────────────────────────────────────────────────────────────────────────
-function ShapeNode({
+import { memo } from "react";
+
+const ShapeNode = memo(function ShapeNode({
   shape, selected, inMultiSelect, tool,
   onDragDown, onHandleDown, onRotateDown, onConnectionStart,
 }: {
@@ -761,7 +773,14 @@ function ShapeNode({
       )}
     </div>
   );
-}
+}, (prev, next) => {
+  return (
+    prev.shape === next.shape &&
+    prev.selected === next.selected &&
+    prev.inMultiSelect === next.inMultiSelect &&
+    prev.tool === next.tool
+  );
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Main canvas
@@ -1468,9 +1487,14 @@ export function StudioCanvas() {
         const html = e.dataTransfer.getData("text/html");
         const url = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain");
         let imgSrc = "";
-        if (html) { const match = html.match(/src="([^"]+)"/); if (match) imgSrc = match[1]; }
+        if (url && url.startsWith("http")) {
+          imgSrc = url;
+        } else if (html) { 
+          const match = html.match(/src="([^"]+)"/); 
+          if (match) imgSrc = match[1]; 
+          if (imgSrc && imgSrc.startsWith("//")) imgSrc = "https:" + imgSrc;
+        }
         if (!imgSrc && url && url.match(/\.(jpeg|jpg|gif|png|svg|webp)$/i)) imgSrc = url;
-        if (!imgSrc && url && url.startsWith("http")) imgSrc = url;
         if (imgSrc) {
           const pos = toSlide(e.clientX, e.clientY);
           const img = new Image();

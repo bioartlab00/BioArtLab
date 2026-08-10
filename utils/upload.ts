@@ -69,5 +69,5 @@ export async function uploadToSupabase(file: File): Promise<{ url: string; width
   // but if the bucket is public, it's the fastest way.
   const { data: { publicUrl } } = supabase.storage.from("uploads").getPublicUrl(filePath);
   
-  return { url: publicUrl, width, height };
+  return { url: `${publicUrl}?t=${Date.now()}`, width, height };
 }

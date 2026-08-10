@@ -12,7 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { CATEGORIES, SAMPLE_NOTES } from "@/lib/notes-data";
-import type { NoteMeta } from "@/lib/types";
+import type { NoteMeta, BioCategory } from "@/lib/types";
 
 // ─── Animation Variants ───────────────────────────────────────
 
@@ -57,9 +57,9 @@ const TAG_COLORS: Record<string, { bg: string; text: string; border: string }> =
 
 // ─── Related Note Card ────────────────────────────────────────
 
-function RelatedNoteCard({ note }: { note: NoteMeta }) {
+function RelatedNoteCard({ note }: { note: any }) {
   const cat = CATEGORIES.find((c) => c.slug === note.category);
-  const colors = TAG_COLORS[note.category] ?? {
+  const colors = TAG_COLORS[note.category as BioCategory] ?? {
     bg: "var(--green-100)",
     text: "var(--green-900)",
     border: "var(--green-200)",
@@ -173,7 +173,7 @@ export function NoteReader({ initialNote, slug, category }: NoteReaderProps) {
   // Content priority: 1) DB content (initialNote.content), 2) static NOTE_CONTENT, 3) user store content
   // DB returns content as JSONB object — NoteEditor expects a JSON string, so stringify if needed
   const rawContent = isSample
-    ? (initialNote.content || NOTE_CONTENT[initialNote.slug]?.content)
+    ? ((initialNote as any).content || NOTE_CONTENT[initialNote.slug]?.content)
     : userNote?.content;
 
   const contentJSON = rawContent
