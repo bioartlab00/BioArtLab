@@ -149,7 +149,7 @@ export function Navbar() {
               </button>
             </>
           ) : (
-            <Link
+            <a
               href="/login"
               className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-all duration-150 hover:scale-105"
               style={{
@@ -160,7 +160,7 @@ export function Navbar() {
               }}
             >
               LOG IN
-            </Link>
+            </a>
           )}
         </div>
 
@@ -236,13 +236,13 @@ export function Navbar() {
                 Sign Out
               </button>
             ) : (
-              <Link
+              <a
                 href="/login"
                 className="px-4 py-3 rounded-xl font-bold text-white text-center"
                 style={{ background: "#FF5722" }}
               >
                 LOG IN
-              </Link>
+              </a>
             )}
           </div>
         </div>

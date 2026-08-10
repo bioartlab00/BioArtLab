@@ -165,7 +165,7 @@ export default function LoginPage() {
 
       {/* Top Left Logo */}
       <div className="absolute top-8 left-8 z-20">
-        <Link href="/">
+        <a href="/">
           <Image
             src="/Logo/logo-lit.png"
             alt="BioArtLab Logo"
@@ -180,7 +180,7 @@ export default function LoginPage() {
             height={40}
             className="h-10 w-auto object-contain show-on-dark opacity-80 hover:opacity-100 transition-opacity"
           />
-        </Link>
+        </a>
       </div>
 
       {/* The Brutalist Form Container */}
