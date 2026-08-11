@@ -1,24 +1,14 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Star } from "lucide-react";
 import { TESTIMONIALS } from "@/lib/testimonials-data";
 import { FeedbackWidget } from "@/components/ui/FeedbackWidget";
+import { WriteReviewModal } from "./WriteReviewModal";
+import { createClient } from "@/utils/supabase/client";
+import { useEffect, useState } from "react";
+import { PenLine } from "lucide-react";
 
-function StarRating({ count }: { count: number }) {
-  return (
-    <div className="flex items-center gap-0.5 mb-4" aria-label={`${count} out of 5 stars`}>
-      {Array.from({ length: count }).map((_, i) => (
-        <Star
-          key={i}
-          size={14}
-          fill="var(--amber-500)"
-          stroke="none"
-        />
-      ))}
-    </div>
-  );
-}
+// Removed StarRating in favor of FeedbackWidget
 
 function Avatar({ initials, color }: { initials: string; color: string }) {
   return (
@@ -54,7 +44,9 @@ function TestimonialCard({ review }: { review: any }) {
         el.style.transform = "";
       }}
     >
-      <StarRating count={review.rating} />
+      <div className="mb-4 mt-1">
+        <FeedbackWidget value={review.rating.toString()} readonly />
+      </div>
 
       {/* Quote */}
       <blockquote
@@ -90,6 +82,27 @@ function TestimonialCard({ review }: { review: any }) {
 }
 
 export function Testimonials() {
+  const [liveReviews, setLiveReviews] = useState<any[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    async function fetchReviews() {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("reviews")
+        .select("*")
+        .eq("status", "approved")
+        .order("created_at", { ascending: false });
+
+      if (!error && data) {
+        setLiveReviews(data);
+      }
+    }
+    fetchReviews();
+  }, []);
+
+  const allReviews = [...liveReviews, ...TESTIMONIALS];
+
   return (
     <section
       className="border-b overflow-hidden"
@@ -127,7 +140,7 @@ export function Testimonials() {
 
         {/* Infinite Marquees */}
         <div className="relative flex flex-col gap-4 md:gap-6 w-full py-4 -mx-[50vw] left-[50%] right-[50%]" style={{ width: '100vw' }}>
-          
+
           {/* Gradient Masks */}
           <div className="absolute inset-y-0 left-0 w-1/6 md:w-1/4 bg-gradient-to-r from-[var(--bg-panel)] to-transparent z-10 pointer-events-none" />
           <div className="absolute inset-y-0 right-0 w-1/6 md:w-1/4 bg-gradient-to-l from-[var(--bg-panel)] to-transparent z-10 pointer-events-none" />
@@ -137,10 +150,13 @@ export function Testimonials() {
             className="flex gap-4 md:gap-6 w-max"
             animate={{ x: ["0%", "-50%"] }}
             transition={{ ease: "linear", duration: 50, repeat: Infinity }}
-            whileHover={{ animationPlayState: "paused" }} // Wait, Framer motion doesn't natively support animationPlayState pause directly through whileHover like CSS does, but it's fine.
+            whileHover={{ animationPlayState: "paused" }}
           >
-            {[...TESTIMONIALS.slice(0, 6), ...TESTIMONIALS.slice(0, 6)].map((review, idx) => (
-              <TestimonialCard key={`top-${review.id}-${idx}`} review={review} />
+            {allReviews.map((review, idx) => (
+              <TestimonialCard key={`top-${review.id || idx}`} review={review} />
+            ))}
+            {allReviews.map((review, idx) => (
+              <TestimonialCard key={`top-dup-${review.id || idx}`} review={review} />
             ))}
           </motion.div>
 
@@ -149,32 +165,32 @@ export function Testimonials() {
             className="flex gap-4 md:gap-6 w-max"
             animate={{ x: ["-50%", "0%"] }}
             transition={{ ease: "linear", duration: 60, repeat: Infinity }}
+            whileHover={{ animationPlayState: "paused" }}
           >
-            {[...TESTIMONIALS.slice(6, 12), ...TESTIMONIALS.slice(6, 12)].map((review, idx) => (
-              <TestimonialCard key={`bot-${review.id}-${idx}`} review={review} />
+            {[...allReviews].reverse().map((review, idx) => (
+              <TestimonialCard key={`bot-${review.id || idx}`} review={review} />
+            ))}
+            {[...allReviews].reverse().map((review, idx) => (
+              <TestimonialCard key={`bot-dup-${review.id || idx}`} review={review} />
             ))}
           </motion.div>
         </div>
 
-        <motion.div
-          className="pt-16 flex flex-col items-center justify-center gap-6"
-          style={{ borderColor: "var(--border-subtle)" }}
-          initial={{ opacity: 0, y: 15 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.5, duration: 0.5 }}
-        >
-          <div className="text-center">
-            <h3 className="font-heading font-bold text-lg mb-1" style={{ color: "var(--text-primary)" }}>
-              How was your experience today?
-            </h3>
-            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-              Let us know! Your feedback helps us improve BioArtLab.
-            </p>
-          </div>
-
-          <FeedbackWidget />
-        </motion.div>
+        {/* CTA Section */}
+        <div className="mt-16 text-center">
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-2 px-6 py-3 rounded-full font-semibold transition-all hover:scale-105"
+            style={{
+              background: "var(--bg-sunken)",
+              color: "var(--text-primary)",
+              border: "1px solid var(--border-muted)"
+            }}
+          >
+            <PenLine size={18} />
+            Write a Review
+          </button>
+        </div>
 
         {/* Aggregate rating note */}
         <motion.div
@@ -190,6 +206,7 @@ export function Testimonials() {
         </motion.div>
 
       </div>
+      <WriteReviewModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </section>
   );
 }

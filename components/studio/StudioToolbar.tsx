@@ -13,18 +13,18 @@ import Image from "next/image";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 
 const TOOLS: { id: Tool; icon: React.ElementType; label: string; shortcut: string }[] = [
-  { id: "select",     icon: MousePointer2, label: "Select",     shortcut: "V" },
-  { id: "connection", icon: Spline,        label: "Connect",    shortcut: "L" },
+  { id: "select", icon: MousePointer2, label: "Select", shortcut: "V" },
+  { id: "connection", icon: Spline, label: "Connect", shortcut: "L" },
 ];
 
 const RATIOS = [
-  { label: "16:9",  sublabel: "Widescreen",    width: 1280, height: 720  },
-  { label: "4:3",   sublabel: "Standard",       width: 1024, height: 768  },
-  { label: "1:1",   sublabel: "Square",         width: 800,  height: 800  },
-  { label: "9:16",  sublabel: "Portrait",       width: 720,  height: 1280 },
-  { label: "3:4",   sublabel: "Portrait 3:4",   width: 768,  height: 1024 },
-  { label: "A4",    sublabel: "Print Portrait",  width: 794,  height: 1123 },
-  { label: "A4 ↔",  sublabel: "Print Landscape", width: 1123, height: 794  },
+  { label: "16:9", sublabel: "Widescreen", width: 1280, height: 720 },
+  { label: "4:3", sublabel: "Standard", width: 1024, height: 768 },
+  { label: "1:1", sublabel: "Square", width: 800, height: 800 },
+  { label: "9:16", sublabel: "Portrait", width: 720, height: 1280 },
+  { label: "3:4", sublabel: "Portrait 3:4", width: 768, height: 1024 },
+  { label: "A4", sublabel: "Print Portrait", width: 794, height: 1123 },
+  { label: "A4 ↔", sublabel: "Print Landscape", width: 1123, height: 794 },
 ];
 
 export function StudioToolbar() {
@@ -32,7 +32,7 @@ export function StudioToolbar() {
   const folders = useFolderStore((s) => s.folders);
   const addProject = useFolderStore((s) => s.addProject);
   const updateProject = useFolderStore((s) => s.updateProject); // Let's assume this doesn't exist yet, we will add it if needed, or we can just use set() in folders.
-  
+
   const [isNaming, setIsNaming] = useState(false);
   const [nameVal, setNameVal] = useState(projectName);
   // Keep nameVal in sync when projectName changes from store (e.g., loaded from DB)
@@ -101,7 +101,7 @@ export function StudioToolbar() {
   const initialLoadRef = useRef(true);
   const currentIdRef = useRef(slug);
   const latestDataRef = useRef({ projectName, shapes, folderId });
-  
+
   useEffect(() => {
     currentIdRef.current = slug;
   }, [slug]);
@@ -114,13 +114,13 @@ export function StudioToolbar() {
   const triggerAutoSave = useCallback(() => {
     setIsDirty(true);
     if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
-    
+
     autoSaveRef.current = setTimeout(async () => {
       setIsSaving(true);
       try {
         const { projectName: name, shapes: currentShapes, folderId: fId } = latestDataRef.current;
         const actualSlug = currentIdRef.current;
-        
+
         if (actualSlug === "new") {
           const newProj = await addProject({
             title: name,
@@ -154,16 +154,16 @@ export function StudioToolbar() {
     if (slug === "new" && shapes.length === 0) return;
     if (isLoadingProject) return;
     if (initialLoadRef.current) return;
-    
+
     // Trigger auto-save if there are shapes or if it's an existing project
     if (shapes.length > 0 || currentIdRef.current !== "new") {
       triggerAutoSave();
     }
-  }, [shapes, canvasBackground, triggerAutoSave, slug, isLoadingProject]);  const handleSaveName = () => {
+  }, [shapes, canvasBackground, triggerAutoSave, slug, isLoadingProject]); const handleSaveName = () => {
     const trimmed = nameVal.trim() || "Untitled Project";
     setProjectName(trimmed);
     setIsNaming(false);
-    
+
     // We update the ref immediately so the auto-save picks it up without waiting for React re-render
     latestDataRef.current.projectName = trimmed;
     triggerAutoSave();
@@ -172,7 +172,7 @@ export function StudioToolbar() {
   const handleSaveProject = async () => {
     const actualSlug = currentIdRef.current;
     if (!isDirty && actualSlug !== "new") return;
-    
+
     setIsSaving(true);
     const showToast = (msg: string, color = "#1B4332") => {
       const toast = document.createElement("div");
@@ -181,7 +181,7 @@ export function StudioToolbar() {
       document.body.appendChild(toast);
       setTimeout(() => toast.remove(), 3000);
     };
-    
+
     try {
       if (actualSlug === "new") {
         const newProj = await addProject({
@@ -226,6 +226,7 @@ export function StudioToolbar() {
       >
         <Image
           src="/Logo/logo-lit.png"
+          loading="eager"
           alt="BioArtLab"
           width={100}
           height={24}
@@ -376,15 +377,15 @@ export function StudioToolbar() {
             <p className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{ color: "var(--text-muted)" }}>Canvas Background</p>
             <div className="grid grid-cols-5 gap-1.5 mb-2">
               {[
-                { label: "White",       color: "#ffffff" },
-                { label: "Light Gray",  color: "#F5F5F0" },
-                { label: "Dark",        color: "#1C1A17" },
-                { label: "Navy",        color: "#0D1B2A" },
-                { label: "Sage",        color: "#D4E6D3" },
-                { label: "Cream",       color: "#FFF8E7" },
-                { label: "Sky",         color: "#E3F2FD" },
-                { label: "Lavender",    color: "#EDE7F6" },
-                { label: "Blush",       color: "#FCE4EC" },
+                { label: "White", color: "#ffffff" },
+                { label: "Light Gray", color: "#F5F5F0" },
+                { label: "Dark", color: "#1C1A17" },
+                { label: "Navy", color: "#0D1B2A" },
+                { label: "Sage", color: "#D4E6D3" },
+                { label: "Cream", color: "#FFF8E7" },
+                { label: "Sky", color: "#E3F2FD" },
+                { label: "Lavender", color: "#EDE7F6" },
+                { label: "Blush", color: "#FCE4EC" },
                 { label: "Transparent", color: "transparent" },
               ].map(({ label, color }) => (
                 <button
@@ -528,7 +529,7 @@ export function StudioToolbar() {
       </button>
 
       <div className="relative">
-        <button 
+        <button
           onClick={() => window.dispatchEvent(new CustomEvent("studio:open-export"))}
           className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full bg-gray-100 hover:bg-gray-200 transition-colors"
         >

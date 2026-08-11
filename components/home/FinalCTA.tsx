@@ -93,7 +93,7 @@ export function FinalCTA() {
               </span>
             </p>
             <Link
-              href="/studio"
+              href="/dashboard"
               className="group flex items-center justify-center gap-2 md:gap-3 py-2.5 md:py-3 px-6 md:px-8 bg-[var(--green-600)] border-[4px] md:border-[5px] border-[var(--green-200)] hover:bg-[var(--green-800)] hover:border-[var(--green-400)] active:border-[3px] md:active:border-[4px] text-white rounded-full transition-all duration-300 w-auto shadow-lg hover:shadow-xl self-start"
             >
               <span className="text-base md:text-xl font-bold tracking-wide">

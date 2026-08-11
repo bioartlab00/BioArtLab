@@ -10,7 +10,7 @@ const FOOTER_LINKS = {
     { href: "/notes/botany", label: "Botany" },
   ],
   Tools: [
-    { href: "/studio", label: "Figure Studio" },
+    { href: "/studio/new", label: "Figure Studio" },
     { href: "/jobs", label: "Science Jobs" },
   ],
 };
@@ -44,6 +44,7 @@ export function Footer() {
               <div className="flex items-center transition-transform duration-500 group-hover:scale-105">
                 <Image
                   src="/Logo/logo-lit.png"
+                  loading="eager"
                   alt="BioArtLab Logo"
                   width={180}
                   height={45}
@@ -75,6 +76,8 @@ export function Footer() {
                     <li key={href}>
                       <Link
                         href={href}
+                        title={`Go to ${label}`}
+                        aria-label={`Navigate to ${label}`}
                         className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--green-600)] transition-colors duration-300 flex items-center gap-2 group"
                       >
                         <span className="w-0 h-[1px] bg-[var(--green-600)] transition-all duration-300 group-hover:w-3 opacity-0 group-hover:opacity-100 hidden sm:block"></span>
@@ -102,9 +105,15 @@ export function Footer() {
         {/* Bottom Bar */}
         <div className="mt-16 md:mt-24 pt-8 border-t border-[var(--border-subtle)] flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex flex-col md:flex-row items-center gap-4 text-center md:text-left">
-            <Link href="/" className="inline-block opacity-40 hover:opacity-100 transition-all duration-300 grayscale hover:grayscale-0">
+            <Link
+              href="/"
+              title="Return to Homepage"
+              aria-label="Return to Homepage"
+              className="inline-block opacity-40 hover:opacity-100 transition-all duration-300 grayscale hover:grayscale-0"
+            >
               <Image
                 src="/Logo/logo-lit.png"
+                loading="eager"
                 alt="BioArtLab Logo"
                 width={100}
                 height={24}
@@ -130,6 +139,8 @@ export function Footer() {
               <Link
                 key={href}
                 href={href}
+                title={`Read our ${label}`}
+                aria-label={`Read our ${label}`}
                 className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors duration-300"
               >
                 {label}

@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import styles from "./PlantButton.module.css";
 
 export function PlantButton() {
   return (
-    <button className={styles.button}>
+    <Link href="/dashboard" className={styles.button}>
       Get Started free
       <div className={styles.icon1}>
         <svg xmlns="http://www.w3.org/2000/svg" xmlSpace="preserve" version="1.1" style={{ shapeRendering: "geometricPrecision", textRendering: "geometricPrecision", fillRule: "evenodd", clipRule: "evenodd" }} viewBox="0 0 208.52 511.88">
@@ -41,6 +42,6 @@ export function PlantButton() {
           </g>
         </svg>
       </div>
-    </button>
+    </Link>
   );
 }

@@ -9,7 +9,7 @@ import type { CanvasItem } from "@/lib/types";
 
 export function GlobalCanvas() {
   const pathname = usePathname();
-  const { 
+  const {
     isOpen, isMinimized, openCanvas, closeCanvas, toggleMinimize,
     canvas, addImageFromUrl, clearCanvas, updateItem, removeItem, bringForward
   } = useCanvasStore();
@@ -72,18 +72,18 @@ export function GlobalCanvas() {
     // 2. Try URL drop (from another browser window or item dragged out)
     const html = e.dataTransfer.getData("text/html");
     const url = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain");
-    
+
     let imgSrc = "";
     // Always prefer the absolute URL provided by the browser in uri-list
     if (url && url.startsWith("http")) {
       imgSrc = url;
-    } else if (html) { 
-      const match = html.match(/src="([^"]+)"/); 
-      if (match) imgSrc = match[1]; 
+    } else if (html) {
+      const match = html.match(/src="([^"]+)"/);
+      if (match) imgSrc = match[1];
       // Fix protocol-relative URLs
       if (imgSrc.startsWith("//")) imgSrc = "https:" + imgSrc;
     }
-    
+
     // Fallback regex check for images
     if (!imgSrc && url && url.match(/\.(jpeg|jpg|gif|png|svg|webp)$/i)) imgSrc = url;
 
@@ -105,11 +105,11 @@ export function GlobalCanvas() {
         if (item.type.indexOf("image") !== -1) {
           const file = item.getAsFile();
           if (!file) continue;
-          
+
           if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") {
             return; // let text inputs handle paste
           }
-          
+
           e.preventDefault();
           setIsUploading(true);
           try {
@@ -124,31 +124,22 @@ export function GlobalCanvas() {
         }
       }
     };
-    
+
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
   }, [isOpen, isMinimized, pathname, addImageFromUrl]);
 
 
   if (!isOpen) {
-    return (
-      <button
-        onClick={openCanvas}
-        className="hidden md:flex fixed bottom-6 right-6 z-[var(--z-canvas)] items-center justify-center w-14 h-14 bg-[var(--green-800)] text-white rounded-full shadow-lg hover:bg-[var(--green-600)] hover:scale-105 transition-all duration-200"
-        aria-label="Open Global Canvas"
-      >
-        <PenTool size={24} />
-      </button>
-    );
+    return null;
   }
 
   return (
     <div
-      className={`fixed z-[var(--z-canvas)] bg-white border border-[var(--border-subtle)] shadow-xl transition-all duration-300 flex flex-col overflow-hidden ${
-        isMinimized
+      className={`fixed z-[var(--z-canvas)] bg-white border border-[var(--border-subtle)] shadow-xl transition-all duration-300 flex flex-col overflow-hidden ${isMinimized
           ? "bottom-6 right-6 w-72 h-14 rounded-full"
           : "bottom-6 right-6 w-[350px] h-[450px] sm:w-[450px] sm:h-[550px] rounded-2xl"
-      }`}
+        }`}
     >
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] z-10">
@@ -185,7 +176,7 @@ export function GlobalCanvas() {
 
       {/* Body */}
       {!isMinimized && (
-        <div 
+        <div
           className="flex-1 relative overflow-hidden bg-[var(--bg-base)]"
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -249,7 +240,7 @@ export function GlobalCanvas() {
                   // Internal dragging data
                   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                   e.dataTransfer.setData(
-                    "application/x-global-canvas-item", 
+                    "application/x-global-canvas-item",
                     JSON.stringify({ id: item.id, offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top })
                   );
                 }}
@@ -257,9 +248,9 @@ export function GlobalCanvas() {
               >
                 {item.type === 'image' && item.src ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img 
-                    src={item.src} 
-                    alt="Canvas Item" 
+                  <img
+                    src={item.src}
+                    alt="Canvas Item"
                     className="w-full h-full object-contain pointer-events-none"
                     draggable={false}
                   />
@@ -268,7 +259,7 @@ export function GlobalCanvas() {
                     Unsupported Format
                   </div>
                 )}
-                
+
                 {/* Delete Button (shows on hover) */}
                 <button
                   onClick={(e) => {

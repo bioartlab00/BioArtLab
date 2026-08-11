@@ -165,7 +165,8 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
         {/* Brand & Logo */}
         <div className="p-6 pb-2 flex flex-col items-center">
           <Link href="/" className="flex items-center group w-full mb-8 justify-center">
-            <Image src="/Logo/logo-lit.png" alt="BioArtLab Logo" width={140} height={32} className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-light" />
+            <Image src="/Logo/logo-lit.png"
+              loading="eager" alt="BioArtLab Logo" width={140} height={32} className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-light" />
             <Image src="/Logo/logo-drk.png" alt="BioArtLab Logo" width={140} height={32} className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-105 rounded-lg show-on-dark" />
           </Link>
         </div>
@@ -207,7 +208,7 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
           })}
 
           {/* Folders Section */}
-          <div 
+          <div
             className="flex items-center justify-between mt-6 mb-2 px-2 cursor-pointer group"
             onClick={() => setIsFoldersExpanded(!isFoldersExpanded)}
           >

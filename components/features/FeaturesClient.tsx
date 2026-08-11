@@ -315,7 +315,7 @@ export function FeaturesClient() {
                     alt="BioArtLab infinite canvas with biology diagrams"
                     fill
                     sizes="(max-width: 768px) 100vw, 700px"
-                    className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
+                    className="object-contain object-top transition-transform  duration-700 group-hover:scale-105"
                   />
                 </div>
                 <div
@@ -721,17 +721,18 @@ export function FeaturesClient() {
             <motion.div variants={fadeUp} className="mb-6 flex justify-center">
               <Image
                 src="/Logo/logo-lit.png"
+                loading="eager"
                 alt="BioArtLab Logo"
                 width={120}
                 height={40}
                 className="h-10 w-auto object-contain show-on-light"
               />
               <Image
-                src="/Logo/logo-dark.png"
+                src="/Logo/logo-drk.png"
                 alt="BioArtLab Logo"
-                width={120}
-                height={40}
-                className="h-10 w-auto object-contain show-on-dark"
+                width={160}
+                height={50}
+                className="h-12 w-auto object-contain show-on-dark opacity-80"
               />
             </motion.div>
             <motion.h2

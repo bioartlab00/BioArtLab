@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase/client";
+import { createClient } from "@/utils/supabase/client";
 
 /**
  * Compresses an image file in the browser before upload
@@ -52,6 +52,7 @@ export async function uploadToSupabase(file: File): Promise<{ url: string; width
   const { blob, width, height } = await compressImage(file);
 
   // 3. Upload to Supabase 'uploads' bucket
+  const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const userId = user?.id || "anonymous";
   const ext = file.type === "image/png" || file.type === "image/webp" ? "webp" : "jpeg";

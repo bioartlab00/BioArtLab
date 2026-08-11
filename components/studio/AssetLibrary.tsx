@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { useStudioStore, Tool } from "@/store/studio";
 import { uploadToSupabase } from "@/utils/upload";
 import { ChevronLeft, Search, Upload, ImageIcon, Type, Shapes, Cloud, Trash2, FlaskConical } from "lucide-react";
-import { supabase } from "@/lib/supabase/client";
+import { createClient } from "@/utils/supabase/client";
 import { BIOICONS_CATALOG, BIOICON_CATEGORIES } from "@/lib/bioicons-catalog";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -265,15 +265,16 @@ export function AssetLibrary() {
   useEffect(() => {
     async function fetchTemplates() {
       setLoadingTemplates(true);
-      const { data, error } = await supabase
-        .from("projects")
-        .select("id, title, thumbnail_url, shapes")
-        .order("created_at", { ascending: false });
-      
-      if (!error && data) {
-        setCloudTemplates(data);
-      }
-      setLoadingTemplates(false);
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("projects")
+          .select("id, title, thumbnail_url, shapes")
+          .order("created_at", { ascending: false });
+        
+        if (!error && data) {
+          setCloudTemplates(data);
+        }
+        setLoadingTemplates(false);
     }
     fetchTemplates();
   }, []);
@@ -281,6 +282,7 @@ export function AssetLibrary() {
   // Fetch upload history from Supabase bucket
   useEffect(() => {
     async function fetchUploads() {
+      const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       const userId = user?.id || "anonymous";
       const { data, error } = await supabase.storage.from("uploads").list(userId);
@@ -620,6 +622,7 @@ export function AssetLibrary() {
                         onClick={async (e) => {
                           e.stopPropagation();
                           if (window.confirm("Are you sure you want to delete this image?")) {
+                            const supabase = createClient();
                             const { data: { user } } = await supabase.auth.getUser();
                             const userId = user?.id || "anonymous";
                             const { error } = await supabase.storage.from("uploads").remove([`${userId}/${img.name}`]);

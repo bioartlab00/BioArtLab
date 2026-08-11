@@ -17,14 +17,14 @@ const USE_CASES = [
     title: "For Study Notes",
     description: "Embed interactive diagrams directly into your digital notes for better retention, revision, and active recall.",
     icon: BookOpen,
-    image: "/showcase/notion-notes-white.png",
+    image: "/features/notes-hero.png",
   },
   {
     id: "presentations",
     title: "For Presentations",
     description: "Create stunning, transparent-background SVGs that look incredibly professional on any PowerPoint or Keynote slide.",
     icon: Presentation,
-    image: "/showcase/presentation-slide-white.png",
+    image: "/features/canvas-hero.png",
   }
 ];
 
@@ -34,7 +34,7 @@ export function UseCaseTabs() {
   return (
     <section className="py-10 md:py-16 bg-[var(--bg-base)] border-b border-[var(--border-subtle)] overflow-hidden">
       <div className="container-base max-w-5xl mx-auto px-6">
-        
+
         {/* Header */}
         <div className="text-center mb-8">
           <p className="text-xs font-bold uppercase tracking-widest text-[var(--green-600)] mb-3">
@@ -56,20 +56,18 @@ export function UseCaseTabs() {
                 key={useCase.id}
                 onMouseEnter={() => setActiveTab(useCase.id)}
                 onClick={() => setActiveTab(useCase.id)}
-                className={`relative rounded-[24px] border bg-[var(--bg-surface)] overflow-hidden transition-all duration-700 ease-[var(--ease-bounce)] cursor-pointer group ${
-                  isActive 
-                    ? "h-[400px] lg:h-full lg:flex-[6] border-[var(--green-600)] shadow-[0_10px_40px_-10px_rgba(82,183,136,0.2)]" 
-                    : "h-[64px] lg:h-full lg:flex-1 lg:hover:flex-[1.2] border-[var(--border-muted)] hover:border-[var(--green-800)] shadow-lg"
-                }`}
+                className={`relative rounded-[24px] border bg-[var(--bg-surface)] overflow-hidden transition-all duration-700 ease-[var(--ease-bounce)] cursor-pointer group ${isActive
+                  ? "h-100 lg:h-full lg:flex-6 border-green-600  shadow-[0_10px_40px_-10px_rgba(82,183,136,0.2)]"
+                  : "h-[64px] lg:h-full lg:flex-1 lg:hover:flex-[1.2] border-[var(--border-muted)] hover:border-[var(--green-800)] shadow-lg"
+                  }`}
               >
                 {/* 
                   STATE 1: COLLAPSED 
                   Visible when inactive.
                 */}
-                <div 
-                  className={`absolute inset-0 flex flex-row lg:flex-col items-center justify-start lg:justify-center px-5 lg:px-0 transition-opacity duration-500 delay-100 ${
-                    isActive ? "opacity-0 pointer-events-none" : "opacity-100"
-                  }`}
+                <div
+                  className={`absolute inset-0 flex flex-row lg:flex-col items-center justify-start lg:justify-center px-5 lg:px-0 transition-opacity duration-500 delay-100 ${isActive ? "opacity-0 pointer-events-none" : "opacity-100"
+                    }`}
                 >
                   <div className="lg:absolute lg:top-8 lg:left-1/2 lg:-translate-x-1/2 mr-4 lg:mr-0">
                     <Icon className="w-5 h-5 lg:w-6 lg:h-6 text-[var(--green-600)] opacity-70" />
@@ -85,10 +83,9 @@ export function UseCaseTabs() {
                   STATE 2: EXPANDED 
                   Visible when active. 
                 */}
-                <div 
-                  className={`absolute inset-0 p-5 lg:p-6 flex flex-col lg:flex-row gap-5 lg:gap-6 transition-opacity duration-500 delay-200 ${
-                    isActive ? "opacity-100" : "opacity-0 pointer-events-none"
-                  }`}
+                <div
+                  className={`absolute inset-0 p-5 lg:p-6 flex flex-col lg:flex-row gap-5 lg:gap-6 transition-opacity duration-500 delay-200 ${isActive ? "opacity-100" : "opacity-0 pointer-events-none"
+                    }`}
                 >
                   {/* Text content */}
                   <div className="flex flex-col justify-center lg:min-w-[240px] lg:max-w-[280px] shrink-0">
@@ -106,7 +103,7 @@ export function UseCaseTabs() {
                   {/* Browser mockup */}
                   <div className="flex-1 w-full h-full flex items-center justify-center relative min-w-0">
                     <div className="w-full h-full max-h-[400px] bg-white dark:bg-[#202124] rounded-xl flex flex-col overflow-hidden shadow-2xl border border-[var(--border-subtle)]">
-                      
+
                       {/* Browser Header */}
                       <div className="bg-[#E5E5E5] dark:bg-[#202124] h-8 md:h-10 flex items-end px-3 gap-2 pt-2 shrink-0">
                         <div className="bg-white dark:bg-[#323639] h-7 md:h-8 px-3 rounded-t-lg flex items-center gap-2 relative min-w-[120px] border-b-0">
@@ -142,7 +139,7 @@ export function UseCaseTabs() {
                           alt={useCase.title}
                           fill
                           sizes="(max-width: 768px) 100vw, 50vw"
-                          className="object-contain p-2 md:p-4"
+                          className="object-contain "
                           priority
                         />
                       </div>

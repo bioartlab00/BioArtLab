@@ -30,9 +30,13 @@ export async function updateSession(request: NextRequest) {
   // Do not run code between createServerClient and
   // supabase.auth.getUser(). A simple mistake could make it very hard to debug
   // issues with cross-browser cookies across mobile browsers.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  let user = null;
+  try {
+    const { data } = await supabase.auth.getUser()
+    user = data.user;
+  } catch (err) {
+    console.warn("Supabase auth timeout in middleware (safe to ignore in local dev).");
+  }
 
   // Protect the /studio route (Handled client/server-side now to show blur popup)
   // if (
