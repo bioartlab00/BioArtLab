@@ -2,12 +2,12 @@
 
 import { useEffect } from "react";
 import { useFolderStore, fetchFoldersAndProjects, type Folder, type Project } from "@/store/folders";
-import { fetchNotes } from "@/store/notes";
+import { useNotesStore, fetchNotes, type UserNote } from "@/store/notes";
 
 interface Props {
   initialFolders?: Folder[];
   initialProjects?: any[];
-  initialNotes?: any[];
+  initialNotes?: UserNote[];
 }
 
 export function SupabaseDataInitializer({ initialFolders, initialProjects, initialNotes }: Props) {
@@ -25,11 +25,14 @@ export function SupabaseDataInitializer({ initialFolders, initialProjects, initi
       }));
       useFolderStore.setState({ folders: initialFolders, projects });
     } else {
-      // Fallback: client fetch
       fetchFoldersAndProjects();
     }
-    // Always (re)fetch notes since server already has them but we may not have useNotesStore imported here
-    fetchNotes();
+
+    if (initialNotes) {
+      useNotesStore.setState({ notes: initialNotes, isLoaded: true });
+    } else {
+      fetchNotes();
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -228,6 +228,12 @@
   transform: translateX(300%) scaleX(1);
   opacity: 1;
 }
+.rd-5:checked ~ .bar,
+.rd-5:checked ~ .slidebar,
+.rd-5 + label:hover ~ .slidebar {
+  transform: translateX(400%) scaleX(1);
+  opacity: 1;
+}
 
 /* Ensure transitions still apply */
 .bar, .slidebar {

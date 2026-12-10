@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Image as ImageIcon, FileText, Download } from "lucide-react";
+import { X, Image as ImageIcon, FileText, Presentation } from "lucide-react";
+import { createClient } from "@/utils/supabase/client";
+import { LoginPromptModal } from "@/components/auth/LoginPromptModal";
 
 export function ExportModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [includeBg, setIncludeBg] = useState(true);
+  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);
@@ -13,9 +16,15 @@ export function ExportModal() {
     return () => window.removeEventListener("studio:open-export", handleOpen);
   }, []);
 
-  if (!isOpen) return null;
+  const handleExport = async (format: "png" | "pdf" | "pptx") => {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setIsOpen(false);
+      setShowLoginPrompt(true);
+      return;
+    }
 
-  const handleExport = (format: "png" | "pdf") => {
     window.dispatchEvent(new CustomEvent(`studio:export-${format}`, { 
       detail: { includeBackground: includeBg } 
     }));
@@ -23,8 +32,16 @@ export function ExportModal() {
   };
 
   return (
+    <>
+      <LoginPromptModal
+        isOpen={showLoginPrompt}
+        onClose={() => setShowLoginPrompt(false)}
+        title="Sign in to download your diagram"
+        description="Building diagrams on the BioArtLab Canvas is free to try. Log in or create a free account to export high-resolution PNG, PDF, and PowerPoint files."
+      />
+      {isOpen && (
     <div className="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center p-8 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl flex flex-col w-full max-w-sm overflow-hidden animate-in fade-in zoom-in duration-200">
+      <div className="bg-white rounded-2xl shadow-2xl flex flex-col w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
         
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
@@ -54,29 +71,41 @@ export function ExportModal() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <button 
               onClick={() => handleExport("png")}
-              className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-gray-200 hover:border-green-400 hover:bg-green-50 transition-all group"
+              className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-gray-200 hover:border-green-400 hover:bg-green-50 transition-all group cursor-pointer"
             >
               <div className="p-3 bg-gray-50 rounded-full group-hover:bg-green-100 transition-colors">
-                <ImageIcon className="text-gray-600 group-hover:text-green-600" size={24} />
+                <ImageIcon className="text-gray-600 group-hover:text-green-600" size={22} />
               </div>
-              <span className="font-semibold text-gray-700 group-hover:text-green-700">PNG Image</span>
+              <span className="font-semibold text-sm text-gray-700 group-hover:text-green-700">PNG Image</span>
             </button>
 
             <button 
               onClick={() => handleExport("pdf")}
-              className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-gray-200 hover:border-red-400 hover:bg-red-50 transition-all group"
+              className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-gray-200 hover:border-red-400 hover:bg-red-50 transition-all group cursor-pointer"
             >
               <div className="p-3 bg-gray-50 rounded-full group-hover:bg-red-100 transition-colors">
-                <FileText className="text-gray-600 group-hover:text-red-600" size={24} />
+                <FileText className="text-gray-600 group-hover:text-red-600" size={22} />
               </div>
-              <span className="font-semibold text-gray-700 group-hover:text-red-700">PDF Document</span>
+              <span className="font-semibold text-sm text-gray-700 group-hover:text-red-700">PDF Doc</span>
+            </button>
+
+            <button 
+              onClick={() => handleExport("pptx")}
+              className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-gray-200 hover:border-orange-400 hover:bg-orange-50 transition-all group cursor-pointer"
+            >
+              <div className="p-3 bg-gray-50 rounded-full group-hover:bg-orange-100 transition-colors">
+                <Presentation className="text-gray-600 group-hover:text-orange-600" size={22} />
+              </div>
+              <span className="font-semibold text-sm text-gray-700 group-hover:text-orange-700">PPT Slide</span>
             </button>
           </div>
         </div>
       </div>
     </div>
+      )}
+    </>
   );
 }

@@ -36,6 +36,7 @@ export function ThemeNavTabs() {
   const isFeatures = pathname === "/features";
   const isJobs = pathname === "/jobs";
   const isNotes = pathname.startsWith("/notes");
+  const isExplore = pathname.startsWith("/explore");
 
   return (
     <div className="flex items-center">
@@ -92,6 +93,18 @@ export function ThemeNavTabs() {
           />
           <label style={{ "--index": 2 } as React.CSSProperties} className={styles.label} htmlFor="rd-3">
             <span>Notes</span>
+          </label>
+
+          <input
+            className={`${styles["rd-4"]} hidden`}
+            name="radio"
+            id="rd-4"
+            type="radio"
+            checked={isExplore}
+            onChange={() => handleNav("/explore")}
+          />
+          <label style={{ "--index": 3 } as React.CSSProperties} className={styles.label} htmlFor="rd-4">
+            <span>Explore</span>
           </label>
 
           <div className={styles.bar}></div>

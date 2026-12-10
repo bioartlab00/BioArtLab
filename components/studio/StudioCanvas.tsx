@@ -1246,7 +1246,7 @@ export function StudioCanvas() {
 
   // ── Export ─────────────────────────────────────────────────
   useEffect(() => {
-    const handleExport = async (e: Event, format: "png" | "pdf") => {
+    const handleExport = async (e: Event, format: "png" | "pdf" | "pptx") => {
       const customEvent = e as CustomEvent<{ includeBackground: boolean }>;
       const { includeBackground } = customEvent.detail || { includeBackground: true };
       
@@ -1265,15 +1265,99 @@ export function StudioCanvas() {
         slide.style.boxShadow = "none";
       }
 
-      const canvas = await html2canvas(slide, { 
-        scale: 2, 
-        useCORS: true, 
-        backgroundColor: null
-      });
+      // Convert all images (external, relative, blob, or SVG) to PNG data URLs
+      // so html2canvas never drops CORS-blocked, SVG, or blob images.
+      const imgElements = Array.from(slide.querySelectorAll("img"));
+      const originalSrcs: { img: HTMLImageElement; src: string; crossOrigin: string | null }[] = [];
 
-      if (!includeBackground) {
-        slide.style.background = originalBg;
-        slide.style.boxShadow = originalShadow;
+      const rasterizeToPng = async (imgEl: HTMLImageElement, src: string): Promise<string | null> => {
+        const loadImage = (targetSrc: string, useCors: boolean) =>
+          new Promise<HTMLImageElement>((resolve, reject) => {
+            const tmp = new window.Image();
+            if (useCors) tmp.crossOrigin = "anonymous";
+            tmp.onload = () => resolve(tmp);
+            tmp.onerror = reject;
+            tmp.src = targetSrc;
+          });
+
+        const fetchBlobDataUrl = async (targetUrl: string): Promise<string> => {
+          const res = await fetch(targetUrl, { mode: "cors" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const blob = await res.blob();
+          return await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+        };
+
+        try {
+          let loaded: HTMLImageElement;
+          if (src.startsWith("data:") || src.startsWith("blob:") || src.startsWith("/")) {
+            loaded = await loadImage(src, false);
+          } else {
+            try {
+              const directData = await fetchBlobDataUrl(src);
+              loaded = await loadImage(directData, false);
+            } catch {
+              const proxiedData = await fetchBlobDataUrl(`/api/image-proxy?url=${encodeURIComponent(src)}`);
+              loaded = await loadImage(proxiedData, false);
+            }
+          }
+
+          const rect = imgEl.getBoundingClientRect();
+          const targetW = Math.max(loaded.naturalWidth || 0, Math.round(rect.width * 2), 1);
+          const targetH = Math.max(loaded.naturalHeight || 0, Math.round(rect.height * 2), 1);
+          const offscreen = document.createElement("canvas");
+          offscreen.width = targetW;
+          offscreen.height = targetH;
+          const ctx = offscreen.getContext("2d");
+          if (!ctx) return null;
+          ctx.drawImage(loaded, 0, 0, targetW, targetH);
+          return offscreen.toDataURL("image/png");
+        } catch {
+          return null;
+        }
+      };
+
+      await Promise.all(
+        imgElements.map(async (img) => {
+          const src = img.getAttribute("src") || "";
+          if (!src) return;
+          // Skip already-raster PNG/JPEG data URLs
+          if (src.startsWith("data:image/png") || src.startsWith("data:image/jpeg")) return;
+          const pngDataUrl = await rasterizeToPng(img, src);
+          if (pngDataUrl) {
+            originalSrcs.push({ img, src, crossOrigin: img.getAttribute("crossorigin") });
+            img.removeAttribute("crossorigin");
+            img.src = pngDataUrl;
+            if (img.decode) {
+              await img.decode().catch(() => {});
+            }
+          }
+        })
+      );
+
+      let canvas: HTMLCanvasElement;
+      try {
+        canvas = await html2canvas(slide, { 
+          scale: 2, 
+          useCORS: true, 
+          allowTaint: false,
+          backgroundColor: null
+        });
+      } finally {
+        for (const item of originalSrcs) {
+          if (item.crossOrigin !== null) {
+            item.img.setAttribute("crossorigin", item.crossOrigin);
+          }
+          item.img.src = item.src;
+        }
+        if (!includeBackground) {
+          slide.style.background = originalBg;
+          slide.style.boxShadow = originalShadow;
+        }
       }
 
       const projectName = useStudioStore.getState().projectName || "Untitled";
@@ -1295,6 +1379,24 @@ export function StudioCanvas() {
         
         pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, width, height);
         pdf.save(`${projectName}.pdf`);
+      } else if (format === "pptx") {
+        const PptxGenJS = (await import("pptxgenjs")).default;
+        const { width, height } = useStudioStore.getState().slideSize;
+        const pptx = new PptxGenJS();
+        const layoutWidth = 10;
+        const layoutHeight = Number(((height / width) * layoutWidth).toFixed(2));
+        pptx.defineLayout({ name: "STUDIO_CUSTOM", width: layoutWidth, height: layoutHeight });
+        pptx.layout = "STUDIO_CUSTOM";
+        pptx.title = projectName;
+        const slidePpt = pptx.addSlide();
+        slidePpt.addImage({
+          data: canvas.toDataURL("image/png"),
+          x: 0,
+          y: 0,
+          w: "100%",
+          h: "100%",
+        });
+        await pptx.writeFile({ fileName: `${projectName}.pptx` });
       }
       
       if (prev) setTimeout(() => useStudioStore.getState().selectShape(prev), 100);
@@ -1302,13 +1404,16 @@ export function StudioCanvas() {
 
     const onPng = (e: Event) => handleExport(e, "png");
     const onPdf = (e: Event) => handleExport(e, "pdf");
+    const onPptx = (e: Event) => handleExport(e, "pptx");
 
     const targetWin = viewRef.current?.ownerDocument?.defaultView || window;
     targetWin.addEventListener("studio:export-png", onPng);
     targetWin.addEventListener("studio:export-pdf", onPdf);
+    targetWin.addEventListener("studio:export-pptx", onPptx);
     return () => {
       targetWin.removeEventListener("studio:export-png", onPng);
       targetWin.removeEventListener("studio:export-pdf", onPdf);
+      targetWin.removeEventListener("studio:export-pptx", onPptx);
     };
   }, [shapes]);
 

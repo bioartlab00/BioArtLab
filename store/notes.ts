@@ -182,7 +182,7 @@ export const fetchNotes = async () => {
 
   const { data, error } = await supabase
     .from('notes')
-    .select('*, categories(slug)')
+    .select('id, slug, title, category_slug, tags, cover_emoji, created_at, updated_at, word_count, reading_time_min, publish_status, folder_id')
     .eq('user_id', user.id)
     .order('updated_at', { ascending: false });
 
@@ -191,8 +191,8 @@ export const fetchNotes = async () => {
       id: n.id,
       slug: n.slug,
       title: n.title,
-      content: typeof n.content === 'object' ? JSON.stringify(n.content) : n.content,
-      category: n.category_slug || n.categories?.slug || "general",
+      content: "",
+      category: n.category_slug || "general",
       tags: n.tags || [],
       coverEmoji: n.cover_emoji || "📓",
       createdAt: n.created_at,

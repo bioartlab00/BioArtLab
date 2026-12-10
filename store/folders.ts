@@ -241,8 +241,16 @@ export const fetchFoldersAndProjects = async () => {
   }
 
   const [foldersRes, projectsRes] = await Promise.all([
-    supabase.from('folders').select('*').eq('user_id', user.id).order('created_at', { ascending: true }),
-    supabase.from('projects').select('*').eq('user_id', user.id).order('updated_at', { ascending: false })
+    supabase
+      .from('folders')
+      .select('id, name, slug, created_at, is_pinned, parent_id, color_id')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('projects')
+      .select('id, title, category_id, updated_at, thumbnail_url, accent_color, folder_id')
+      .eq('user_id', user.id)
+      .order('updated_at', { ascending: false })
   ]);
 
   if (foldersRes.data && projectsRes.data) {

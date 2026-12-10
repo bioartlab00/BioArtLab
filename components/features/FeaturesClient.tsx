@@ -653,42 +653,42 @@ export function FeaturesClient() {
               <FeatureCard
                 icon={Search}
                 title="Smart Note Search"
-                description="Full-text search across all 200+ notes. Filter by discipline, topic tag, or keyword in milliseconds."
+                description="Full-text search across curated biology notes. Filter by 12 disciplines, subtopic tags, or keywords in milliseconds."
                 accentColor="var(--green-800)"
                 bgColor="var(--green-100)"
               />
               <FeatureCard
                 icon={Layers}
-                title="Multi-Layer Canvas"
-                description="Build complex publication figures with a full layer management system — group, lock, and reorder."
+                title="Multi-Layer Poster & Figure Canvas"
+                description="Design publication-ready diagrams and A4/16:9 scientific posters with anchored connectors, layers, and AI background removal."
                 accentColor="#6A1D94"
                 bgColor="#F5E8FD"
               />
               <FeatureCard
-                icon={Zap}
-                title="Instant Templates"
-                description="Start fast with pre-built figure templates for common biology experiments and diagrams."
+                icon={FileImage}
+                title="2,700+ Scientific BioIcons"
+                description="Access thousands of curated biology, anatomy, genetics, and lab equipment vectors ready to drag onto your canvas."
                 accentColor="#BF360C"
                 bgColor="#FFF3E0"
               />
               <FeatureCard
                 icon={BookOpen}
-                title="Reading Progress"
-                description="Track your study progress across notes with our built-in reading time and bookmark system."
+                title="Rich Scientific Note Editor"
+                description="Write with subscript/superscript chemistry notation, callout blocks, key terms, and live embedded canvas diagrams."
                 accentColor="var(--green-800)"
                 bgColor="var(--green-100)"
               />
               <FeatureCard
                 icon={Grid3x3}
-                title="Category Filtering"
-                description="Drill down from 11 top-level disciplines into specific subtopic tags on every category page."
+                title="Folders & Personal Collections"
+                description="Organize your diagrams and research notes into color-coded, nested folders with quick search and pinning."
                 accentColor="#1D5F85"
                 bgColor="#E8F4FD"
               />
               <FeatureCard
                 icon={Download}
-                title="Zero Lock-in"
-                description="Everything exports cleanly. Your figures and work are always yours — no subscriptions needed."
+                title="PNG, PDF & PowerPoint (PPTX) Exports"
+                description="Export your notes directly to PowerPoint decks or PDFs, and download transparent-background PNGs with zero lock-in."
                 accentColor="#880E4F"
                 bgColor="#FCE4EC"
               />
@@ -757,7 +757,7 @@ export function FeaturesClient() {
             </motion.p>
             <motion.div variants={fadeUp} className="flex flex-wrap items-center justify-center gap-4">
               <Link
-                href="/studio"
+                href="/studio/new"
                 className="inline-flex items-center gap-2 px-8 py-4 rounded-full font-semibold transition-all hover:scale-105 hover:shadow-xl"
                 style={{ background: "var(--green-800)", color: "#ffffff", boxShadow: "0 6px 24px rgba(45,106,79,0.35)" }}
               >

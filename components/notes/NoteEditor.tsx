@@ -35,6 +35,8 @@ import { DiagramExtension } from "./extensions/DiagramBlock";
 import { DiagramPickerModal } from "./DiagramPickerModal";
 import { exportToPDF } from "@/utils/export-pdf";
 import { exportToPPTX } from "@/utils/export-pptx";
+import { createClient } from "@/utils/supabase/client";
+import { LoginPromptModal } from "@/components/auth/LoginPromptModal";
 
 // ─────────────────────────────────────────────────────────────
 // Image compression (same as canvas)
@@ -234,6 +236,7 @@ export function NoteEditor({ content, onChange, editable = true, children, title
   const downloadButtonRef = useRef<HTMLDivElement>(null);
   const [linkMenuPos, setLinkMenuPos] = useState({ top: 0, left: 0 });
   const [downloadMenuPos, setDownloadMenuPos] = useState({ top: 0, left: 0 });
+  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [, forceUpdate] = useState({});
 
   useEffect(() => {
@@ -267,6 +270,13 @@ export function NoteEditor({ content, onChange, editable = true, children, title
 
   const handleExportPDF = async () => {
     setShowDownloadMenu(false);
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setShowLoginPrompt(true);
+      return;
+    }
+
     setIsExporting(true);
     
     try {
@@ -281,6 +291,13 @@ export function NoteEditor({ content, onChange, editable = true, children, title
 
   const handleExportPPTX = async () => {
     setShowDownloadMenu(false);
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setShowLoginPrompt(true);
+      return;
+    }
+
     setIsExporting(true);
     try {
       const json = editor?.getJSON();
@@ -682,6 +699,12 @@ export function NoteEditor({ content, onChange, editable = true, children, title
             setUploading(false);
           }
         }}
+      />
+      <LoginPromptModal
+        isOpen={showLoginPrompt}
+        onClose={() => setShowLoginPrompt(false)}
+        title="Sign in to download this note"
+        description="Reading and studying notes on BioArtLab is completely free. Log in or create a free account to export notes as PDF or PowerPoint."
       />
     </div>
   );

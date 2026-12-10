@@ -211,6 +211,13 @@ export function Navbar() {
             >
               Notes
             </Link>
+            <Link
+              href="/explore"
+              className="px-4 py-3 rounded-xl font-medium"
+              style={{ color: "var(--text-primary)", background: "var(--bg-sunken)" }}
+            >
+              Explore
+            </Link>
             {user && (
               <Link
                 href="/dashboard"
