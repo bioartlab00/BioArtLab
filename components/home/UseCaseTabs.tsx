@@ -127,7 +127,7 @@ export function UseCaseTabs() {
                         </div>
                         <div className="flex-1 bg-neutral-100 dark:bg-[#202124] rounded-full h-7 px-3 flex items-center">
                           <span className="text-xs text-neutral-500 truncate">
-                            bioartlab.com/{useCase.id}
+                            bioartlabs.com/{useCase.id}
                           </span>
                         </div>
                       </div>

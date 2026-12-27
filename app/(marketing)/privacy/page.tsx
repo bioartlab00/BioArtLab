@@ -44,7 +44,7 @@ export default function PrivacyPage() {
 
           <h2 className="text-2xl font-bold mt-8 mb-4">5. Contact Us</h2>
           <p className="mb-4 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            If you have any questions about this Privacy Policy, please contact us at privacy@bioartlab.com.
+            If you have any questions about this Privacy Policy, please contact us at privacy@bioartlabs.com.
           </p>
         </div>
       </div>
