@@ -7,11 +7,12 @@ import { FinalCTA } from "@/components/home/FinalCTA";
 import { Testimonials } from "@/components/home/Testimonials";
 
 export const metadata: Metadata = {
-  title: "BioArtLab | Life Science Figure Maker & Biology Notes",
+  title: "BioArtLab | Free Biology Figure Maker, Canvas & Study Notes",
   description:
-    "BioArtLab is the #1 free Life Science Figure Maker. Create publication-ready scientific diagrams, explore curated biology notes across 12 disciplines, and build your ideas on an infinite scientific canvas.",
+    "BioArtLab is the free life science figure maker and biology study workspace. Create publication-ready diagrams with 2,700+ BioIcons, explore biology notes across 12 disciplines, and export to PNG, PDF, and PPT.",
   keywords: [
     "Life Science Figure Maker",
+    "Free BioRender Alternative",
     "Biology Diagram Tool",
     "Scientific Figure Software",
     "Biology Notes Online",
@@ -22,18 +23,31 @@ export const metadata: Metadata = {
     "Biology Study Notes",
     "Molecular Biology Figures",
   ],
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
-    title: "BioArtLab | Life Science Figure Maker & Biology Notes",
+    title: "BioArtLab | Free Biology Figure Maker, Canvas & Study Notes",
     description:
-      "The premium free workspace for life science researchers and students. Create scientific figures, explore biology notes, and build on an infinite canvas.",
+      "Create publication-ready scientific figures with 2,700+ BioIcons, explore curated biology notes, and export to PNG, PDF, and PPTX — completely free.",
+    url: "https://bioartlabs.com",
     type: "website",
     siteName: "BioArtLab",
+    images: [
+      {
+        url: "/Logo/BioArtlab.png",
+        width: 1200,
+        height: 630,
+        alt: "BioArtLab — Where Biology Meets Art",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "BioArtLab | Life Science Figure Maker",
+    title: "BioArtLab | Free Biology Figure Maker & Canvas",
     description:
       "Create publication-ready scientific figures and explore curated biology notes — completely free.",
+    images: ["/Logo/BioArtlab.png"],
   },
   robots: {
     index: true,
@@ -47,21 +61,28 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      name: "BioArtLab",
+      url: "https://bioartlabs.com",
+      logo: "https://bioartlabs.com/Logo/BioArtlab.png",
+    },
+    {
       "@type": "WebSite",
       name: "BioArtLab",
-      url: "https://bioartlab.com",
+      url: "https://bioartlabs.com",
       description:
-        "Free life science figure maker and biology notes platform for researchers and students.",
+        "Free life science figure maker, scientific canvas, and biology notes platform for researchers and students.",
       potentialAction: {
         "@type": "SearchAction",
-        target: "https://bioartlab.com/notes?q={search_term_string}",
+        target: "https://bioartlabs.com/notes?q={search_term_string}",
         "query-input": "required name=search_term_string",
       },
     },
     {
       "@type": "SoftwareApplication",
       name: "BioArtLab Figure Studio",
-      applicationCategory: "EducationApplication",
+      url: "https://bioartlabs.com/studio/new",
+      applicationCategory: "EducationalApplication",
       operatingSystem: "Web",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       aggregateRating: {

@@ -28,28 +28,69 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://bioartlabs.com"),
   title: {
-    default: "BioArtLab — Where Biology Meets Art",
+    default: "BioArtLab — Free Biology Figure Maker, Canvas & Study Notes",
     template: "%s | BioArtLab",
   },
   description:
-    "Premium life science workspace for researchers and students. Curated biology notes, interactive figure builder, and a global canvas — all in one place.",
+    "Create publication-ready scientific diagrams, explore 2,700+ biology icons on an infinite canvas, and study curated biology notes across 12 disciplines — completely free.",
   keywords: [
-    "biology notes",
-    "life science figure maker",
-    "biology diagram tool",
-    "science canvas",
     "BioArtLab",
+    "BioRender alternative free",
+    "biology diagram maker",
+    "life science figure maker",
+    "scientific figure software",
+    "scientific canvas",
+    "biology notes",
+    "biology study notes",
+    "molecular biology diagrams",
+    "science illustration tool",
   ],
-  authors: [{ name: "BioArtLab" }],
+  authors: [{ name: "BioArtLab", url: "https://bioartlabs.com" }],
+  creator: "BioArtLab",
+  publisher: "BioArtLab",
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
+    url: "https://bioartlabs.com",
     siteName: "BioArtLab",
-    title: "BioArtLab — Where Biology Meets Art",
+    title: "BioArtLab — Free Biology Figure Maker, Canvas & Study Notes",
     description:
-      "Premium life science workspace for researchers and students.",
+      "Create publication-ready scientific figures with 2,700+ BioIcons, interactive biology notes, and instant PNG/PDF/PPTX export.",
+    images: [
+      {
+        url: "/Logo/BioArtlab.png",
+        width: 1200,
+        height: 630,
+        alt: "BioArtLab — Where Biology Meets Art",
+      },
+    ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "BioArtLab — Free Biology Figure Maker & Study Notes",
+    description:
+      "Build publication-ready biology diagrams on an infinite canvas and export notes to PDF & PowerPoint — free.",
+    images: ["/Logo/BioArtlab.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export default function RootLayout({

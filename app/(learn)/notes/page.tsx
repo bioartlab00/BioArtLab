@@ -20,7 +20,16 @@ export const metadata: Metadata = {
     title: "Biology Note Directory | BioArtLab",
     description:
       "200+ curated biology notes across 12 disciplines — free for researchers and students.",
+    url: "https://bioartlabs.com/notes",
     type: "website",
+    images: [{ url: "/Logo/BioArtlab.png", width: 1200, height: 630, alt: "BioArtLab Notes" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/Logo/BioArtlab.png"],
+  },
+  alternates: {
+    canonical: "/notes",
   },
 };
 
@@ -30,13 +39,13 @@ const jsonLd = {
   "@type": "ItemList",
   name: "BioArtLab Biology Notes",
   description:
-    "A curated directory of biology notes across 11 life science disciplines.",
+    "A curated directory of biology notes across 12 life science disciplines.",
   numberOfItems: SAMPLE_NOTES.length,
   itemListElement: SAMPLE_NOTES.map((note, i) => ({
     "@type": "ListItem",
     position: i + 1,
     name: note.title,
-    url: `https://bioartlab.com/notes/${note.category}/${note.slug}`,
+    url: `https://bioartlabs.com/notes/${note.category}/${note.slug}`,
     description: note.excerpt,
   })),
 };

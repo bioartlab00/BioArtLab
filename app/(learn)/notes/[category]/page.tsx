@@ -27,9 +27,13 @@ export async function generateMetadata({
     title: `${cat.label} Notes | BioArtLab`,
     description: `Curated ${cat.label} notes for researchers and students. ${cat.description}`,
     keywords: [cat.label, "Biology Notes", "BioArtLab", "Life Science Notes"],
+    alternates: {
+      canonical: `/notes/${cat.slug}`,
+    },
     openGraph: {
       title: `${cat.label} Notes | BioArtLab`,
       description: cat.description,
+      url: `https://bioartlabs.com/notes/${cat.slug}`,
       type: "website",
       siteName: "BioArtLab",
     },

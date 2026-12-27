@@ -120,11 +120,11 @@ export default async function NoteDetailPage({
     publisher: {
       "@type": "Organization",
       name: "BioArtLab",
-      url: "https://bioartlab.com",
+      url: "https://bioartlabs.com",
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `https://bioartlab.com/notes/${noteCategory}/${noteSlug}`,
+      "@id": `https://bioartlabs.com/notes/${noteCategory}/${noteSlug}`,
     },
   };
 
